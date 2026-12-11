@@ -13,7 +13,11 @@ class Database:
     def __init__(self, path: Path | str | None = None):
         self.path = str(path or DB_PATH)
         self._lock = threading.RLock()          # serialisasi akses lintas-thread
-        self.conn = sqlite3.connect(self.path, check_same_thread=False, timeout=30)
+        self._tx_depth = 0                      # kedalaman transaksi bertingkat
+        # isolation_level=None → autocommit; transaksi dikelola manual oleh
+        # db.tx() memakai BEGIN IMMEDIATE agar atomik dan tahan konkurensi.
+        self.conn = sqlite3.connect(self.path, check_same_thread=False, timeout=30,
+                                     isolation_level=None)
         self.conn.row_factory = sqlite3.Row
         # WAL: pembaca tidak memblokir penulis. busy_timeout: tunggu, jangan gagal.
         self.conn.execute("PRAGMA journal_mode=WAL")
@@ -83,12 +87,38 @@ class Database:
 
     @contextmanager
     def tx(self):
-        try:
-            yield self
-            self.conn.commit()
-        except Exception:
-            self.conn.rollback()
-            raise
+        """Konteks transaksi atomik.
+
+        Memakai BEGIN IMMEDIATE: kunci tulis diambil sejak awal sehingga dua
+        permintaan yang berjalan bersamaan tidak dapat saling menimpa
+        (mencegah stok minus, nomor dokumen ganda, dan jurnal pajak ganda).
+        Transaksi bertingkat memakai SAVEPOINT.
+        """
+        with self._lock:
+            outer = self._tx_depth == 0
+            if outer:
+                self.conn.execute("BEGIN IMMEDIATE")
+            else:
+                self.conn.execute(f"SAVEPOINT sp_{self._tx_depth}")
+            self._tx_depth += 1
+            try:
+                yield self
+                self._tx_depth -= 1
+                if outer:
+                    self.conn.commit()
+                else:
+                    self.conn.execute(f"RELEASE sp_{self._tx_depth}")
+            except BaseException:
+                self._tx_depth -= 1
+                try:
+                    if outer:
+                        self.conn.rollback()
+                    else:
+                        self.conn.execute(f"ROLLBACK TO sp_{self._tx_depth}")
+                        self.conn.execute(f"RELEASE sp_{self._tx_depth}")
+                except sqlite3.Error:
+                    pass
+                raise
 
     def table_columns(self, table: str) -> list[str]:
         return [r["name"] for r in self.query(f"PRAGMA table_info({table})")]

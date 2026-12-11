@@ -350,7 +350,7 @@
           <div class="text-center">
             <div class="w-[168px] h-[168px] rounded-xl border border-dashed border-ink-300 dark:border-ink-600 bg-white dark:bg-ink-800 p-2 flex items-center justify-center">
               ${media.qris
-                ? `<img src="${media.qris}" class="w-full h-full object-contain" data-qris-preview />`
+                ? `<img src="${media.qris}" alt="Gambar QRIS merchant" class="w-full h-full object-contain" data-qris-preview />`
                 : `<div class="text-center text-ink-400"><span data-icon="qr" class="w-8 h-8 mx-auto"></span>
                     <div class="text-[9.5px] mt-1 leading-tight">QRIS belum<br/>diunggah</div></div>`}
             </div>
@@ -404,7 +404,7 @@
             { label: "Judul", render: j => `<div class="text-[11.5px] font-medium">${fmt.escape(j.title)}</div><div class="text-[10px] text-ink-400">${fmt.escape(j.printer || "-")}</div>` },
             { label: "Jenis", render: j => ui.badge(j.kind, "gray") },
             { label: "Status", render: j => ui.badge(j.status, j.status === "TERKIRIM" ? "green" : "amber") },
-            { label: "", cls: "w-12", render: j => `<button class="icon-btn !w-7 !h-7" data-job="${j.id}"><span data-icon="eye" class="w-3.5 h-3.5"></span></button>` },
+            { label: "", cls: "w-12", render: j => `<button class="icon-btn !w-7 !h-7" data-job="${j.id}" aria-label="Lihat detail pekerjaan cetak" title="Lihat detail"><span data-icon="eye" class="w-3.5 h-3.5"></span></button>` },
           ],
           rows: jobs,
           emptyOpts: { icon: "printer", title: "Belum ada riwayat cetak" },
@@ -423,7 +423,7 @@
         title: "Pembayaran QRIS GoPay", icon: "qr", size: "sm", footer: false,
         body: `<div class="text-center space-y-3">
           <div class="inline-flex flex-col items-center rounded-2xl border-2 border-sky-200 bg-white p-3">
-            ${qr ? `<img src="${qr}" class="w-[240px] h-[240px] object-contain" />`
+            ${qr ? `<img src="${qr}" alt="Kode QR untuk pembayaran" class="w-[240px] h-[240px] object-contain" />`
                   : `<div class="w-[240px] h-[240px] flex flex-col items-center justify-center text-ink-400">
                        <span data-icon="qr" class="w-12 h-12"></span>
                        <div class="text-[10px] mt-2 text-center px-4 leading-snug">Gambar QRIS belum diunggah.<br/>Unggah dahulu di kolom sebelah.</div></div>`}
@@ -493,6 +493,14 @@
             { label: "Indeks", value: rep.indexes || 0 },
             { label: "Selisih Jurnal", value: fmt.rp(checks.journal_balance_diff || 0), cls: Math.abs(checks.journal_balance_diff || 0) < 0.5 ? "text-brand-600 dark:text-brand-400" : "text-rose-600" },
             { label: "Status", value: okAll ? "SEHAT" : "PERIKSA", cls: okAll ? "text-brand-600 dark:text-brand-400" : "text-sun-600" },
+          ])}
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-3">
+          ${ui.statRow([
+            { label: "Stok Minus", value: (checks.negative_stock || []).length, cls: (checks.negative_stock || []).length ? "text-rose-600" : "text-brand-600 dark:text-brand-400" },
+            { label: "Tgl Masa Depan", value: checks.future_dated || 0, cls: (checks.future_dated || 0) ? "text-rose-600" : "text-brand-600 dark:text-brand-400" },
+            { label: "Dokumen Ganda", value: ((checks.duplicates || {}).payroll || 0) + ((checks.duplicates || {}).tax || 0), cls: (((checks.duplicates || {}).payroll || 0) + ((checks.duplicates || {}).tax || 0)) ? "text-rose-600" : "text-brand-600 dark:text-brand-400" },
+            { label: "Indeks Unik", value: checks.unique_indexes || 0, cls: "text-ink-600 dark:text-ink-300" },
           ])}
         </div>
         ${(rep.checks.abnormal_balances || []).length ? `
@@ -596,8 +604,8 @@
               { label: "Role", render: u => ui.badge((u.role || "admin").toUpperCase(), "green") },
               { label: "Login Terakhir", render: u => `<span class="text-[10.5px] text-ink-500">${u.last_login ? fmt.dateTime(u.last_login) : "—"}</span>`, cls: "hidden sm:table-cell" },
               { label: "", cls: "w-20 text-right", render: u => `<div class="flex justify-end gap-1">
-                <button class="icon-btn !w-7 !h-7" data-edit-user="${u.id}"><span data-icon="edit" class="w-3.5 h-3.5"></span></button>
-                ${u.id !== window.app.user.id ? `<button class="icon-btn !w-7 !h-7 hover:!bg-rose-50 hover:!text-rose-600" data-del-user="${u.id}"><span data-icon="trash" class="w-3.5 h-3.5"></span></button>` : ""}</div>` },
+                <button class="icon-btn !w-7 !h-7" data-edit-user="${u.id}" aria-label="Ubah pengguna" title="Ubah pengguna"><span data-icon="edit" class="w-3.5 h-3.5"></span></button>
+                ${u.id !== window.app.user.id ? `<button class="icon-btn !w-7 !h-7 hover:!bg-rose-50 hover:!text-rose-600" data-del-user="${u.id}" aria-label="Hapus" title="Hapus"><span data-icon="trash" class="w-3.5 h-3.5"></span></button>` : ""}</div>` },
             ],
             rows: users,
           })}</div>` })}

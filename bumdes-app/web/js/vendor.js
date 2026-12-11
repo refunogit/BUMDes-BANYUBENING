@@ -112,7 +112,7 @@
     node.className = "toast " + tone.cls;
     node.innerHTML = `<span data-icon="${tone.icon}" class="w-4 h-4 shrink-0 mt-0.5 ${type === "error" ? "text-rose-500" : type === "warn" ? "text-sun-500" : type === "info" ? "text-sky-500" : "text-brand-500"}"></span>
       <span class="flex-1 leading-snug">${fmt.escape(message)}</span>
-      <button class="text-ink-400 hover:text-ink-700 dark:hover:text-white" data-x><span data-icon="x" class="w-3.5 h-3.5"></span></button>`;
+      <button class="text-ink-400 hover:text-ink-700 dark:hover:text-white" data-x aria-label="Tutup notifikasi"><span data-icon="x" class="w-3.5 h-3.5"></span></button>`;
     root.appendChild(node);
     window.icons && window.icons.hydrate(node);
     const close = () => { node.style.opacity = "0"; node.style.transform = "translateY(6px)"; setTimeout(() => node.remove(), 180); };
@@ -170,7 +170,7 @@
             ${opts.icon ? `<span data-icon="${opts.icon}" class="w-[18px] h-[18px] text-brand-600"></span>` : ""}
             <h3 class="font-semibold text-[14px] text-ink-900 dark:text-white truncate">${fmt.escape(opts.title || "")}</h3>
           </div>
-          <button class="icon-btn !w-8 !h-8" data-close><span data-icon="x" class="w-4 h-4"></span></button>
+          <button class="icon-btn !w-8 !h-8" data-close aria-label="Tutup dialog"><span data-icon="x" class="w-4 h-4"></span></button>
         </div>
         <div class="modal-bd">${opts.body || ""}</div>
         ${opts.footer !== false ? `<div class="modal-ft">${opts.footer || `<button class="btn" data-close>Batal</button><button class="btn btn-primary" data-submit>${fmt.escape(opts.okText || "Simpan")}</button>`}</div>` : ""}

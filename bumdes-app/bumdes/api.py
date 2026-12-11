@@ -386,20 +386,48 @@ class API:
         self._log(user, "settings_update", ", ".join(clean.keys()))
         return {"ok": True, "settings": self.settings(), "media": self._media()}
 
+    # Tanda tangan berkas (magic bytes) yang diizinkan; isi berkas harus
+    # cocok dengan tipenya, bukan hanya mengandalkan klaim MIME dari browser.
+    IMAGE_SIGNATURES = (
+        (b"\x89PNG\r\n\x1a\n", ".png"),
+        (b"\xff\xd8\xff", ".jpg"),
+        (b"GIF87a", ".gif"),
+        (b"GIF89a", ".gif"),
+        (b"RIFF", ".webp"),          # RIFF....WEBP
+    )
+
+    def _detect_image(self, raw: bytes) -> str:
+        """Tentukan ekstensi dari isi berkas. Tolak selain gambar raster."""
+        if raw[:5] == b"RIFF" and raw[8:12] == b"WEBP":
+            return ".webp"
+        for sig, ext in self.IMAGE_SIGNATURES:
+            if raw.startswith(sig):
+                return ext
+        # SVG tidak diterima: SVG dapat memuat <script> dan bila disajikan
+        # dari origin yang sama akan menjadi stored XSS.
+        if raw[:1] in (b"<", b" ") and b"<svg" in raw[:1024].lower():
+            raise ApiError("Logo SVG tidak didukung karena alasan keamanan. "
+                           "Silakan unggah PNG atau JPG.")
+        raise ApiError("Berkas bukan gambar yang valid (PNG/JPG/GIF/WEBP)")
+
     def upload_asset(self, p, user):
         kind = p.get("kind") or "logo"
         data_url = p.get("data") or ""
         if "," not in data_url:
             raise ApiError("File tidak valid")
         header, b64 = data_url.split(",", 1)
-        ext = ".png"
-        if "jpeg" in header:
-            ext = ".jpg"
-        elif "svg" in header:
-            ext = ".svg"
-        raw = base64.b64decode(b64)
+        if not header.startswith("data:image/"):
+            raise ApiError("Hanya berkas gambar yang dapat diunggah")
+        try:
+            raw = base64.b64decode(b64, validate=True)
+        except Exception:
+            raise ApiError("File tidak valid")
+        if not raw:
+            raise ApiError("File kosong")
         if len(raw) > 4 * 1024 * 1024:
             raise ApiError("Ukuran file maksimal 4MB")
+        # ekstensi ditentukan oleh ISI berkas, bukan oleh klaim header
+        ext = self._detect_image(raw)
         name = {"logo": "logo", "logo_pln": "logo-pln", "invoice_logo": "logo-invoice",
                 "qris": "qris", "stempel": "stempel",
                 "product": f"produk-{now().strftime('%Y%m%d%H%M%S')}"}.get(kind, "asset")
@@ -848,8 +876,29 @@ class API:
                 "shift": shift}
 
     def sale_create(self, p, user):
+        # Kunci idempotensi: bila klien mengirim token yang sama dua kali
+        # (klik ganda, jaringan ulang), transaksi kedua tidak boleh tercatat.
+        token = (p.get("idempotency_key") or "").strip()[:64]
+        if token:
+            key = f"idem:sale:{token}"
+            if self.db.one("SELECT value FROM app_state WHERE key=?", (key,)):
+                last = self.db.scalar(
+                    "SELECT id FROM sales WHERE idempotency_key=? ORDER BY id DESC LIMIT 1",
+                    (token,))
+                if last:
+                    existing = self.db.one("SELECT * FROM sales WHERE id=?", (int(last),))
+                    if existing:
+                        existing["items"] = sales.get_sale_items(self.db, existing["id"])
+                        return {"ok": True, "sale": existing, "duplicate": True}
         try:
-            sale = sales.create_sale(self.db, self.settings(), p.get("sale") or p, user)
+            sale = sales.create_sale(self.db, self.settings(), p.get("sale") or p, user,
+                                     idempotency_key=token)
+            if token:
+                self.db.execute(
+                    "INSERT INTO app_state(key,value) VALUES(?,?) "
+                    "ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+                    (f"idem:sale:{token}", str(sale.get("id") or "")))
+                self.db.commit()
         except sales.SaleError as exc:
             self.db.rollback()
             raise ApiError(str(exc))

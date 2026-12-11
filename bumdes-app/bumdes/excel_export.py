@@ -182,7 +182,7 @@ def xlsx_laba_rugi(db, settings, path, date_from, date_to):
             continue
         ws.cell(row=r, column=1, value=p["code"])
         put(p["name"], p["amount"])
-    pend_end = r - 1
+    _pend_end = r - 1
     if inc["total_kontra"]:
         put("Diskon & Retur Penjualan", inc["total_kontra"])
     total_pend = put("TOTAL PENDAPATAN (NETO)", None, bold=True, fill=BRAND_LIGHT,

@@ -426,7 +426,7 @@
             <label class="label !text-rose-700 dark:!text-rose-300">Cari IDPEL / Nama Pelanggan</label>
             <div class="flex gap-1.5">
               <input class="input input-sm" data-idpel placeholder="Ketik IDPEL atau nama…" aria-label="Cari pelanggan PLN" />
-              <button class="btn btn-sm" data-idpel-find><span data-icon="search" class="w-3.5 h-3.5"></span></button>
+              <button class="btn btn-sm" data-idpel-find aria-label="Cari pelanggan" title="Cari pelanggan"><span data-icon="search" class="w-3.5 h-3.5"></span></button>
             </div>
             <div class="mt-2 space-y-1" data-pln-results></div>
           </div>
@@ -732,7 +732,12 @@
           discount: cartDiscount, rounding,
           due_date: due ? due.value : null,
         };
-        const res = await apiCall("sale_create", { sale });
+        // Token idempotensi: satu keranjang = satu token. Bila tombol terklik
+        // dua kali (atau jaringan mengirim ulang), server mengabaikan yang kedua.
+        const idem = window.crypto && crypto.randomUUID
+          ? crypto.randomUUID()
+          : String(Date.now()) + "-" + Math.random().toString(36).slice(2);
+        const res = await apiCall("sale_create", { sale, idempotency_key: idem });
         resetCart();
         setPayment("tunai");
         await window.refreshHeaderData();

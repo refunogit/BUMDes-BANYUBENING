@@ -21,7 +21,8 @@ MIME = {
     ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8",
     ".js": "application/javascript; charset=utf-8", ".json": "application/json; charset=utf-8",
     ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif",
-    ".svg": "image/svg+xml", ".webp": "image/webp", ".ico": "image/x-icon",
+    # SVG sengaja disajikan sebagai teks agar tidak pernah dieksekusi browser.
+    ".svg": "text/plain; charset=utf-8", ".webp": "image/webp", ".ico": "image/x-icon",
     ".woff2": "font/woff2", ".woff": "font/woff", ".ttf": "font/ttf",
     ".pdf": "application/pdf", ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     ".xls": "application/vnd.ms-excel", ".csv": "text/csv; charset=utf-8",
@@ -86,7 +87,7 @@ def _client_ip(handler) -> str:
 # Database, sesi, dan internals TIDAK boleh pernah tersaji ke HTTP.
 FILE_DENY_SUFFIX = {".db", ".db-wal", ".db-shm", ".sqlite", ".sqlite3", ".py", ".spec", ".log"}
 FILE_DENY_NAMES = {"bumdes.db", "bumdes.db-wal", "bumdes.db-shm"}
-FILE_ALLOW_SUFFIX = {".png", ".jpg", ".jpeg", ".webp", ".svg", ".gif", ".pdf", ".xlsx", ".xls",
+FILE_ALLOW_SUFFIX = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".pdf", ".xlsx", ".xls",
                      ".csv", ".txt", ".bin", ".ico"}
 
 
@@ -286,10 +287,11 @@ class Handler(BaseHTTPRequestHandler):
             extra["Content-Disposition"] = f'attachment; filename="{path.name}"'
         # Berkas unduhan/pratinjau (PDF, gambar): tidak boleh dieksekusi,
         # dan hanya boleh dibingkai oleh aplikasi sendiri.
-        if path.suffix.lower() in (".pdf", ".svg", ".png", ".jpg", ".jpeg", ".webp"):
+        if path.suffix.lower() in (".pdf", ".svg", ".png", ".jpg", ".jpeg", ".webp", ".gif"):
             extra["Content-Security-Policy"] = (
-                "default-src 'none'; object-src 'none'; img-src 'self' data:; "
-                "style-src 'unsafe-inline'; frame-ancestors 'self'; base-uri 'none'")
+                "default-src 'none'; script-src 'none'; object-src 'none'; "
+                "img-src 'self' data:; style-src 'unsafe-inline'; "
+                "frame-ancestors 'self'; base-uri 'none'; sandbox")
         self._send(200, data, ctype, extra)
 
     # -- POST ----------------------------------------------------------

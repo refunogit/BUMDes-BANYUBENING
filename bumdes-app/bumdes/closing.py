@@ -111,9 +111,9 @@ def year_summary(db, year: int) -> dict:
 def compute_tax(db, settings: dict, year: int) -> dict:
     summary = year_summary(db, year)
     close_ts = now_str()
-    if db.one("SELECT id FROM taxes WHERE year=?", (year,)):
-        tax = db.one("SELECT * FROM taxes WHERE year=?", (year,))
-        return dict(tax, **{"period_label": f"Tahun Buku {year}"})
+    existing = db.one("SELECT * FROM taxes WHERE year=?", (year,))
+    if existing:
+        return dict(existing, **{"period_label": f"Tahun Buku {year}"})
     omzet = summary["omzet"]
     pph_rate = float(settings.get("pph_rate", 0.5))
     pph_amount = int(round(omzet * pph_rate / 100.0))
@@ -130,6 +130,11 @@ def compute_tax(db, settings: dict, year: int) -> dict:
     net_after = net_before - pph_amount - pades
     kas_amount = max(0, int(round(omzet * kas_rate / 100.0)))
     with db.tx():
+        # Periksa ulang di dalam transaksi: dua permintaan yang datang
+        # hampir bersamaan tidak boleh sama-sama membuat jurnal pajak.
+        again = db.one("SELECT * FROM taxes WHERE year=?", (year,))
+        if again:
+            return dict(again, **{"period_label": f"Tahun Buku {year}"})
         cur = db.execute(
             "INSERT INTO taxes(year,omzet,pph_rate,pph_amount,pades_mode,pades_rate,pades_nominal,"
             "pades_amount,kas_bumdes_rate,kas_bumdes_amount,net_before_tax,net_profit,status,"
@@ -148,7 +153,7 @@ def compute_tax(db, settings: dict, year: int) -> dict:
         )
         # Jurnal PADes
         if pades:
-            jid2 = ledger.post_journal(
+            ledger.post_journal(
                 db, f"{year}-12-31 23:59:00", f"Bagi hasil Desa (PADes) tahun {year}", [
                     (ledger.BEBAN_PADES, pades, 0), (ledger.UTANG_PADES, 0, pades),
                 ], source="tax", ref=f"PADes/{year}", locked=True,

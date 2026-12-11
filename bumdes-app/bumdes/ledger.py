@@ -66,7 +66,37 @@ def next_number(db, kind: str, date: str | None = None) -> str:
             seq = max(seq, int(tail))
         except (ValueError, IndexError):
             continue
-    return f"{prefix}{seq + 1:0{width}d}"
+
+    # Pencatat urutan tersendiri membuat penomoran atomik: nilai diambil dan
+    # dinaikkan dalam satu transaksi, jadi dua permintaan bersamaan tidak
+    # mungkin menerima nomor yang sama. MAX+1 tetap dipakai sebagai lantai
+    # agar data lama / impor manual tidak tertimpa.
+    key = f"seq:{kind}:{ymd if kind == 'TRX' else year}"
+
+    def _ambil_dan_naikkan() -> int:
+        row = db.one("SELECT value FROM app_state WHERE key=?", (key,))
+        last = int(row["value"]) if row and str(row["value"]).isdigit() else 0
+        nxt = max(seq, last) + 1
+        db.execute(
+            "INSERT INTO app_state(key,value) VALUES(?,?) "
+            "ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+            (key, str(nxt)),
+        )
+        return nxt
+
+    # Baca-naikkan-tulis harus satu paket atomik, kalau tidak dua permintaan
+    # bersamaan bisa membaca nilai yang sama dan menerima nomor kembar.
+    try:
+        if getattr(db, "_tx_depth", 0) > 0:
+            # sudah berada di dalam transaksi pemanggil
+            nxt = _ambil_dan_naikkan()
+        else:
+            with db.tx():
+                nxt = _ambil_dan_naikkan()
+    except Exception:
+        # database sangat lama tanpa tabel app_state → jatuh ke MAX+1
+        nxt = seq + 1
+    return f"{prefix}{nxt:0{width}d}"
 
 
 # --------------------------------------------------------------------------

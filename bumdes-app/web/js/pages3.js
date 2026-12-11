@@ -109,7 +109,7 @@
                 <span class="badge badge-gray !text-[9px] mt-0.5">${fmt.escape(j.source || "manual")}</span>` },
               { label: "Ref", cls: "hidden md:table-cell", render: j => `<span class="font-mono text-[10px] text-ink-400">${fmt.escape(j.ref || "-")}</span>` },
               { label: "Nilai", cls: "text-right", render: j => `<span class="num font-semibold text-[11.5px]">${fmt.rp(j.total)}</span>` },
-              { label: "", cls: "w-10 text-right", render: j => `<button class="icon-btn !w-7 !h-7" data-jview="${j.id}"><span data-icon="eye" class="w-3.5 h-3.5"></span></button>` },
+              { label: "", cls: "w-10 text-right", render: j => `<button class="icon-btn !w-7 !h-7" data-jview="${j.id}" aria-label="Lihat detail jurnal" title="Lihat detail"><span data-icon="eye" class="w-3.5 h-3.5"></span></button>` },
             ],
             rows: list,
             emptyOpts: { icon: "book", title: "Tidak ada jurnal di periode ini" },
@@ -592,7 +592,7 @@
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="flex items-center gap-1.5">
             <input type="month" class="input input-sm w-[160px]" value="${period}" data-period aria-label="Periode penggajian" />
-            <button class="btn btn-sm" data-refresh><span data-icon="refresh" class="w-3.5 h-3.5"></span></button>
+            <button class="btn btn-sm" data-refresh aria-label="Muat ulang data" title="Muat ulang"><span data-icon="refresh" class="w-3.5 h-3.5"></span></button>
           </div>
           <div class="text-[11px] text-ink-500">Periode <b>${fmt.month(period)}</b></div>
         </div>
@@ -686,7 +686,7 @@
           ${list.map(e => `<div class="flex items-center gap-2.5 rounded-xl border border-ink-200 dark:border-ink-800 px-3 py-2">
             ${ui.avatar(e.name, "w-8 h-8 text-[10px]")}
             <div class="min-w-0 flex-1"><div class="text-[12px] font-semibold">${fmt.escape(e.name)}</div><div class="text-[10.5px] text-ink-400">${fmt.escape(e.position || "-")} · pokok ${fmt.rp(e.base_salary)}</div></div>
-            <button class="icon-btn !w-7 !h-7" data-eedit="${e.id}"><span data-icon="edit" class="w-3.5 h-3.5"></span></button>
+            <button class="icon-btn !w-7 !h-7" data-eedit="${e.id}" aria-label="Ubah data karyawan" title="Ubah"><span data-icon="edit" class="w-3.5 h-3.5"></span></button>
           </div>`).join("")}
         </div>
         <button class="btn btn-sm btn-primary mt-3" data-eadd><span data-icon="plus" class="w-3.5 h-3.5"></span> Tambah Pengurus</button>`,

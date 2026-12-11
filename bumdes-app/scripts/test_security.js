@@ -1,6 +1,7 @@
 /* Uji keamanan & integritas data (end-to-end terhadap server yang berjalan).
    Jalankan: node scripts/test_security.js
    Membuktikan proteksi benar-benar aktif, bukan hanya teori di dokumen. */
+const path = require('path');
 const BASE = process.env.BUMDES_URL || 'http://127.0.0.1:8765';
 
 let pass = 0, fail = 0;
@@ -100,6 +101,42 @@ async function call(method, params, token) {
   for (const p of ['/files/..%2f..%2fetc%2fpasswd', '/assets/../bumdes/db.py']) {
     const r = await fetch(BASE + p);
     ok(`Path traversal ditolak (${p})`, r.status === 403 || r.status === 404, 'HTTP ' + r.status);
+  }
+
+  // 12. Unggahan: SVG berisi script & HTML palsu harus ditolak
+  const svgPayload = 'data:image/svg+xml;base64,' + Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>').toString('base64');
+  const htmlPayload = 'data:image/png;base64,' + Buffer.from('<html><script>alert(1)</script></html>').toString('base64');
+  for (const [label, payload] of [['SVG berisi script', svgPayload], ['HTML mengaku PNG', htmlPayload]]) {
+    const r = await call('upload_asset', { kind: 'stempel', data: payload }, t2);
+    ok(`Unggahan ditolak (${label})`, !r.body.ok, r.body.error || 'diterima');
+  }
+
+  // 13. Jembatan PyWebView tidak boleh melayani data tanpa sesi
+  const { execFileSync } = require('child_process');
+  const bridgeProbe = `
+import json, sys
+sys.path.insert(0, '.')
+from bumdes.webview_bridge import Bridge
+b = Bridge()
+print("NOSES|" + ("ok" if not json.loads(b.call("products", "{}"))["ok"] else "lolos"))
+print("HEALTH|" + ("ok" if json.loads(b.call("health"))["ok"] else "gagal"))
+r = json.loads(b.call("login", json.dumps({"username": "admin", "password": "admin123"})))
+tok = (r.get("data") or {}).get("token") or ""
+b.set_token(tok)
+print("WITH|" + ("ok" if json.loads(b.call("products", "{}"))["ok"] else "gagal"))
+b.call("logout", "{}")
+print("AFTER|" + ("ok" if not json.loads(b.call("products", "{}"))["ok"] else "lolos"))
+`;
+  try {
+    const out = execFileSync(path.join(__dirname, '..', '.venv', 'bin', 'python'), ['-c', bridgeProbe],
+      { cwd: path.join(__dirname, '..'), encoding: 'utf8', timeout: 60000 });
+    const map = Object.fromEntries(out.trim().split('\n').map(l => l.split('|')));
+    ok('Jembatan native: data tanpa sesi ditolak', map.NOSES === 'ok', map.NOSES);
+    ok('Jembatan native: health tetap terbuka', map.HEALTH === 'ok', map.HEALTH);
+    ok('Jembatan native: data dengan sesi dilayani', map.WITH === 'ok', map.WITH);
+    ok('Jembatan native: sesi mati setelah logout', map.AFTER === 'ok', map.AFTER);
+  } catch (e) {
+    ok('Jembatan native dapat diuji', false, String(e.message).slice(0, 80));
   }
 
   console.log(`\nHASIL: ${pass} ✅ / ${fail} ❌`);

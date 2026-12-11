@@ -249,8 +249,8 @@
               ${r.stock_low ? ui.badge("Restok", "red") : ""}` : `<span class="text-[10.5px] text-ink-400 italic">jasa</span>`}
             </div>` },
           { label: "", cls: "w-24 text-right", render: r => `<div class="flex items-center justify-end gap-1">
-            <button class="icon-btn !w-7 !h-7" data-edit="${r.id}" title="Ubah produk"><span data-icon="edit" class="w-3.5 h-3.5"></span></button>
-            <button class="icon-btn !w-7 !h-7 hover:!bg-rose-50 hover:!text-rose-600 dark:hover:!bg-rose-950/50" data-del="${r.id}" title="Hapus / nonaktifkan"><span data-icon="trash" class="w-3.5 h-3.5"></span></button>
+            <button class="icon-btn !w-7 !h-7" data-edit="${r.id}" title="Ubah produk" aria-label="Ubah" title="Ubah"><span data-icon="edit" class="w-3.5 h-3.5"></span></button>
+            <button class="icon-btn !w-7 !h-7 hover:!bg-rose-50 hover:!text-rose-600 dark:hover:!bg-rose-950/50" data-del="${r.id}" title="Hapus / nonaktifkan" aria-label="Hapus" title="Hapus"><span data-icon="trash" class="w-3.5 h-3.5"></span></button>
           </div>` },
         ],
         rows: filtered,
@@ -452,7 +452,7 @@
                   <div class="text-[12px] font-medium truncate">${fmt.escape(c.name)}</div>
                   <div class="text-[10px] text-ink-400">${fmt.escape(c.unit_code)}</div>
                 </div>
-                <button class="icon-btn !w-7 !h-7" data-cat-del="${c.id}"><span data-icon="trash" class="w-3.5 h-3.5"></span></button>
+                <button class="icon-btn !w-7 !h-7" data-cat-del="${c.id}" aria-label="Hapus kategori ${fmt.escape(c.name)}" title="Hapus kategori"><span data-icon="trash" class="w-3.5 h-3.5"></span></button>
               </div>`).join("") || ui.empty({ icon: "tag", title: "Belum ada kategori" })}
           </div>`,
         })}
@@ -536,8 +536,8 @@
           { label: "Transaksi", cls: "text-center hidden sm:table-cell", render: c => `<span class="num text-[11.5px]">${c.sale_count || 0}</span>` },
           { label: "Piutang", cls: "text-right", render: c => c.piutang ? `<span class="num font-semibold text-[12px] text-sun-600 dark:text-sun-400">${fmt.rp(c.piutang)}</span>` : `<span class="text-[11px] text-ink-400">Lunas</span>` },
           { label: "", cls: "w-24 text-right", render: c => `<div class="flex justify-end gap-1">
-            <button class="icon-btn !w-7 !h-7" data-edit="${c.id}"><span data-icon="edit" class="w-3.5 h-3.5"></span></button>
-            <button class="icon-btn !w-7 !h-7 hover:!bg-rose-50 hover:!text-rose-600 dark:hover:!bg-rose-950/50" data-del="${c.id}"><span data-icon="trash" class="w-3.5 h-3.5"></span></button></div>` },
+            <button class="icon-btn !w-7 !h-7" data-edit="${c.id}" aria-label="Ubah data" title="Ubah"><span data-icon="edit" class="w-3.5 h-3.5"></span></button>
+            <button class="icon-btn !w-7 !h-7 hover:!bg-rose-50 hover:!text-rose-600 dark:hover:!bg-rose-950/50" data-del="${c.id}" aria-label="Hapus data" title="Hapus"><span data-icon="trash" class="w-3.5 h-3.5"></span></button></div>` },
         ],
         rows: list,
         emptyOpts: { icon: "users", title: "Belum ada pelanggan" },
@@ -621,8 +621,8 @@
           { label: "Alamat", cls: "hidden lg:table-cell", render: c => `<span class="text-[11.5px] text-ink-500 dark:text-ink-400 truncate block max-w-[300px]">${fmt.escape(c.address || "-")}</span>` },
           { label: "Tagihan Terakhir", cls: "text-right hidden md:table-cell", render: c => c.last ? `<div><div class="num text-[11.5px] font-semibold">${fmt.rp(c.last.total)}</div><div class="text-[10px] text-ink-400">${fmt.dateShort(c.last.date)}</div></div>` : `<span class="text-[11px] text-ink-400">—</span>` },
           { label: "", cls: "w-24 text-right", render: c => `<div class="flex justify-end gap-1">
-            <button class="icon-btn !w-7 !h-7" data-edit="${c.id}"><span data-icon="edit" class="w-3.5 h-3.5"></span></button>
-            <button class="icon-btn !w-7 !h-7 hover:!bg-rose-50 hover:!text-rose-600 dark:hover:!bg-rose-950/50" data-del="${c.id}"><span data-icon="trash" class="w-3.5 h-3.5"></span></button></div>` },
+            <button class="icon-btn !w-7 !h-7" data-edit="${c.id}" aria-label="Ubah data" title="Ubah"><span data-icon="edit" class="w-3.5 h-3.5"></span></button>
+            <button class="icon-btn !w-7 !h-7 hover:!bg-rose-50 hover:!text-rose-600 dark:hover:!bg-rose-950/50" data-del="${c.id}" aria-label="Hapus data" title="Hapus"><span data-icon="trash" class="w-3.5 h-3.5"></span></button></div>` },
         ],
         rows: list,
         emptyOpts: { icon: "zap", title: "Belum ada pelanggan PLN" },

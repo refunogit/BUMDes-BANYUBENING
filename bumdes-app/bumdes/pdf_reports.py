@@ -356,7 +356,7 @@ def pdf_arus_kas(db, settings, path, date_from, date_to):
     story.append(P("<b>RINCIAN MUTASI KAS & BANK</b>", "section"))
     story.append(Spacer(1, 2 * mm))
     detail = [["TANGGAL", "URAIAN", "MASUK", "KELUAR"]]
-    seen = set()
+    _seen = set()
     for cat in ("operasi", "investasi", "pendanaan"):
         for side, key in (("masuk", "masuk"), ("keluar", "keluar")):
             for item in cf["details"][cat][side]:

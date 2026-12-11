@@ -5,7 +5,8 @@ import json
 
 from . import ledger
 from .catalog import stock_move
-from .money import to_float, to_int
+from .money import fmt_rp, to_float, to_int
+from .sales import valid_date
 from .timeutil import now_str
 
 METHOD_ACCOUNT = {"tunai": ledger.KAS_TUNAI, "qris": ledger.KAS_QRIS, "bank": ledger.KAS_QRIS, "kredit": ledger.UTANG_USAHA}
@@ -26,7 +27,18 @@ def create_expense(db, payload: dict, user: dict | None = None) -> dict:
     pay_acc = payload.get("payment_account") or METHOD_ACCOUNT.get(method, ledger.KAS_TUNAI)
     if method == "kredit":
         pay_acc = ledger.UTANG_USAHA
-    date = (payload.get("date") or now_str())[:19]
+    date = (valid_date(payload.get("date"), "Tanggal pengeluaran") or now_str())[:19]
+    # Kas fisik tidak boleh minus: uang di laci / saldo QRIS harus menutup
+    # pengeluaran. Pengeluaran kredit (utang usaha) dikecualikan karena tidak
+    # menarik kas.
+    if method != "kredit":
+        saldo = ledger.cash_balance(db, pay_acc)
+        if amount > saldo:
+            nama = {"1-100": "kas tunai", "1-101": "saldo QRIS"}.get(pay_acc, "saldo kas")
+            raise ValueError(
+                f"Saldo {nama} tidak cukup: tersedia {fmt_rp(saldo)}, "
+                f"diminta {fmt_rp(amount)}"
+            )
     number = ledger.next_number(db, "KAS", date)
     desc = payload.get("description") or acc["name"]
     with db.tx():
@@ -201,7 +213,23 @@ def create_deposit(db, payload: dict, user: dict | None = None) -> dict:
         cash_acc = ledger.UTANG_USAHA
     else:
         cash_acc = ledger.KAS_TUNAI
-    date = (payload.get("date") or now_str())[:19]
+    date = (valid_date(payload.get("date"), "Tanggal setoran") or now_str())[:19]
+    # Penarikan deposit tidak boleh melebihi saldo deposit yang tercatat,
+    # dan setoran tunai harus ada uangnya di kas.
+    if direction == "OUT":
+        saldo_dep = ledger.cash_balance(db, ledger.DEPOSIT_PPOB)
+        if amount > saldo_dep:
+            raise ValueError(
+                f"Saldo deposit PPOB tidak cukup: tersedia {fmt_rp(saldo_dep)}, "
+                f"diminta {fmt_rp(amount)}"
+            )
+    elif method not in ("kredit",):
+        saldo_kas = ledger.cash_balance(db, cash_acc)
+        if amount > saldo_kas:
+            nama = {"1-100": "kas tunai", "1-101": "saldo QRIS"}.get(cash_acc, "saldo kas")
+            raise ValueError(
+                f"Saldo {nama} tidak cukup untuk setoran: tersedia {fmt_rp(saldo_kas)}"
+            )
     number = ledger.next_number(db, "STM", date)
     with db.tx():
         if direction == "IN":

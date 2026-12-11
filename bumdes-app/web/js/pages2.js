@@ -267,7 +267,7 @@
               { label: "Status", render: r => r.status === "LUNAS" ? ui.badge("LUNAS", "green") : r.status === "SEBAGIAN" ? ui.badge("SEBAGIAN", "blue") : ui.badge("BELUM LUNAS", "amber") },
               { label: "", cls: "w-24 text-right", render: r => `<div class="flex justify-end gap-1">
                 <button class="icon-btn !w-7 !h-7" data-pay="${r.id}" title="Terima bayar"><span data-icon="banknote" class="w-3.5 h-3.5"></span></button>
-                <button class="icon-btn !w-7 !h-7" data-detail-rec="${r.id}"><span data-icon="eye" class="w-3.5 h-3.5"></span></button></div>` },
+                <button class="icon-btn !w-7 !h-7" data-detail-rec="${r.id}" aria-label="Lihat detail piutang" title="Lihat detail"><span data-icon="eye" class="w-3.5 h-3.5"></span></button></div>` },
             ],
             rows: data.receivables,
             emptyOpts: { icon: "check-circle", title: "Tidak ada piutang", sub: "Semua tagihan BON sudah lunas." },
@@ -291,7 +291,7 @@
             { label: "", cls: "w-28 text-right", render: r => `<div class="flex justify-end gap-1">
               <button class="icon-btn !w-7 !h-7" data-invoice="${r.id}" title="Editor & Pratinjau"><span data-icon="edit" class="w-3.5 h-3.5"></span></button>
               <button class="icon-btn !w-7 !h-7" data-pdf="${r.id}" title="Unduh PDF"><span data-icon="file-pdf" class="w-3.5 h-3.5"></span></button>
-              <button class="icon-btn !w-7 !h-7 hover:!bg-rose-50 hover:!text-rose-600" data-del-inv="${r.id}" title="Hapus"><span data-icon="trash" class="w-3.5 h-3.5"></span></button></div>` },
+              <button class="icon-btn !w-7 !h-7 hover:!bg-rose-50 hover:!text-rose-600" data-del-inv="${r.id}" title="Hapus" aria-label="Hapus" title="Hapus"><span data-icon="trash" class="w-3.5 h-3.5"></span></button></div>` },
           ],
           rows: invoices.invoices,
           emptyOpts: { icon: "file-text", title: "Belum ada invoice", sub: "Buat invoice dari tagihan BON Pemdes.", action: `<button class="btn btn-primary btn-sm mt-2" data-empty-inv><span data-icon="plus" class="w-3.5 h-3.5"></span> Buat Invoice</button>` },
@@ -391,7 +391,7 @@
             <div class="flex-1"></div>
             <button class="btn btn-sm" data-inv-pdf><span data-icon="file-pdf" class="w-3.5 h-3.5"></span> Unduh PDF (F4)</button>
             <button class="btn btn-sm btn-primary" data-inv-print><span data-icon="printer" class="w-3.5 h-3.5"></span> Cetak Invoice</button>
-            <button class="icon-btn" data-inv-close><span data-icon="x" class="w-4 h-4"></span></button>
+            <button class="icon-btn" data-inv-close aria-label="Tutup pratinjau invoice" title="Tutup"><span data-icon="x" class="w-4 h-4"></span></button>
           </div>
           <div class="flex-1 overflow-y-auto p-4">
             <div class="grid grid-cols-1 lg:grid-cols-[380px_1fr] gap-4 max-w-[1200px] mx-auto">
@@ -449,7 +449,7 @@
           <div class="rounded-lg border border-ink-200 dark:border-ink-700 p-2 space-y-1.5">
             <div class="flex items-center gap-1.5">
               <input class="input input-sm flex-1 !text-[11px]" value="${fmt.escape(it.name || "")}" data-item-name="${i}" placeholder="Nama barang / jenis transaksi" />
-              <button class="icon-btn !w-6 !h-6 hover:!bg-rose-50 hover:!text-rose-600" data-item-del="${i}"><span data-icon="x" class="w-3 h-3"></span></button>
+              <button class="icon-btn !w-6 !h-6 hover:!bg-rose-50 hover:!text-rose-600" data-item-del="${i}" aria-label="Hapus baris" title="Hapus baris"><span data-icon="x" class="w-3 h-3"></span></button>
             </div>
             <div class="grid grid-cols-[1fr_70px_90px] gap-1.5">
               <input class="input input-sm !text-[10.5px] font-mono" value="${fmt.escape(it.code || "")}" data-item-code="${i}" placeholder="Kode/No" />
@@ -540,7 +540,7 @@
         <div class="flex items-start justify-between gap-2 pb-2 border-b-2 border-brand-700">
           <div class="flex items-start gap-2">
             ${(window.app.media && window.app.media.logo)
-              ? `<img src="${window.app.media.logo}" class="w-9 h-9 rounded-full object-contain" />`
+              ? `<img src="${window.app.media.logo}" alt="Logo BUMDes" class="w-9 h-9 rounded-full object-contain" />`
               : ui.logoMark("w-9 h-9")}
             <div><div class="text-[9px] font-extrabold leading-tight">${fmt.escape((s.nama_bumdes || "BUMDes Banyu Bening").toUpperCase())}</div>
               <div class="text-[5.5px] text-brand-700 font-semibold">${fmt.escape(s.subjudul_bumdes || "")}</div>
@@ -669,7 +669,7 @@
               { label: "Akun Beban", cls: "hidden md:table-cell", render: r => `<span class="text-[10.5px] text-ink-500">${fmt.escape(r.account_name || r.account_code)}</span>` },
               { label: "Metode", render: r => ui.badge(r.method === "qris" ? "QRIS" : r.method === "kredit" ? "KREDIT" : "TUNAI", r.method === "kredit" ? "amber" : r.method === "qris" ? "blue" : "green") },
               { label: "Jumlah", cls: "text-right", render: r => `<span class="num font-semibold text-rose-600 dark:text-rose-400">${fmt.rp(r.amount)}</span>` },
-              { label: "", cls: "w-12 text-right", render: r => `<button class="icon-btn !w-7 !h-7 hover:!bg-rose-50 hover:!text-rose-600" data-del-exp="${r.id}"><span data-icon="trash" class="w-3.5 h-3.5"></span></button>` },
+              { label: "", cls: "w-12 text-right", render: r => `<button class="icon-btn !w-7 !h-7 hover:!bg-rose-50 hover:!text-rose-600" data-del-exp="${r.id}" aria-label="Hapus" title="Hapus"><span data-icon="trash" class="w-3.5 h-3.5"></span></button>` },
             ],
             rows: exp.expenses,
             emptyOpts: { icon: "receipt", title: "Belum ada pengeluaran", sub: "Catat biaya operasional harian di sini." },
@@ -810,7 +810,7 @@
               <select class="input input-sm" data-row-product="${i}">${`<option value="">— pilih barang —</option>`}${productOpts}</select>
               <input class="input input-sm text-right num" data-row-qty="${i}" value="${r.qty}" />
               <input class="input input-sm text-right num" data-row-cost="${i}" value="${fmt.num(r.cost)}" />
-              <button class="icon-btn !w-7 !h-7 hover:!bg-rose-50 hover:!text-rose-600" data-row-del="${i}"><span data-icon="x" class="w-3 h-3"></span></button>
+              <button class="icon-btn !w-7 !h-7 hover:!bg-rose-50 hover:!text-rose-600" data-row-del="${i}" aria-label="Hapus baris" title="Hapus baris"><span data-icon="x" class="w-3 h-3"></span></button>
             </div>`).join("");
             rowsBox.querySelectorAll("[data-row-product]").forEach(sel => {
               sel.value = rows[Number(sel.dataset.rowProduct)].product_id || "";

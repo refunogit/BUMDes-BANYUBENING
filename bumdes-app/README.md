@@ -132,8 +132,9 @@ Rp 100.000* / *kas terealisasi*) · Cadangan Kas BUMDes (default **8 %**, alokas
 python -m compileall bumdes         # cek sintaks modul Python
 node scripts/test_api.js            # uji 51 endpoint API (server harus berjalan)
 node scripts/test_ui.js             # uji render 20 halaman (jsdom)
-node scripts/test_security.js       # uji 35 pemeriksaan keamanan & integritas data
+node scripts/test_security.js       # uji 41 pemeriksaan keamanan & integritas data
 node scripts/test_tokens.js         # uji 37 pemeriksaan ikon, palet & kontras AA
+node scripts/test_hardening.js      # uji 28 pemeriksaan validasi & ketahanan data
 ```
 
 `test_security.js` membuktikan proteksi benar-benar aktif: database tidak dapat
@@ -144,6 +145,11 @@ jurnal seimbang, tidak ada akun bersaldo negatif, dan query memakai indeks.
 bentuk ikon (106 ikon), warna unit wajib berasal dari palet merek, kelas identitas harus
 benar-benar ter-generate ke CSS, dan 12 pasangan teks/latar wajib lolos kontras WCAG AA.
 
+`test_hardening.js` mengunci hasil audit menyeluruh: kuantitas/harga/HPP tidak dapat
+dimanipulasi dari browser, tanggal masa depan ditolak, kas dan deposit tidak boleh minus,
+transaksi rollback utuh, 10 permintaan nomor bersamaan tetap unik, 8 pembeli bersamaan
+tidak membuat stok minus, dan unggahan SVG/HTML palsu ditolak.
+
 ---
 
 ## 8. Keamanan & keandalan data
@@ -153,6 +159,7 @@ benar-benar ter-generate ke CSS, dan 12 pasangan teks/latar wajib lolos kontras 
 | Kata sandi | PBKDF2-SHA256, 200.000 iterasi, salt acak per akun |
 | Login | Dibatasi 5 percobaan gagal → terkunci 60 detik (per username + IP) |
 | Sesi | Token acak 256-bit; kedaluwarsa otomatis setelah 12 jam idle |
+| Jembatan native | PyWebView memakai validasi sesi & kedaluwarsa yang sama dengan HTTP |
 | Berkas | `/files/` hanya menyajikan folder `uploads/`; `.db`, `.py`, `.log` ditolak 403 |
 | API | Seluruh data wajib sesi login; `GET` tanpa sesi ditolak |
 | CORS | Hanya `localhost`/`127.0.0.1`/PyWebView; origin asing ditolak 403 |
@@ -161,8 +168,36 @@ benar-benar ter-generate ke CSS, dan 12 pasangan teks/latar wajib lolos kontras 
 | Database | WAL + `busy_timeout`, `quick_check` saat buka, `foreign_keys=ON` |
 | Backup | Harian otomatis + manual, **diverifikasi `quick_check`** sebelum dianggap sah |
 | Integritas | `PRAGMA integrity_check`, keseimbangan jurnal, akun bersaldo negatif, query plan |
+| Transaksi | `BEGIN IMMEDIATE` + `SAVEPOINT`; validasi stok ulang di dalam transaksi |
+| Validasi Input | Kuantitas/harga/HPP/diskon diperiksa; HPP selalu dari katalog |
+| Tanggal | Tolak tanggal masa depan dan tanggal sebelum tahun 2020 |
+| Kas | Pengeluaran & penarikan deposit tidak boleh melebihi saldo |
+| Penomoran | Penghitung atomik di `app_state` — nomor tidak pernah kembar |
+| Unggahan | Ekstensi ditentukan dari isi berkas (magic bytes); SVG ditolak |
+| Data Ganda | 7 indeks `UNIQUE` pada slip gaji, pajak, dan nomor dokumen |
 
-Pantau semuanya dari dalam aplikasi: **Pengaturan → Database & Keamanan**.
+Pantau semuanya dari dalam aplikasi: **Pengaturan → Database & Keamanan**
+(stok minus, tanggal masa depan, dokumen ganda, dan jumlah indeks unik
+tampil di sana dan berubah merah bila ada masalah).
+
+### Temuan audit & perbaikannya
+
+Audit menyeluruh menemukan delapan masalah nyata yang seluruhnya sudah diperbaiki
+dan dikunci dengan uji regresi (`test_hardening.js`):
+
+| # | Masalah | Dampak | Perbaikan |
+|---|---|---|---|
+| 1 | Kuantitas negatif diterima | Total jadi positif & stok bertambah | `qty` wajib > 0 dan wajar |
+| 2 | Harga & HPP bisa ditimpa browser | Jual Rp 1 untuk barang Rp 10.000; laba palsu | HPP dari katalog, harga tak boleh naik |
+| 3 | Tanggal masa depan diterima | Laporan periode bergeser | `valid_date()` di semua jalur |
+| 4 | Kas bisa minus | Saldo kas/QRIS/deposit negatif | Cek saldo sebelum pengeluaran |
+| 5 | `db.tx()` tidak memulai transaksi | Rollback tidak bekerja, data bisa separuh | `BEGIN IMMEDIATE` + SAVEPOINT |
+| 6 | Nomor dokumen `MAX+1` | Nomor kembar saat konkuren → oversell | Penghitung atomik + 7 indeks UNIQUE |
+| 7 | Pajak/`payroll` bisa ganda | Jurnal PPh & PADes dobel | Cek ulang di transaksi + UNIQUE |
+| 8 | Unggah SVG berisi `<script>` | Stored XSS dari origin sendiri | Tolak SVG, deteksi magic bytes |
+
+Selain itu diperbaiki: stok bisa minus saat dua kasir bersamaan, 21 tombol ikon
+tanpa label aksesibel, 3 gambar tanpa `alt`, dan beberapa variabel mati.
 
 ---
 

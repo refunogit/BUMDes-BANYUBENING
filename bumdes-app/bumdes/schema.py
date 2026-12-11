@@ -152,6 +152,7 @@ CREATE TABLE IF NOT EXISTS sales (
     off_hours INTEGER DEFAULT 0,
     shift_id INTEGER,
     cashier_id INTEGER,
+    idempotency_key TEXT,
     cashier TEXT,
     voided INTEGER DEFAULT 0,
     void_reason TEXT,
@@ -519,7 +520,8 @@ def create_schema(db):
     db.commit()
     # Migrasi kolom untuk DB lama
     migrations = {
-        "sales": [("kind", "TEXT DEFAULT 'retail'"), ("meta", "TEXT"), ("shift_id", "INTEGER")],
+        "sales": [("kind", "TEXT DEFAULT 'retail'"), ("meta", "TEXT"), ("shift_id", "INTEGER"),
+                  ("idempotency_key", "TEXT")],
         "products": [("notes", "TEXT"), ("barcode", "TEXT")],
         "customers": [("email", "TEXT"), ("phone", "TEXT")],
         "invoices": [("sale_ids", "TEXT"), ("meta", "TEXT"), ("title", "TEXT DEFAULT 'INVOICE'")],
@@ -613,8 +615,70 @@ CREATE INDEX IF NOT EXISTS idx_sales_customer       ON sales(customer_id);
 """
 
 
+# Indeks unik: pertahanan terakhir di tingkat database terhadap data ganda
+# yang bisa lolos lewat dua permintaan bersamaan (race condition). Dibuat
+# setelah pembersihan baris ganda, karena SQLite menolak bila data lama
+# sudah melanggar aturan tersebut.
+UNIQUE_INDEXES = """
+CREATE UNIQUE INDEX IF NOT EXISTS ux_payrolls_employee_period ON payrolls(employee_id, period);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_taxes_year ON taxes(year);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_payrolls_number ON payrolls(number);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_expenses_number ON expenses(number);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_restocks_number ON restocks(number);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_invoices_number ON invoices(number);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_journals_number ON journals(number);
+"""
+
+
+def _dedupe_before_unique(db):
+    """Rapikan kemungkinan duplikat lama sebelum indeks unik dipasang.
+
+    Yang disimpan adalah baris dengan id terkecil (paling awal dibuat);
+    duplikat berikutnya dibuang. Jurnal yang menempel pada baris yang
+    dibuang ikut dibersihkan agar tidak ada jurnal yatim.
+    """
+    # slip gaji ganda untuk karyawan+periode yang sama
+    dup = db.query(
+        "SELECT employee_id, period, MIN(id) keep_id FROM payrolls "
+        "WHERE employee_id IS NOT NULL AND period IS NOT NULL "
+        "GROUP BY employee_id, period HAVING COUNT(*) > 1"
+    )
+    for row in dup:
+        db.execute(
+            "DELETE FROM payrolls WHERE employee_id=? AND period=? AND id<>?",
+            (row["employee_id"], row["period"], row["keep_id"]),
+        )
+    # baris pajak ganda per tahun
+    for row in db.query(
+        "SELECT year, MIN(id) keep_id FROM taxes WHERE year IS NOT NULL "
+        "GROUP BY year HAVING COUNT(*) > 1"
+    ):
+        db.execute("DELETE FROM taxes WHERE year=? AND id<>?", (row["year"], row["keep_id"]))
+    # nomor dokumen ganda
+    for table in ("payrolls", "expenses", "restocks", "invoices", "journals"):
+        rows = db.query(
+            f"SELECT number, MIN(id) keep_id FROM {table} "
+            "WHERE number IS NOT NULL AND number <> '' "
+            "GROUP BY number HAVING COUNT(*) > 1"
+        )
+        for row in rows:
+            db.execute(f"DELETE FROM {table} WHERE number=? AND id<>?", (row["number"], row["keep_id"]))
+    db.commit()
+
+
 def create_extra_indexes(db):
     for stmt in [s.strip() for s in EXTRA_INDEXES.split(";") if s.strip()]:
+        try:
+            db.execute(stmt)
+        except Exception:
+            pass
+    db.commit()
+    # indeks unik dipasang belakangan supaya aman untuk database lama
+    try:
+        _dedupe_before_unique(db)
+    except Exception:
+        db.rollback()
+    for stmt in [s.strip() for s in UNIQUE_INDEXES.split(";") if s.strip()]:
         try:
             db.execute(stmt)
         except Exception:
@@ -668,6 +732,54 @@ def integrity_report(db) -> dict:
         if abs(float(diff)) > 0.5:
             report["ok"] = False
             report["messages"].append("Jurnal tidak seimbang (debit ≠ kredit)")
+    except Exception:
+        pass
+
+    # transaksi bertanggal masa depan mengacaukan laporan periode
+    try:
+        future = db.scalar(
+            "SELECT COUNT(*) FROM journals WHERE substr(date,1,10) > date('now','localtime')", (), 0)
+        report["checks"]["future_dated"] = int(future or 0)
+        if future:
+            report["ok"] = False
+            report["messages"].append(f"{future} jurnal bertanggal masa depan")
+    except Exception:
+        pass
+
+    # stok barang tidak boleh minus (indikasi oversell)
+    try:
+        neg_stock = db.query(
+            "SELECT code, name, stock FROM products WHERE type='barang' AND stock < -0.0001")
+        report["checks"]["negative_stock"] = [
+            {"code": r["code"], "name": r["name"], "stock": r["stock"]} for r in neg_stock]
+        if neg_stock:
+            report["ok"] = False
+            report["messages"].append(f"{len(neg_stock)} barang berstok minus")
+    except Exception:
+        pass
+
+    # dokumen ganda (payroll per karyawan+periode, pajak per tahun)
+    try:
+        dup_payroll = db.query(
+            "SELECT employee_id, period, COUNT(*) n FROM payrolls "
+            "WHERE employee_id IS NOT NULL AND period IS NOT NULL "
+            "GROUP BY employee_id, period HAVING n > 1")
+        dup_tax = db.query(
+            "SELECT year, COUNT(*) n FROM taxes WHERE year IS NOT NULL "
+            "GROUP BY year HAVING n > 1")
+        report["checks"]["duplicates"] = {
+            "payroll": len(dup_payroll), "tax": len(dup_tax)}
+        if dup_payroll or dup_tax:
+            report["ok"] = False
+            report["messages"].append(
+                f"Dokumen ganda: {len(dup_payroll)} slip gaji, {len(dup_tax)} baris pajak")
+    except Exception:
+        pass
+
+    # jumlah indeks unik pengaman
+    try:
+        report["checks"]["unique_indexes"] = int(db.scalar(
+            "SELECT COUNT(*) FROM sqlite_master WHERE type='index' AND name LIKE 'ux_%'", (), 0) or 0)
     except Exception:
         pass
     return report

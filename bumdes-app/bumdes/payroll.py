@@ -95,7 +95,7 @@ def pay_payroll(db, payroll_id: int, method: str = "tunai", date: str | None = N
     date = (date or now_str())[:19]
     cash_acc = ledger.KAS_QRIS if method in ("qris", "bank") else ledger.KAS_TUNAI
     with db.tx():
-        jid = ledger.post_journal(
+        ledger.post_journal(
             db, date, f"Pembayaran gaji {payroll['employee_name']} ({period_label(payroll['period'])})", [
                 (ledger.UTANG_GAJI, to_int(payroll["total"]), 0),
                 (cash_acc, 0, to_int(payroll["total"])),
