@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import sqlite3
+import threading
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -11,11 +12,23 @@ from .config import DB_PATH
 class Database:
     def __init__(self, path: Path | str | None = None):
         self.path = str(path or DB_PATH)
+        self._lock = threading.RLock()          # serialisasi akses lintas-thread
         self.conn = sqlite3.connect(self.path, check_same_thread=False, timeout=30)
         self.conn.row_factory = sqlite3.Row
+        # WAL: pembaca tidak memblokir penulis. busy_timeout: tunggu, jangan gagal.
         self.conn.execute("PRAGMA journal_mode=WAL")
         self.conn.execute("PRAGMA synchronous=NORMAL")
         self.conn.execute("PRAGMA foreign_keys=ON")
+        self.conn.execute("PRAGMA busy_timeout=15000")
+        self.conn.execute("PRAGMA wal_autocheckpoint=400")
+        # deteksi korupsi sejak awal agar aplikasi tidak diam-diam merusak data
+        try:
+            state = self.conn.execute("PRAGMA quick_check").fetchone()[0]
+            if state not in ("ok", None):
+                raise RuntimeError(f"Database terindikasi rusak: {state}. "
+                                   f"Pulihkan dari folder data/backup/.")
+        except sqlite3.DatabaseError as exc:
+            raise RuntimeError(f"Database tidak dapat dibuka: {exc}") from exc
 
     # -- query helpers -------------------------------------------------
     def execute(self, sql: str, params: tuple | list = ()) -> sqlite3.Cursor:
@@ -44,6 +57,26 @@ class Database:
 
     def commit(self):
         self.conn.commit()
+
+    def checkpoint(self):
+        """Gabungkan WAL ke berkas utama agar backup/salin-DB aman."""
+        try:
+            self.conn.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+            return True
+        except Exception:
+            return False
+
+    def health(self) -> dict:
+        """Ringkasan kesehatan DB (dipakai dasbor & pengaturan)."""
+        try:
+            q = self.conn.execute("PRAGMA quick_check").fetchone()[0]
+            mode = self.conn.execute("PRAGMA journal_mode").fetchone()[0]
+            fk = len(self.conn.execute("PRAGMA foreign_key_check").fetchall())
+            size = Path(self.path).stat().st_size if Path(self.path).exists() else 0
+            return {"ok": q == "ok" and fk == 0, "quick_check": q, "journal_mode": mode,
+                    "fk_violations": fk, "size_kb": round(size / 1024, 1)}
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
 
     def rollback(self):
         self.conn.rollback()

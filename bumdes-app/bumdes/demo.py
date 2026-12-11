@@ -65,12 +65,17 @@ def seed_demo(db, settings: dict):
     n = now()
     with db.tx():
         # ---- Modal awal & saldo awal ----
+        # Nilai ini harus menutup seluruh transaksi demo selama ~6 bulan agar
+        # tidak ada akun aset yang bersaldo negatif (mustahil secara akuntansi).
+        #   · Persediaan : menutup HPP barang yang terjual + stok tersisa
+        #   · QRIS       : menutup setoran deposit PPOB bulanan + refund/pengeluaran
+        #   · Tunai      : menutup pengeluaran operasional & pembelian
         ledger.post_journal(db, f"{n.year}-01-01 08:00:00", "Setoran modal awal Pemerintah Desa", [
-            (ledger.KAS_TUNAI, 5_000_000, 0),
-            (ledger.KAS_QRIS, 7_500_000, 0),
-            (ledger.DEPOSIT_PPOB, 3_000_000, 0),
-            (ledger.PERSEDIAAN, 2_500_000, 0),
-            (ledger.MODAL_DESA, 0, 18_000_000),
+            (ledger.KAS_TUNAI, 8_000_000, 0),
+            (ledger.KAS_QRIS, 18_000_000, 0),
+            (ledger.DEPOSIT_PPOB, 5_000_000, 0),
+            (ledger.PERSEDIAAN, 7_500_000, 0),
+            (ledger.MODAL_DESA, 0, 38_500_000),
         ], source="opening", locked=True)
 
         # ---- Produk ----

@@ -122,12 +122,37 @@ Rp 100.000* / *kas terealisasi*) · Cadangan Kas BUMDes (default **8 %**, alokas
 
 ```bash
 python -m compileall bumdes         # cek sintaks modul Python
-node scripts/test_api.js            # uji 60+ endpoint API (server harus berjalan)
-node scripts/test_ui.js             # uji render 19 halaman (jsdom)
+node scripts/test_api.js            # uji 51 endpoint API (server harus berjalan)
+node scripts/test_ui.js             # uji render 20 halaman (jsdom)
+node scripts/test_security.js       # uji 35 pemeriksaan keamanan & integritas data
 ```
+
+`test_security.js` membuktikan proteksi benar-benar aktif: database tidak dapat
+diunduh, API wajib sesi, CORS origin asing ditolak, CSP ketat, integritas SQLite,
+jurnal seimbang, tidak ada akun bersaldo negatif, dan query memakai indeks.
 
 ---
 
-## 8. Lisensi
+## 8. Keamanan & keandalan data
+
+| Lapisan | Perlindungan |
+|---|---|
+| Kata sandi | PBKDF2-SHA256, 200.000 iterasi, salt acak per akun |
+| Login | Dibatasi 5 percobaan gagal → terkunci 60 detik (per username + IP) |
+| Sesi | Token acak 256-bit; kedaluwarsa otomatis setelah 12 jam idle |
+| Berkas | `/files/` hanya menyajikan folder `uploads/`; `.db`, `.py`, `.log` ditolak 403 |
+| API | Seluruh data wajib sesi login; `GET` tanpa sesi ditolak |
+| CORS | Hanya `localhost`/`127.0.0.1`/PyWebView; origin asing ditolak 403 |
+| CSP | `script-src 'self'` (tanpa CDN, tanpa eval), `frame-ancestors 'self'` |
+| Audit | Login, login gagal, logout, backup, VACUUM, ekspor tercatat |
+| Database | WAL + `busy_timeout`, `quick_check` saat buka, `foreign_keys=ON` |
+| Backup | Harian otomatis + manual, **diverifikasi `quick_check`** sebelum dianggap sah |
+| Integritas | `PRAGMA integrity_check`, keseimbangan jurnal, akun bersaldo negatif, query plan |
+
+Pantau semuanya dari dalam aplikasi: **Pengaturan → Database & Keamanan**.
+
+---
+
+## 9. Lisensi
 
 Dibuat untuk BUMDes Banyu Bening. Bebas digunakan dan dimodifikasi oleh Pemerintah Desa Plipir.

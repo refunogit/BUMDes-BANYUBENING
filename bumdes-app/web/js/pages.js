@@ -144,10 +144,10 @@
       title: "Pengajuan Restok Barang", icon: "package", size: "lg",
       body: items.length ? `<div class="space-y-2 max-h-[420px] overflow-y-auto pr-1">
         ${items.map(p => `<label class="flex items-center gap-3 rounded-xl border border-ink-200 dark:border-ink-800 p-2.5 cursor-pointer hover:border-brand-300 transition">
-          <input type="checkbox" class="check w-4 h-4" data-restock-item="${p.id}" data-name="${fmt.escape(p.name)}" checked />
+          <input type="checkbox" class="check w-4 h-4" data-restock-item="${p.id}" data-name="${fmt.escape(p.name)}" aria-label="Pilih barang" checked />
           <span class="flex-1 min-w-0"><span class="block text-[12px] font-semibold truncate">${fmt.escape(p.name)}</span>
           <span class="block text-[10.5px] text-ink-400">Stok ${fmt.qty(p.stock)} ${fmt.escape(p.unit_label || "")} · min ${fmt.qty(p.min_stock)}</span></span>
-          <input type="number" min="1" value="${Math.max(1, Math.ceil(p.min_stock || 2) * 4)}" class="input input-sm w-20 num" data-qty="${p.id}" />
+          <input type="number" min="1" value="${Math.max(1, Math.ceil(p.min_stock || 2) * 4)}" class="input input-sm w-20 num" data-qty="${p.id}" aria-label="Jumlah restok" />
         </label>`).join("")}</div>`
         : `<div class="text-[12px] text-ink-500">Tidak ada barang dengan stok menipis.</div>`,
       footer: `<button class="btn" data-close>Batal</button><button class="btn btn-primary" data-send>Kirim Pengajuan</button>`,
@@ -353,7 +353,7 @@
           <div class="rounded-xl border border-dashed border-ink-300 dark:border-ink-700 bg-ink-50/60 dark:bg-ink-800/40 p-5 text-center">
             <span data-icon="upload" class="w-8 h-8 mx-auto text-ink-400"></span>
             <p class="text-[12px] text-ink-600 dark:text-ink-300 mt-1.5">Pilih file Excel (.xlsx) berisi daftar produk</p>
-            <input type="file" accept=".xlsx" class="hidden" data-file />
+            <input type="file" accept=".xlsx" class="hidden" data-file aria-label="Impor berkas Excel" />
             <button class="btn btn-sm mt-2" data-pick>Pilih File</button>
             <div class="text-[10.5px] text-ink-400 mt-2" data-file-name>Belum ada file dipilih</div>
           </div>

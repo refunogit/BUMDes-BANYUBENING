@@ -24,7 +24,7 @@ async function main() {
   window.scrollTo = () => {};
   window.HTMLElement.prototype.scrollIntoView = () => {};
 
-  const files = ['js/vendor.js', 'js/icons.js', 'js/ui.js', 'js/pages.js', 'js/pages2.js', 'js/pages3.js', 'js/pages4.js', 'js/kasir.js', 'js/app.js'];
+  const files = ['js/theme-boot.js', 'js/vendor.js', 'js/icons.js', 'js/ui.js', 'js/pages.js', 'js/pages2.js', 'js/pages3.js', 'js/pages4.js', 'js/kasir.js', 'js/app.js'];
   for (const f of files) {
     try { window.eval(read(f)); } catch (e) { errors.push(`eval ${f}: ${e.message}`); }
   }
@@ -47,6 +47,7 @@ async function main() {
     '#/riwayat', '#/piutang', '#/kas',
     '#/jurnal', '#/neraca-saldo', '#/laba-rugi', '#/ekuitas', '#/pajak', '#/gaji',
     '#/pengaturan/profil', '#/pengaturan/template', '#/pengaturan/printer', '#/pengaturan/akun',
+    '#/pengaturan/keamanan',
   ];
   for (const route of routes) {
     window.location.hash = route;

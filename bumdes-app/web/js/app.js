@@ -54,6 +54,7 @@
         { id: "template", label: "Template Struk 58mm & Invoice", route: "#/pengaturan/template", icon: "file-text" },
         { id: "printer", label: "Printer Thermal & QRIS GoPay", route: "#/pengaturan/printer", icon: "printer" },
         { id: "akun", label: "Akun & Password", route: "#/pengaturan/akun", icon: "lock" },
+        { id: "keamanan", label: "Database & Keamanan", route: "#/pengaturan/keamanan", icon: "shield" },
       ],
     },
   ];
@@ -82,13 +83,31 @@
 
   async function call(method, params) {
     if (window.store) window.store.token = state.token;
-    if (window.bridgeMode && window.pywebview && window.pywebview.api) {
-      const res = await window.pywebview.api.call(method, JSON.stringify({ ...(params || {}), _token: state.token }));
-      const data = JSON.parse(res);
-      if (!data.ok) { const e = new Error(data.error || "Gagal"); throw e; }
-      return data.data;
+    let result;
+    try {
+      if (window.bridgeMode && window.pywebview && window.pywebview.api) {
+        const res = await window.pywebview.api.call(method, JSON.stringify({ ...(params || {}), _token: state.token }));
+        const data = JSON.parse(res);
+        if (!data.ok) {
+          const e = new Error(data.error || "Gagal");
+          e.code = data.code || (data.error && /sesi|login/i.test(data.error) ? 401 : 0);
+          throw e;
+        }
+        return data.data;
+      }
+      result = await window.api.post(method, params);
+    } catch (err) {
+      // Sesi habis/kedaluwarsa: alihkan ke layar login dengan sopan, sekali saja.
+      if (err.code === 401 && method !== "login") {
+        handleUnauthorized();
+        const e = new Error("Sesi berakhir. Silakan login kembali.");
+        e.code = 401;
+        e.silent = true;      // halaman tidak perlu menampilkan error mentah
+        throw e;
+      }
+      throw err;
     }
-    return window.api.post(method, params);
+    return result;
   }
 
   // =====================================================================
@@ -301,6 +320,29 @@
     return { path: path || "/dashboard", params };
   }
 
+  /** Bar progres tipis di atas viewport selama halaman dimuat. */
+  function progressEl() {
+    let el = document.getElementById("route-progress");
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "route-progress";
+      document.body.appendChild(el);
+      // fallback: bila halaman macet, bar berhenti tanpa menutupi apa pun
+    }
+    return el;
+  }
+  function progressStart() {
+    const el = progressEl();
+    el.classList.remove("done");
+    el.classList.add("loading");
+  }
+  function progressEnd() {
+    const el = progressEl();
+    el.classList.remove("loading");
+    el.classList.add("done");
+    setTimeout(() => el.classList.remove("done"), 450);
+  }
+
   async function route_(force) {
     const parsed = parseHash();
     const target = "#" + parsed.path;
@@ -319,12 +361,16 @@
       document.getElementById("page-root").innerHTML = `<div class="empty">Halaman belum tersedia.</div>`;
       return;
     }
+    progressStart();
     try {
       viewport.scrollTop = 0;
+      document.documentElement.setAttribute("data-loading", "1");
       await handler(parsed.params, { root: document.getElementById("page-root") });
       window.icons.hydrate(document.getElementById("page-root"));
+      document.title = `${parsed.path.replace(/^\//, "").replace(/\//g, " · ") || "Dashboard"} — ` +
+        ((state.settings && state.settings.nama_bumdes) || "BUMDes");
     } catch (err) {
-      if (err.code === 401) return handleUnauthorized();
+      if (err.code === 401 || err.silent) return;   // handleUnauthorized sudah dipanggil di call()
       console.error(err);
       document.getElementById("page-root").innerHTML = `
         <div class="card card-pad">
@@ -332,10 +378,15 @@
             <span data-icon="alert-circle" class="w-5 h-5 text-rose-500 shrink-0"></span>
             <div><div class="font-semibold text-ink-900 dark:text-white">Gagal memuat halaman</div>
             <div class="text-[12px] text-ink-500 mt-1">${fmt.escape(err.message || err)}</div>
-            <button class="btn btn-sm mt-3" onclick="location.reload()">Muat ulang</button></div>
+            <button class="btn btn-sm mt-3" data-reload>Muat ulang</button></div>
           </div>
         </div>`;
+      const rb = document.querySelector("#page-root [data-reload]");
+      if (rb) rb.onclick = () => window.route(true);
       window.icons.hydrate(document.getElementById("page-root"));
+    } finally {
+      document.documentElement.removeAttribute("data-loading");
+      progressEnd();
     }
   }
   function route(force) { return route_(force || true); }

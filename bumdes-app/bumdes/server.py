@@ -6,13 +6,15 @@ import mimetypes
 import os
 import socket
 import sys
+import threading
+import time
 import traceback
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
 
 from .api import API, ApiError
-from .config import ASSETS_DIR, DATA_DIR, WEB_DIR
+from .config import ASSETS_DIR, DATA_DIR, UPLOAD_DIR, WEB_DIR
 from .db import get_db
 
 MIME = {
@@ -28,6 +30,64 @@ MIME = {
 
 api_instance: API | None = None
 db_holder = {"db": None}
+
+# --- pembatas percobaan login (anti brute force) -------------------------
+LOGIN_MAX_ATTEMPTS = 5          # percobaan gagal sebelum dikunci
+LOGIN_LOCK_SECONDS = 60         # durasi kunci per username/IP
+_login_attempts: dict[str, list] = {}
+_login_lock = threading.Lock()
+
+
+def _login_gate(key: str):
+    """Kembalikan sisa detik kunci (0 bila boleh mencoba)."""
+    now = time.monotonic()
+    with _login_lock:
+        rec = _login_attempts.get(key)
+        if not rec:
+            return 0
+        count, last = rec
+        if count >= LOGIN_MAX_ATTEMPTS:
+            remaining = LOGIN_LOCK_SECONDS - (now - last)
+            if remaining > 0:
+                return int(remaining) + 1
+            _login_attempts.pop(key, None)
+        return 0
+
+
+def _login_fail(key: str):
+    now = time.monotonic()
+    with _login_lock:
+        count, _ = _login_attempts.get(key, (0, now))
+        _login_attempts[key] = (count + 1, now)
+
+
+def _login_ok(key: str):
+    with _login_lock:
+        _login_attempts.pop(key, None)
+
+
+def _touch_session(token: str):
+    """Perpanjang sesi pada setiap aktivitas (sliding expiry)."""
+    if not token:
+        return
+    try:
+        db = get_db()
+        db.execute("UPDATE sessions SET last_seen=datetime('now','localtime') WHERE token=?", (token,))
+        db.commit()
+    except Exception:
+        pass
+
+
+def _client_ip(handler) -> str:
+    return handler.client_address[0] if handler.client_address else "?"
+
+
+# --- berkas yang boleh diunduh lewat /files/ -----------------------------
+# Database, sesi, dan internals TIDAK boleh pernah tersaji ke HTTP.
+FILE_DENY_SUFFIX = {".db", ".db-wal", ".db-shm", ".sqlite", ".sqlite3", ".py", ".spec", ".log"}
+FILE_DENY_NAMES = {"bumdes.db", "bumdes.db-wal", "bumdes.db-shm"}
+FILE_ALLOW_SUFFIX = {".png", ".jpg", ".jpeg", ".webp", ".svg", ".gif", ".pdf", ".xlsx", ".xls",
+                     ".csv", ".txt", ".bin", ".ico"}
 
 
 def get_api() -> API:
@@ -53,19 +113,39 @@ def _read_json(handler) -> dict:
         raise ApiError("Body bukan JSON yang valid", 400)
 
 
+SESSION_IDLE_MINUTES = 12 * 60
+
+
+def session_user_by_token(token: str):
+    """Ambil pengguna dari token; None bila tidak ada atau sesi sudah kedaluwarsa."""
+    if not token:
+        return None
+    db = get_db()
+    row = db.one(
+        "SELECT u.*, s.last_seen AS _seen FROM sessions s JOIN users u ON u.id=s.user_id "
+        "WHERE s.token=? AND u.is_active=1", (token,))
+    if not row:
+        return None
+    from datetime import datetime, timedelta
+    seen = row.get("_seen")
+    try:
+        if seen and datetime.fromisoformat(str(seen)) < datetime.now() - timedelta(minutes=SESSION_IDLE_MINUTES):
+            db.execute("DELETE FROM sessions WHERE token=?", (token,))
+            db.commit()
+            return None
+    except ValueError:
+        pass
+    row.pop("_seen", None)
+    return row
+
+
 def _session_user(handler):
     token = handler.headers.get("X-Session-Token") or ""
     if not token:
         auth = handler.headers.get("Authorization") or ""
         if auth.lower().startswith("bearer "):
             token = auth[7:].strip()
-    if not token:
-        return None
-    db = get_db()
-    row = db.one(
-        "SELECT u.* FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token=? AND u.is_active=1",
-        (token,))
-    return row
+    return session_user_by_token(token)
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -83,6 +163,16 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("X-Frame-Options", "SAMEORIGIN")
+        override_csp = (extra or {}).get("Content-Security-Policy")
+        if not override_csp:
+            self.send_header(
+                "Content-Security-Policy",
+                "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
+                "img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; "
+                "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
+            )
         for key, val in (extra or {}).items():
             self.send_header(key, val)
         self.end_headers()
@@ -92,19 +182,38 @@ class Handler(BaseHTTPRequestHandler):
             pass
 
     def _json(self, status: int, payload):
-        self._send(status, json.dumps(payload, ensure_ascii=False, default=str).encode("utf-8"),
-                   extra={"Access-Control-Allow-Origin": "*"})
+        self._send(status, json.dumps(payload, ensure_ascii=False, default=str).encode("utf-8"))
 
     def _error(self, status: int, message: str, detail: str = ""):
         self._json(status, {"ok": False, "error": message, "detail": detail if os.environ.get("BUMDES_DEBUG") else ""})
 
     # -- CORS ----------------------------------------------------------
+    def _origin_ok(self) -> str:
+        """Izinkan hanya origin lokal/PyWebView (file://, localhost, 127.0.0.1, *.e2b.app)."""
+        origin = self.headers.get("Origin") or ""
+        if not origin:
+            return ""
+        from urllib.parse import urlparse as _urlparse
+        host = (_urlparse(origin).hostname or "").lower()
+        if origin == "null" or host in ("localhost", "127.0.0.1", "::1", "0.0.0.0"):
+            return origin
+        if host.endswith(".e2b.app") or host.endswith(".arena.ai"):
+            return origin
+        return ""
+
     def _cors(self):
+        allowed = self._origin_ok()
+        if not allowed:
+            # origin asing: tolak preflight tanpa memberi izin apa pun
+            self.send_response(403)
+            self.end_headers()
+            return
         self.send_response(204)
-        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Access-Control-Allow-Origin", allowed)
+        self.send_header("Vary", "Origin")
         self.send_header("Access-Control-Allow-Headers", "Content-Type, X-Session-Token, Authorization")
         self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-        self.send_header("Access-Control-Max-Age", "86400")
+        self.send_header("Access-Control-Max-Age", "600")
         self.end_headers()
 
     def do_OPTIONS(self):
@@ -118,7 +227,7 @@ class Handler(BaseHTTPRequestHandler):
             if path in ("/", "/index.html"):
                 return self._serve_file(WEB_DIR / "index.html")
             if path.startswith("/files/"):
-                return self._serve_safe(DATA_DIR / path[len("/files/"):])
+                return self._serve_safe(DATA_DIR / path[len("/files/"):], uploads_only=True)
             if path.startswith("/assets/"):
                 return self._serve_safe(WEB_DIR / path.lstrip("/"), fallback=ASSETS_DIR)
             if path == "/api/ping":
@@ -132,22 +241,23 @@ class Handler(BaseHTTPRequestHandler):
             traceback.print_exc()
             self._error(500, "Terjadi kesalahan server", str(exc))
 
+    # Satu-satunya endpoint GET yang boleh diakses tanpa sesi.
+    PUBLIC_GET = {"health", "status", "ping"}
+
     def _api_get(self, path: str, query: dict):
         # GET untuk kebutuhan ringan/preview (mis. ?m=health)
         method = path.strip("/") or (query.get("m") or [""])[0]
         params = {k: v[0] for k, v in query.items() if k != "m"}
         user = _session_user(self)
-        if method not in ("health", "status", "ping", "sale_receipt", "bootstrap", "invoices", "products",
-                          "sales", "dashboard", "receivables", "customers"):
-            if not user:
-                return self._error(401, "Belum login")
+        if method not in self.PUBLIC_GET and not user:
+            return self._error(401, "Belum login")
         data = get_api().dispatch(method, params, user)
         self._json(200, {"ok": True, "data": data})
 
-    def _serve_safe(self, path: Path, fallback: Path | None = None):
+    def _serve_safe(self, path: Path, fallback: Path | None = None, uploads_only: bool = False):
         path = path.resolve()
         roots = [WEB_DIR.resolve(), DATA_DIR.resolve(), ASSETS_DIR.resolve()]
-        if not any(str(path).startswith(str(r)) for r in roots):
+        if not any(str(path).startswith(str(r) + os.sep) for r in roots):
             return self._error(403, "Akses ditolak")
         if not path.exists() and fallback:
             alt = (fallback / path.name).resolve()
@@ -155,6 +265,15 @@ class Handler(BaseHTTPRequestHandler):
                 path = alt
         if not path.exists() or path.is_dir():
             return self._error(404, "File tidak ditemukan")
+        name = path.name.lower()
+        suffix = path.suffix.lower()
+        # Database, kode sumber, dan internals tidak pernah disajikan lewat HTTP.
+        if name in FILE_DENY_NAMES or suffix in FILE_DENY_SUFFIX:
+            return self._error(403, "Akses ditolak")
+        if uploads_only and UPLOAD_DIR.resolve() not in path.parents:
+            return self._error(403, "Akses ditolak")
+        if uploads_only and suffix not in FILE_ALLOW_SUFFIX:
+            return self._error(403, "Jenis berkas tidak diizinkan")
         self._serve_file(path)
 
     def _serve_file(self, path: Path, download: bool = False):
@@ -165,8 +284,12 @@ class Handler(BaseHTTPRequestHandler):
         extra = {}
         if download:
             extra["Content-Disposition"] = f'attachment; filename="{path.name}"'
-        # izinkan preview di iframe (sandbox)
-        extra["Content-Security-Policy"] = "frame-ancestors *"
+        # Berkas unduhan/pratinjau (PDF, gambar): tidak boleh dieksekusi,
+        # dan hanya boleh dibingkai oleh aplikasi sendiri.
+        if path.suffix.lower() in (".pdf", ".svg", ".png", ".jpg", ".jpeg", ".webp"):
+            extra["Content-Security-Policy"] = (
+                "default-src 'none'; object-src 'none'; img-src 'self' data:; "
+                "style-src 'unsafe-inline'; frame-ancestors 'self'; base-uri 'none'")
         self._send(200, data, ctype, extra)
 
     # -- POST ----------------------------------------------------------
@@ -181,13 +304,25 @@ class Handler(BaseHTTPRequestHandler):
                 token = body.get("token") or self.headers.get("X-Session-Token")
                 user = None
                 if token:
-                    user = get_db().one(
-                        "SELECT u.* FROM sessions s JOIN users u ON u.id=s.user_id "
-                        "WHERE s.token=? AND u.is_active=1", (token,))
-                if method in ("login",):
+                    user = session_user_by_token(token)
+                if method == "login":
                     user = None
-                elif not user and method not in ("bootstrap", "health"):
+                    gate_key = f"{(params.get('username') or '').strip().lower()}|{_client_ip(self)}"
+                    wait = _login_gate(gate_key)
+                    if wait:
+                        return self._error(429, f"Terlalu banyak percobaan. Coba lagi dalam {wait} detik.")
+                    try:
+                        data = get_api().dispatch(method, params, user)
+                    except ApiError as exc:
+                        if exc.code == 401:
+                            _login_fail(gate_key)
+                        raise
+                    _login_ok(gate_key)
+                    return self._json(200, {"ok": True, "data": data})
+                if not user and method not in ("bootstrap", "health"):
                     return self._error(401, "Sesi berakhir. Silakan login kembali.")
+                if user:
+                    _touch_session(token)
                 data = get_api().dispatch(method, params, user)
                 return self._json(200, {"ok": True, "data": data})
             if path.startswith("/api/"):

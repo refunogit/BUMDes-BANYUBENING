@@ -28,7 +28,7 @@
             <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-400" data-icon="search" class="w-3.5 h-3.5"></span>
             <input class="input input-sm pl-8" placeholder="Cari nomor nota / pelanggan…" data-search />
           </div>
-          <select class="input input-sm w-[150px]" data-payment>
+          <select class="input input-sm w-[150px]" data-payment aria-label="Filter metode pembayaran">
             <option value="">Semua metode</option><option value="tunai">Tunai</option><option value="qris">QRIS</option><option value="bon">Bon / Piutang</option>
           </select>
           <div class="flex-1"></div>

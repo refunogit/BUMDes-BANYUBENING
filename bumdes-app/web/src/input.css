@@ -192,4 +192,129 @@
 @layer utilities {
   .text-balance { text-wrap: balance; }
   .safe-bottom { padding-bottom: env(safe-area-inset-bottom); }
+
+  /* Pola "air" khas Banyu Bening — tiga lapis gelombang tipis, murni CSS
+     (tanpa gambar/CDN), dipakai di latar panel login & header gelap. */
+  .pattern-water {
+    background-image:
+      radial-gradient(circle at 12% 18%, rgba(16, 185, 129, .10), transparent 38%),
+      radial-gradient(circle at 88% 12%, rgba(45, 212, 191, .09), transparent 34%),
+      repeating-linear-gradient(115deg, rgba(255,255,255,.035) 0 2px, transparent 2px 26px),
+      repeating-linear-gradient(245deg, rgba(255,255,255,.022) 0 2px, transparent 2px 34px);
+  }
+  /* Ornamen sudut untuk kartu penting (mis. ringkasan & KPI unggulan) */
+  .corner-accent { position: relative; overflow: hidden; }
+  .corner-accent::after {
+    content: ""; position: absolute; right: -28px; top: -28px; width: 92px; height: 92px;
+    border-radius: 999px; background: currentColor; opacity: .05; pointer-events: none;
+  }
+  /* Label "eyebrow" kecil di atas judul untuk hierarki visual yang lebih jelas */
+  .eyebrow { @apply text-[9.5px] font-bold uppercase tracking-[.14em] text-brand-600 dark:text-brand-400; }
+}
+
+/* Latar halaman: grid halus + cahaya lembut agar tidak terasa datar */
+#viewport {
+  background-image:
+    radial-gradient(1200px 480px at 50% -220px, rgba(16,185,129,.07), transparent 70%),
+    linear-gradient(to bottom, rgba(148,163,184,.05) 1px, transparent 1px);
+  background-size: auto, 100% 28px;
+}
+.dark #viewport {
+  background-image:
+    radial-gradient(1200px 480px at 50% -220px, rgba(16,185,129,.10), transparent 70%),
+    linear-gradient(to bottom, rgba(148,163,184,.045) 1px, transparent 1px);
+}
+
+/* =====================================================================
+   Lapisan UX: transisi halus, fokus keyboard, dan penghormatan pada
+   preferensi pengguna (reduced motion). Ditulis tanpa CDN.
+   ===================================================================== */
+
+/* Fokus keyboard yang jelas & konsisten (hanya saat navigasi keyboard) */
+:where(button, a, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid theme("colors.brand.500");
+  outline-offset: 2px;
+  border-radius: 10px;
+}
+.dark :where(button, a, input, select, textarea, [tabindex]):focus-visible {
+  outline-color: theme("colors.brand.400");
+}
+:where(button, a, [role="button"]):active { transform: translateY(0.5px); }
+
+/* Perpindahan halaman: isi viewport muncul dengan fade + geser halus */
+#page-root > * { animation: page-in .28s cubic-bezier(.22,.68,.24,1) both; }
+@keyframes page-in {
+  from { opacity: 0; transform: translateY(6px) scale(.998); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* Navigasi: indikator aktif bergerak halus */
+.nav-item, .nav-subitem { transition: background-color .18s ease, color .18s ease, padding-left .18s ease; }
+.nav-item.active::before {
+  content: ""; position: absolute; left: 0; top: 50%; transform: translateY(-50%);
+  width: 3px; height: 60%; border-radius: 0 3px 3px 0; background: currentColor; opacity: .5;
+}
+
+/* Bar progres tipis di atas saat memuat halaman (tanpa layout shift) */
+#route-progress {
+  position: fixed; inset: 0 auto auto 0; height: 2px; width: 0; z-index: 80;
+  background: linear-gradient(90deg, theme("colors.brand.500"), theme("colors.teal.400"));
+  box-shadow: 0 0 8px theme("colors.brand.400");
+  transition: width .25s ease, opacity .4s ease; opacity: 0; pointer-events: none;
+}
+#route-progress.loading { width: 72%; opacity: 1; }
+#route-progress.done { width: 100%; opacity: 0; }
+
+/* Tombol dalam keadaan memproses: spinner halus tanpa mengubah ukuran */
+.btn[aria-busy="true"] { position: relative; color: transparent !important; pointer-events: none; }
+.btn[aria-busy="true"]::after {
+  content: ""; position: absolute; inset: 0; margin: auto; width: 14px; height: 14px;
+  border-radius: 50%; border: 2px solid currentColor; border-color: currentColor transparent currentColor transparent;
+  color: #fff; animation: spin .7s linear infinite;
+}
+.btn:not(.btn-primary):not(.btn-dark)[aria-busy="true"]::after { color: theme("colors.brand.600"); }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Kartu: sedikit terangkat saat disorot (hanya perangkat bertunjuk) */
+@media (hover: hover) and (pointer: fine) {
+  .kpi { transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease; }
+  .kpi:hover { transform: translateY(-2px); border-color: theme("colors.brand.200"); }
+  .dark .kpi:hover { border-color: theme("colors.brand.800"); }
+  .card { transition: border-color .2s ease, box-shadow .2s ease; }
+}
+
+/* Baris tabel: transisi latar yang lembut */
+.tbl tbody tr { transition: background-color .15s ease; }
+
+/* Modal: masuk/keluar lebih halus */
+.modal-backdrop { animation: backdrop-in .18s ease-out both; }
+.modal { animation: modal-in .22s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes backdrop-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes modal-in { from { opacity: 0; transform: translateY(8px) scale(.985); } to { opacity: 1; transform: none; } }
+
+/* Toast antre rapi */
+#toast-root { display: flex; flex-direction: column; gap: .5rem; align-items: flex-end; }
+
+/* Tooltip ringan untuk elemen berdata-tip */
+[data-tip] { position: relative; }
+[data-tip]:hover::after {
+  content: attr(data-tip); position: absolute; bottom: calc(100% + 6px); left: 50%;
+  transform: translateX(-50%); white-space: nowrap; font-size: 10.5px; font-weight: 500;
+  background: theme("colors.ink.900"); color: #fff; padding: 3px 7px; border-radius: 6px;
+  z-index: 60; pointer-events: none; animation: fade-in .15s ease-out;
+}
+
+/* Hormati preferensi "kurangi gerak" */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .001ms !important; animation-iteration-count: 1 !important;
+    transition-duration: .001ms !important; scroll-behavior: auto !important;
+  }
+  #page-root > * { animation: none !important; }
+}
+
+/* Cetak: sembunyikan chrome aplikasi */
+@media print {
+  #topbar, #sidebar, #toast-root, #modal-root, #route-progress { display: none !important; }
+  #viewport { overflow: visible !important; }
 }

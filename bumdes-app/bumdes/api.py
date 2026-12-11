@@ -151,13 +151,31 @@ class API:
     # ==================================================================
     # Sesi & bootstrap
     # ==================================================================
+    SESSION_IDLE_MINUTES = 12 * 60      # sesi kedaluwarsa setelah 12 jam tanpa aktivitas
+
+    def _purge_sessions(self):
+        """Hapus sesi yang menganggur terlalu lama (idle timeout) + sesi yatim."""
+        try:
+            self.db.execute("DELETE FROM sessions WHERE last_seen IS NULL OR "
+                            "datetime(last_seen) < datetime('now','localtime', ?)",
+                            (f"-{self.SESSION_IDLE_MINUTES} minutes",))
+            self.db.execute("DELETE FROM sessions WHERE user_id NOT IN (SELECT id FROM users WHERE is_active=1)")
+            self.db.commit()
+        except Exception:
+            pass
+
     def login(self, p, user):
         username = (p.get("username") or "").strip().lower()
         password = p.get("password") or ""
         row = self.db.one("SELECT * FROM users WHERE lower(username)=? AND is_active=1", (username,))
         if not row or not verify_password(password, row["password_hash"]):
+            # catat percobaan gagal agar terlihat di audit log
+            self.db.execute("INSERT INTO audit_log(ts,user_id,username,action,detail) VALUES(?,?,?,?,?)",
+                            (now_str(), None, username or "?", "login_gagal", "Password salah"))
+            self.db.commit()
             raise ApiError("Username atau password salah", 401)
         import secrets
+        self._purge_sessions()
         token = secrets.token_urlsafe(32)
         ts = now_str()
         self.db.execute("INSERT INTO sessions(token,user_id,created_at,last_seen) VALUES(?,?,?,?)",
@@ -176,6 +194,8 @@ class API:
         if token:
             self.db.execute("DELETE FROM sessions WHERE token=?", (token,))
             self.db.commit()
+            if user:
+                self._log(user, "logout", "Keluar aplikasi")
         return {"ok": True}
 
     def me(self, p, user):
@@ -235,6 +255,13 @@ class API:
             "SELECT COUNT(*) n, COALESCE(SUM(total),0) total, COALESCE(SUM(omzet),0) omzet, "
             "COALESCE(SUM(cogs),0) cogs FROM sales WHERE biz_date BETWEEN ? AND ? AND voided=0",
             (start, end))
+        # Laba kotor = Σ(subtotal item − HPP item). Kolom `revenue` hanya berisi
+        # margin untuk PLN/pulsa (bukan harga jual penuh), sehingga tidak bisa dipakai
+        # apa adanya. subtotal − hpp×qty benar untuk retail, PLN, dan pulsa sekaligus.
+        month_margin = db.one(
+            "SELECT COALESCE(SUM(si.subtotal - si.hpp * si.qty),0) margin "
+            "FROM sale_items si JOIN sales s ON s.id=si.sale_id "
+            "WHERE s.biz_date BETWEEN ? AND ? AND s.voided=0", (start, end))
         piutang = to_int(db.scalar(
             "SELECT SUM(amount-paid_total) FROM receivables WHERE status IN ('BELUM_LUNAS','SEBAGIAN')", (), 0))
         cash_snap = self._cash_snapshot()
@@ -272,10 +299,13 @@ class API:
             "date": today,
             "date_label": hari_tanggal(),
             "today": {"count": to_int((today_row or {}).get("n")), "total": to_int((today_row or {}).get("total")),
-                      "omzet": to_int((today_row or {}).get("omzet"))},
+                      "omzet": to_int((today_row or {}).get("omzet")),
+                      "laba_kotor": to_int(db.scalar(
+                          "SELECT COALESCE(SUM(si.subtotal - si.hpp * si.qty),0) FROM sale_items si "
+                          "JOIN sales s ON s.id=si.sale_id WHERE s.biz_date=? AND s.voided=0", (today,), 0))},
             "month": {"count": to_int((month_row or {}).get("n")), "total": to_int((month_row or {}).get("total")),
                       "omzet": to_int((month_row or {}).get("omzet")),
-                      "laba_kotor": to_int((month_row or {}).get("omzet")) - to_int((month_row or {}).get("cogs"))},
+                      "laba_kotor": to_int((month_margin or {}).get("margin"))},
             "kas": cash_snap,
             "piutang": piutang,
             "chart": {"months": [m["label"] for m in months], "units": units_chart,
@@ -384,16 +414,67 @@ class API:
         return {"ok": True, "path": str(path), "url": file_url(path), "settings": self.settings(), "media": self._media()}
 
     def backups_list(self, p, user):
+        """Daftar cadangan + verifikasi cepat + ukuran dalam KB (untuk UI)."""
+        from .bootstrap import verify_copy
+        from datetime import datetime as _dt
         files = []
-        for f in sorted(BACKUP_DIR.glob("*.db"), reverse=True):
-            files.append({"name": f.name, "size": f.stat().st_size, "time": f.stat().st_mtime})
-        return {"files": files[:30], "folder": str(BACKUP_DIR)}
+        for f in sorted(BACKUP_DIR.glob("*.db"), key=lambda x: x.stat().st_mtime, reverse=True)[:30]:
+            st = f.stat()
+            files.append({
+                "name": f.name,
+                "size": st.st_size,
+                "size_kb": round(st.st_size / 1024, 1),
+                "time": st.st_mtime,
+                "mtime": _dt.fromtimestamp(st.st_mtime).strftime("%Y-%m-%d %H:%M:%S"),
+                "verified": verify_copy(f),
+            })
+        return {"files": files, "backups": files, "folder": str(BACKUP_DIR)}
 
     def backup_now(self, p, user):
+        from .bootstrap import verify_copy
         target = BACKUP_DIR / f"backup-manual-{now().strftime('%Y%m%d-%H%M%S')}.db"
-        self.db.conn.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+        self.db.checkpoint()
         shutil.copy2(self.db.path, target)
-        return {"ok": True, "file": target.name}
+        if not verify_copy(target):
+            target.unlink(missing_ok=True)
+            raise ApiError("Backup gagal diverifikasi — coba lagi")
+        self._log(user, "backup", f"Backup manual: {target.name}")
+        return {"ok": True, "file": target.name,
+                "size_kb": round(target.stat().st_size / 1024, 1)}
+
+    def db_health(self, p, user):
+        """Diagnosa kesehatan database: integritas, FK, indeks, ukuran."""
+        from .schema import integrity_report
+        rep = integrity_report(self.db)
+        rep["health"] = self.db.health()
+        rep["tables"] = to_int(self.db.scalar(
+            "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'"))
+        rep["indexes"] = to_int(self.db.scalar(
+            "SELECT COUNT(*) FROM sqlite_master WHERE type='index' AND name NOT LIKE 'sqlite_%'"))
+        # query plan untuk jalur panas — harus "SEARCH", bukan "SCAN"
+        hot = {
+            "receivables_status": "SELECT * FROM receivables WHERE status='BELUM_LUNAS'",
+            "invoices_status": "SELECT * FROM invoices WHERE status='unpaid'",
+        }
+        plans = {}
+        from .db import get_db as _g
+        for k, q in hot.items():
+            try:
+                row = self.db.query("EXPLAIN QUERY PLAN " + q)[0]
+                plans[k] = row.get("detail", "")
+            except Exception:
+                plans[k] = "-"
+        rep["query_plans"] = plans
+        return rep
+
+    def db_vacuum(self, p, user):
+        """Rapikan berkas DB (VACUUM) + checkpoint WAL."""
+        self.db.checkpoint()
+        self.db.commit()
+        self.db.conn.execute("VACUUM")
+        self.db.checkpoint()
+        self._log(user, "db_vacuum", "VACUUM dijalankan")
+        return {"ok": True, "health": self.db.health()}
 
     # ==================================================================
     # Master: unit, kategori, akun

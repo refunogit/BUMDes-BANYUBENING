@@ -40,9 +40,9 @@
         <button class="seg-btn" data-preset="lastmonth">Bulan lalu</button>
         <button class="seg-btn" data-preset="year">Tahun ini</button>
       </div>
-      <input type="date" class="input input-sm w-[132px]" data-from value="${range.from}" />
+      <input type="date" class="input input-sm w-[132px]" data-from value="${range.from}" aria-label="Tanggal mulai laporan" />
       <span class="text-[10.5px] text-ink-400">s/d</span>
-      <input type="date" class="input input-sm w-[132px]" data-to value="${range.to}" />
+      <input type="date" class="input input-sm w-[132px]" data-to value="${range.to}" aria-label="Tanggal akhir laporan" />
       <button class="btn btn-sm" data-apply><span data-icon="refresh" class="w-3.5 h-3.5"></span></button>
     </div>`;
   }
@@ -465,7 +465,7 @@
           title: "Pajak & Bagi Hasil Desa", icon: "shield", breadcrumb: "Laporan & Akuntansi",
           sub: `PPh Final UMKM ${pphRate}% dari omzet (bukan PPN) · Bagi Hasil Desa (PADes) · tutup buku akhir Desember 00:00`,
           actions: `<div class="flex items-center gap-1.5">
-            <input class="input input-sm w-[92px] num text-center" type="number" value="${year}" data-year min="2020" max="2100" />
+            <input class="input input-sm w-[92px] num text-center" type="number" value="${year}" data-year min="2020" max="2100" aria-label="Tahun pajak" />
             ${exportButtons("pajak", { noXlsx: false })}
             ${!tax ? `<button class="btn btn-sm btn-primary" data-close-year><span data-icon="lock" class="w-3.5 h-3.5"></span> Tutup Buku ${year}</button>` : ""}
           </div>`,
@@ -590,7 +590,7 @@
         </div>
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="flex items-center gap-1.5">
-            <input type="month" class="input input-sm w-[160px]" value="${period}" data-period />
+            <input type="month" class="input input-sm w-[160px]" value="${period}" data-period aria-label="Periode penggajian" />
             <button class="btn btn-sm" data-refresh><span data-icon="refresh" class="w-3.5 h-3.5"></span></button>
           </div>
           <div class="text-[11px] text-ink-500">Periode <b>${fmt.month(period)}</b></div>
@@ -613,7 +613,12 @@
               </div>` },
             ],
             rows: res.payrolls,
-            emptyOpts: { icon: "briefcase", title: "Belum ada slip gaji", sub: "Buat slip gaji untuk pengurus & admin." },
+            emptyOpts: {
+              icon: "briefcase",
+              title: `Belum ada slip gaji untuk ${fmt.month(period)}`,
+              sub: "Buat slip gaji baru, atau pilih periode lain di atas. Slip otomatis terjurnal ke beban gaji (6-100).",
+              action: `<button class="btn btn-sm btn-primary mt-1" data-add-2><span data-icon="plus" class="w-3.5 h-3.5"></span> Buat Slip Gaji</button>`,
+            },
           })}</div>`,
         })}
       </div>`;
@@ -621,6 +626,8 @@
       root.querySelector("[data-period]").onchange = e => { period = e.target.value; load(); };
       root.querySelector("[data-refresh]").onclick = () => load();
       root.querySelector("[data-add]").onclick = () => openCreate(res.employees);
+      const add2 = root.querySelector("[data-add-2]");
+      if (add2) add2.onclick = () => openCreate(res.employees);
       root.querySelector("[data-emp]").onclick = () => openEmployees(emps.employees);
       root.querySelectorAll("[data-pdf]").forEach(b => b.onclick = async () => {
         try { const r = await apiCall("payroll_pdf", { id: Number(b.dataset.pdf) }); toast("Slip gaji PDF (F4) dibuat", "success"); ui.download(r.url); }

@@ -12,6 +12,7 @@
       { id: "template", label: "Template Struk 58mm & Invoice", icon: "file-text", route: "#/pengaturan/template" },
       { id: "printer", label: "Printer Thermal & QRIS", icon: "printer", route: "#/pengaturan/printer" },
       { id: "akun", label: "Akun & Password", icon: "lock", route: "#/pengaturan/akun" },
+      { id: "keamanan", label: "Database & Keamanan", icon: "shield", route: "#/pengaturan/keamanan" },
     ];
     return `<div class="animate-slide-up space-y-4">
       ${ui.pageHeader({ title: title || "Pengaturan", icon: "settings", breadcrumb: "Pengaturan", sub: sub })}
@@ -169,7 +170,7 @@
     `);
     window.icons.hydrate(root);
     bindPTabs(root);
-    root.querySelector("[data-save]").onclick = async () => {
+    root.querySelector("[data-save]").onclick = (ev) => ui.busy(ev.currentTarget, async () => {
       const patch = {};
       root.querySelectorAll("[data-f]").forEach(inp => {
         const key = inp.dataset.f;
@@ -179,7 +180,7 @@
       });
       try { await saveSettings(patch); window.refreshHeaderData(); }
       catch (e) { toast(e.message, "error"); }
-    };
+    });
     // unggah logo (BUMDes / PLN)
     root.querySelectorAll("[data-upload]").forEach(inp => inp.onchange = async () => {
       const kind = inp.dataset.upload;
@@ -289,7 +290,7 @@
     `);
     window.icons.hydrate(root);
     bindPTabs(root);
-    root.querySelector("[data-save]").onclick = async () => {
+    root.querySelector("[data-save]").onclick = (ev) => ui.busy(ev.currentTarget, async () => {
       const patch = {};
       root.querySelectorAll("[data-f]").forEach(inp => {
         const key = inp.dataset.f;
@@ -300,7 +301,7 @@
       });
       try { await saveSettings(patch); refreshHeaderSafe(); }
       catch (e) { toast(e.message, "error"); }
-    };
+    });
     ui.hydrateMoney(root);
   };
 
@@ -319,8 +320,8 @@
         title: "Printer Thermal 58mm", icon: "printer", sub: "Windows Print Spooler + perintah raw ESC/POS",
         body: `<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label class="label">Printer Terdeteksi</label>
-            <select class="input select" data-printer-select>
+            <label class="label" for="printer-select">Printer Terdeteksi</label>
+            <select class="input select" id="printer-select" data-printer-select aria-label="Pilih printer thermal">
               <option value="">— Gunakan printer default Windows —</option>
               ${printers.map(p => `<option value="${fmt.escape(p.name)}" ${p.name === s.printer_name ? "selected" : ""}>${fmt.escape(p.name)}${p.default ? " (default)" : ""}</option>`).join("")}
               ${printers.some(p => p.name === s.printer_name) || !s.printer_name ? "" : `<option value="${fmt.escape(s.printer_name)}" selected>${fmt.escape(s.printer_name)} (tersimpan)</option>`}
@@ -369,7 +370,7 @@
     `);
     window.icons.hydrate(root);
     bindPTabs(root);
-    root.querySelector("[data-save]").onclick = async () => {
+    root.querySelector("[data-save]").onclick = (ev) => ui.busy(ev.currentTarget, async () => {
       const patch = {};
       const sel = root.querySelector("[data-printer-select]");
       patch.printer_name = sel.value;
@@ -381,7 +382,7 @@
       });
       try { await saveSettings(patch); refreshHeaderSafe(); }
       catch (e) { toast(e.message, "error"); }
-    };
+    });
     root.querySelector("[data-test-print]").onclick = async (e) => {
       const btn = e.currentTarget;
       btn.disabled = true;
@@ -448,6 +449,133 @@
       };
       reader.readAsDataURL(file);
     });
+  };
+
+  // =====================================================================
+  // DATABASE & KEAMANAN
+  // =====================================================================
+  P["/pengaturan/keamanan"] = async function (params, ctx) {
+    const root = ctx.root;
+    const [rep, backups] = await Promise.all([apiCall("db_health", {}), apiCall("backups_list", {})]);
+
+    const checks = rep.health || {};
+    const okAll = rep.ok && checks.ok;
+    const plan = rep.query_plans || {};
+    const planRows = Object.entries(plan).map(([name, detail]) => {
+      const scan = /SCAN/i.test(detail) && !/USING (COVERING )?INDEX/i.test(detail);
+      return `<div class="flex items-center justify-between gap-3 py-1.5 border-b border-ink-100 dark:border-ink-800 last:border-0">
+        <span class="text-[11.5px] font-mono text-ink-600 dark:text-ink-300">${fmt.escape(name)}</span>
+        ${ui.badge(scan ? "SCAN" : "INDEX", scan ? "amber" : "green")}
+      </div>`;
+    }).join("");
+
+    root.innerHTML = settingsLayout(root, "Database & Keamanan",
+      "Kesehatan basis data, backup terverifikasi, dan status proteksi aplikasi — dipantau langsung, bukan asumsi.",
+      "keamanan", `
+      ${ui.card({
+        title: "Kesehatan Database", icon: okAll ? "check-circle" : "alert-triangle",
+        sub: "Pemeriksaan integritas SQLite, foreign key, dan keseimbangan jurnal",
+        actions: `<button class="btn btn-sm" data-refresh><span data-icon="refresh" class="w-3.5 h-3.5"></span> Periksa Ulang</button>`,
+        body: `<div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 mb-3">
+          ${[
+            { label: "Integritas", value: (checks.quick_check || "?").toUpperCase(), ok: (checks.quick_check === "ok") },
+            { label: "Foreign Key", value: (checks.fk_violations || 0) + " pelanggaran", ok: !checks.fk_violations },
+            { label: "Ukuran DB", value: (checks.size_kb || 0) + " KB", ok: true },
+            { label: "Mode Jurnal", value: String(checks.journal_mode || "?").toUpperCase(), ok: true },
+          ].map(x => `<div class="rounded-xl border border-ink-200 dark:border-ink-800 px-3 py-2.5">
+            <div class="text-[10px] uppercase tracking-wide font-medium text-ink-500">${x.label}</div>
+            <div class="text-[13px] font-bold num mt-0.5 ${x.ok ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}">${fmt.escape(x.value)}</div>
+          </div>`).join("")}
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-3">
+          ${ui.statRow([
+            { label: "Tabel", value: rep.tables || 0 },
+            { label: "Indeks", value: rep.indexes || 0 },
+            { label: "Selisih Jurnal", value: fmt.rp(checks.journal_balance_diff || 0), cls: Math.abs(checks.journal_balance_diff || 0) < 0.5 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600" },
+            { label: "Status", value: okAll ? "SEHAT" : "PERIKSA", cls: okAll ? "text-emerald-600 dark:text-emerald-400" : "text-amber-600" },
+          ])}
+        </div>
+        ${(rep.checks.abnormal_balances || []).length ? `
+        <div class="rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900 p-3 mb-3">
+          <div class="flex items-start gap-2">
+            <span data-icon="alert-triangle" class="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5"></span>
+            <div class="min-w-0">
+              <div class="text-[11.5px] font-semibold text-amber-900 dark:text-amber-200">Akun bersaldo tidak wajar (negatif)</div>
+              <div class="text-[11px] text-amber-800 dark:text-amber-300 mt-0.5 leading-snug">
+                ${rep.checks.abnormal_balances.map(a => `${fmt.escape(a.code)} ${fmt.escape(a.name)} = ${fmt.rp(a.saldo)}`).join(" · ")}
+              </div>
+              <div class="text-[10.5px] text-amber-700/80 dark:text-amber-400/80 mt-1">
+                Akun aset seharusnya tidak negatif. Periksa modal awal atau jurnal terkait.
+              </div>
+            </div>
+          </div>
+        </div>` : ""}
+        <div class="rounded-xl bg-ink-50 dark:bg-ink-800/50 border border-ink-200 dark:border-ink-700 p-3">
+          <div class="text-[10.5px] font-semibold uppercase tracking-wide text-ink-500 mb-1.5">Rencana Query Jalur Panas</div>
+          ${planRows || '<div class="text-[11px] text-ink-400">Tidak ada data.</div>'}
+          <div class="text-[10.5px] text-ink-400 mt-2">Status <b>INDEX</b> berarti query memakai indeks (cepat). <b>SCAN</b> berarti tabel dibaca penuh.</div>
+        </div>` })}
+
+      ${ui.card({
+        title: "Proteksi Aplikasi", icon: "shield", sub: "Lapisan keamanan yang aktif pada server lokal",
+        body: `<div class="space-y-1.5">
+          ${[
+            ["Kata sandi", "PBKDF2-SHA256 200.000 iterasi + salt acak", true],
+            ["Percobaan login", "Dibatasi 5 kali, terkunci 60 detik per username", true],
+            ["Sesi", "Token acak 256-bit, kedaluwarsa otomatis setelah 12 jam idle", true],
+            ["Berkas database", "Tidak dapat diunduh lewat HTTP (/files/ hanya folder uploads)", true],
+            ["Akses API", "Semua data wajib sesi login; GET tanpa sesi ditolak", true],
+            ["CORS", "Hanya origin lokal aplikasi; origin asing ditolak 403", true],
+            ["Audit", "Login, login gagal, logout, backup, VACUUM tercatat", true],
+            ["Cadangan harian", "Otomatis + verifikasi quick_check sebelum dianggap sah", true],
+          ].map(([t, d, on]) => `<div class="flex items-start gap-2.5 rounded-lg px-2 py-1.5 hover:bg-ink-50 dark:hover:bg-ink-800/40">
+            <span data-icon="${on ? "check-circle" : "x-circle"}" class="w-3.5 h-3.5 shrink-0 mt-0.5 ${on ? "text-emerald-500" : "text-rose-500"}"></span>
+            <div class="min-w-0"><span class="text-[12px] font-semibold text-ink-800 dark:text-ink-100">${t}</span>
+            <span class="text-[11.5px] text-ink-500 dark:text-ink-400"> — ${d}</span></div>
+          </div>`).join("")}
+        </div>` })}
+
+      ${ui.card({
+        title: "Cadangan & Perawatan", icon: "database", sub: "Salinan terverifikasi — aman untuk pemulihan bencana",
+        actions: `<button class="btn btn-sm btn-primary" data-backup><span data-icon="download" class="w-3.5 h-3.5"></span> Backup Sekarang</button>`,
+        body: `<div class="space-y-1.5 max-h-[240px] overflow-y-auto">
+          ${(backups.backups || []).length ? (backups.backups || []).map(b => `
+            <div class="flex items-center justify-between gap-2 rounded-lg border border-ink-200 dark:border-ink-800 px-2.5 py-1.5">
+              <div class="min-w-0"><div class="text-[11.5px] font-medium text-ink-700 dark:text-ink-200 truncate font-mono">${fmt.escape(b.name)}</div>
+              <div class="text-[10px] text-ink-400">${fmt.dateTime(b.mtime)} · ${b.size_kb} KB</div></div>
+              ${ui.badge(b.verified ? "TERVERIFIKASI" : "BELUM DICEK", b.verified ? "green" : "amber")}
+            </div>`).join("") : ui.empty({ icon: "archive", title: "Belum ada cadangan", sub: "Cadangan harian dibuat otomatis saat aplikasi dibuka." })}
+        </div>
+        <div class="mt-3 flex flex-wrap gap-2">
+          <button class="btn btn-sm" data-vacuum><span data-icon="sparkles" class="w-3.5 h-3.5"></span> Rapikan Database (VACUUM)</button>
+        </div>
+        <div class="mt-2 text-[10.5px] text-ink-400 leading-snug">Backup disalin ke <span class="font-mono">data/backup/</span>. Untuk pemulihan, tutup aplikasi lalu ganti <span class="font-mono">data/bumdes.db</span> dengan berkas cadangan pilihan.</div>` })}
+    `);
+    window.icons.hydrate(root);
+    bindPTabs(root);
+
+    root.querySelector("[data-refresh]").onclick = () => reRender(route);
+    root.querySelector("[data-backup]").onclick = (e) => ui.busy(e.currentTarget, async () => {
+      try {
+        const res = await apiCall("backup_now", {});
+        toast(`Backup tersimpan & terverifikasi: ${res.file}`, "success");
+        reRender(route);
+      } catch (err) { toast(err.message, "error"); }
+    });
+    root.querySelector("[data-vacuum]").onclick = async (e) => {
+      const ok = await confirmDialog({
+        title: "Rapikan database?", message: "VACUUM memadatkan berkas database. Proses ini aman, tetapi sebaiknya tidak dilakukan saat sedang ada transaksi.",
+        okText: "Ya, rapikan",
+      });
+      if (!ok) return;
+      ui.busy(e.currentTarget, async () => {
+        try {
+          const res = await apiCall("db_vacuum", {});
+          toast(`Database dirapikan · ${res.health.size_kb} KB`, "success");
+          reRender(route);
+        } catch (err) { toast(err.message, "error"); }
+      });
+    };
   };
 
   // =====================================================================

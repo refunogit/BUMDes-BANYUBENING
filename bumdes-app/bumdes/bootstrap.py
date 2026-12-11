@@ -15,6 +15,11 @@ def init_database(db, with_demo: bool | None = None) -> dict:
     """Buat skema, seed master, dan (opsional) data demo sekali saja."""
     fresh = not db.one("SELECT name FROM sqlite_master WHERE type='table' AND name='sales'")
     create_schema(db)
+    try:
+        from .schema import create_extra_indexes
+        create_extra_indexes(db)
+    except Exception as exc:
+        print("[bootstrap] indeks tambahan:", exc)
     seed_master(db)
     settings = get_settings(db)
     demo_created = False
@@ -40,8 +45,16 @@ def backup_daily(db):
     if target.exists():
         return None
     try:
-        db.conn.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+        db.checkpoint()
+        # verifikasi hasil salinan sebelum dianggap sukses
         shutil.copy2(db.path, target)
+        probe = __import__("sqlite3").connect(str(target))
+        try:
+            if probe.execute("PRAGMA quick_check").fetchone()[0] != "ok":
+                target.unlink(missing_ok=True)
+                return None
+        finally:
+            probe.close()
         files = sorted(BACKUP_DIR.glob("bumdes-*.db"))
         for old in files[:-30]:
             old.unlink(missing_ok=True)
@@ -49,3 +62,16 @@ def backup_daily(db):
     except Exception as exc:
         print("[backup] gagal:", exc)
         return None
+
+
+def verify_copy(path) -> bool:
+    """Pastikan berkas salinan SQLite dapat dibuka dan sehat."""
+    import sqlite3 as _sq
+    try:
+        probe = _sq.connect(str(path))
+        try:
+            return probe.execute("PRAGMA quick_check").fetchone()[0] == "ok"
+        finally:
+            probe.close()
+    except Exception:
+        return False

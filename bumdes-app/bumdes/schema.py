@@ -589,3 +589,84 @@ def seed_master(db):
             (*row, now_str()),
         )
     db.commit()
+
+
+# =========================================================================
+# Indeks tambahan untuk jalur query panas (dijalankan setelah tabel dibuat).
+# Tanpa indeks ini, dasbor & rekap piutang melakukan SCAN penuh pada tabel.
+# =========================================================================
+EXTRA_INDEXES = """
+CREATE INDEX IF NOT EXISTS idx_receivables_status   ON receivables(status);
+CREATE INDEX IF NOT EXISTS idx_receivables_customer ON receivables(customer_id);
+CREATE INDEX IF NOT EXISTS idx_invoices_status      ON invoices(status);
+CREATE INDEX IF NOT EXISTS idx_invoices_customer    ON invoices(customer_id);
+CREATE INDEX IF NOT EXISTS idx_invoice_items_inv    ON invoice_items(invoice_id);
+CREATE INDEX IF NOT EXISTS idx_payrolls_period      ON payrolls(period);
+CREATE INDEX IF NOT EXISTS idx_expenses_date        ON expenses(biz_date);
+CREATE INDEX IF NOT EXISTS idx_stock_moves_product  ON stock_moves(product_id);
+CREATE INDEX IF NOT EXISTS idx_audit_ts             ON audit_log(ts);
+CREATE INDEX IF NOT EXISTS idx_sessions_user        ON sessions(user_id);
+CREATE INDEX IF NOT EXISTS idx_sessions_seen        ON sessions(last_seen);
+CREATE INDEX IF NOT EXISTS idx_sale_items_product   ON sale_items(product_id);
+CREATE INDEX IF NOT EXISTS idx_sales_customer       ON sales(customer_id);
+"""
+
+
+def create_extra_indexes(db):
+    for stmt in [s.strip() for s in EXTRA_INDEXES.split(";") if s.strip()]:
+        try:
+            db.execute(stmt)
+        except Exception:
+            pass
+    db.commit()
+
+
+def integrity_report(db) -> dict:
+    """Pemeriksaan kesehatan database: integritas, FK, dan query plan."""
+    report = {"ok": True, "messages": [], "checks": {}}
+    try:
+        res = db.query("PRAGMA integrity_check")
+        msgs = [r["integrity_check"] for r in res]
+        report["checks"]["integrity"] = msgs
+        report["ok"] = report["ok"] and msgs == ["ok"]
+    except Exception as exc:
+        report["ok"] = False
+        report["checks"]["integrity"] = [str(exc)]
+    try:
+        fk = db.query("PRAGMA foreign_key_check")
+        report["checks"]["foreign_keys"] = len(fk)
+        report["ok"] = report["ok"] and not fk
+    except Exception as exc:
+        report["checks"]["foreign_keys"] = str(exc)
+    try:
+        report["checks"]["journal_mode"] = db.scalar("PRAGMA journal_mode")
+        report["checks"]["size_kb"] = int(db.path and __import__("os").path.getsize(db.path) / 1024)
+    except Exception:
+        pass
+    # akun aset/kewajiban yang bersaldo di sisi berlawanan = indikasi salah jurnal
+    try:
+        anomali = []
+        for acc in db.query("SELECT code,name,type,normal FROM accounts"):
+            bal = float(db.scalar(
+                "SELECT COALESCE(SUM(debit-credit),0) FROM journal_lines WHERE account_code=?",
+                (acc["code"],), 0) or 0)
+            adj = -bal if acc["normal"] == "K" else bal
+            if adj < -0.5:
+                anomali.append({"code": acc["code"], "name": acc["name"], "saldo": round(adj, 2)})
+        report["checks"]["abnormal_balances"] = anomali
+        if anomali:
+            report["ok"] = False
+            report["messages"].append(f"{len(anomali)} akun bersaldo tidak wajar (negatif)")
+    except Exception as exc:
+        report["checks"]["abnormal_balances"] = str(exc)
+
+    # cek keseimbangan jurnal (debit = kredit)
+    try:
+        diff = db.scalar("SELECT COALESCE(SUM(debit),0)-COALESCE(SUM(credit),0) FROM journal_lines", (), 0)
+        report["checks"]["journal_balance_diff"] = float(diff)
+        if abs(float(diff)) > 0.5:
+            report["ok"] = False
+            report["messages"].append("Jurnal tidak seimbang (debit ≠ kredit)")
+    except Exception:
+        pass
+    return report

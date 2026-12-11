@@ -66,13 +66,13 @@
           <div class="px-4 py-3 border-t border-ink-200/80 dark:border-ink-800 space-y-2.5">
             <div class="flex items-center justify-between gap-2">
               <label class="text-[11.5px] text-ink-500">Pelanggan</label>
-              <select class="input input-sm w-[62%]" data-customer>
+              <select class="input input-sm w-[62%]" data-customer aria-label="Pelanggan untuk bon">
                 <option value="">Pelanggan Umum</option>
               </select>
             </div>
             <div class="flex items-center justify-between gap-2">
               <label class="text-[11.5px] text-ink-500">Diskon nota</label>
-              <input class="input input-sm w-[62%] text-right num" data-discount placeholder="Rp 0" value="0" />
+              <input class="input input-sm w-[62%] text-right num" data-discount placeholder="Rp 0" value="0" aria-label="Diskon transaksi" />
             </div>
             <div class="flex items-center justify-between">
               <span class="text-[11.5px] text-ink-500">Pembulatan</span>
@@ -329,7 +329,7 @@
             <label class="text-[11px] font-medium text-ink-500">Uang Diterima</label>
             <span class="text-[10px] text-ink-400">Kembalian: <span class="font-bold num text-emerald-600 dark:text-emerald-400" data-change>Rp 0</span></span>
           </div>
-          <input class="input text-right num font-bold text-[15px] h-10" data-paid placeholder="Rp 0" value="${paidInput ? fmt.num(paidInput) : ""}" />
+          <input class="input text-right num font-bold text-[15px] h-10" data-paid placeholder="Rp 0" aria-label="Jumlah dibayar" value="${paidInput ? fmt.num(paidInput) : ""}" />
           <div class="flex flex-wrap gap-1">${suggestions.map(v => `<button class="btn btn-xs" data-suggest="${v}">${fmt.num(v)}</button>`).join("")}<button class="btn btn-xs" data-suggest="exact">Uang Pas</button></div>
         </div>`;
         const inp = box.querySelector("[data-paid]");
@@ -416,7 +416,7 @@
           <div class="rounded-xl bg-rose-50/70 dark:bg-rose-950/30 border border-rose-100 dark:border-rose-900 p-3">
             <label class="label !text-rose-700 dark:!text-rose-300">Cari IDPEL / Nama Pelanggan</label>
             <div class="flex gap-1.5">
-              <input class="input input-sm" data-idpel placeholder="Ketik IDPEL atau nama…" />
+              <input class="input input-sm" data-idpel placeholder="Ketik IDPEL atau nama…" aria-label="Cari pelanggan PLN" />
               <button class="btn btn-sm" data-idpel-find><span data-icon="search" class="w-3.5 h-3.5"></span></button>
             </div>
             <div class="mt-2 space-y-1" data-pln-results></div>
@@ -532,12 +532,12 @@
             <div>${ui.input({ label: "Nomor HP", name: "phone", attrs: "data-p-phone", placeholder: "08xxxxxxxxxx" })}</div>
             <div>${ui.input({ label: "Operator", name: "operator", type: "select", options: operators.map(o => ({ value: o, label: o })), attrs: "data-p-op" })}</div>
           </div>
-          <div>
-            <label class="label">Nominal</label>
-            <div class="grid grid-cols-4 gap-1.5" data-p-nominals>
-              ${nominals.map(v => `<button class="btn btn-sm justify-center num" data-nom="${v}">${fmt.num(v)}</button>`).join("")}
+          <fieldset>
+            <legend class="label">Nominal</legend>
+            <div class="grid grid-cols-4 gap-1.5" data-p-nominals role="group" aria-label="Pilih nominal pulsa">
+              ${nominals.map(v => `<button type="button" class="btn btn-sm justify-center num" data-nom="${v}" aria-pressed="false">${fmt.num(v)}</button>`).join("")}
             </div>
-          </div>
+          </fieldset>
           <div class="grid grid-cols-2 gap-2.5">
             <div>${ui.moneyInput({ label: "Harga Modal (saldo)", name: "hpp", value: 10000, attrs: "data-p-hpp" })}</div>
             <div>${ui.moneyInput({ label: "Margin / Keuntungan", name: "margin", value: tarif.margin_pulsa || 2000, attrs: "data-p-margin" })}</div>
@@ -609,7 +609,7 @@
           <div class="grid grid-cols-2 gap-2.5 items-end">
             <div>${ui.input({ label: "Jumlah mata ayam", name: "mata", type: "number", value: 0, attrs: 'data-b-ma min="0"' })}</div>
             <label class="flex items-center gap-2 rounded-xl border border-ink-200 dark:border-ink-700 px-3 py-2.5 cursor-pointer">
-              <input type="checkbox" class="check w-4 h-4" data-b-design />
+              <input type="checkbox" class="check w-4 h-4" data-b-design aria-label="Tambahkan desain" />
               <span class="text-[12px] font-medium">Termasuk jasa desain</span>
             </label>
           </div>

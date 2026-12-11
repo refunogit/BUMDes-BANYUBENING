@@ -76,7 +76,14 @@
     const store = window.store || {};
     const token = appState.token || store.token || localStorage.getItem("bumdes.token") || null;
     const body = JSON.stringify({ method, params: params || {}, token });
-    const res = await fetch("/api", { method: "POST", headers: { "Content-Type": "application/json" }, body });
+    let res;
+    try {
+      res = await fetch("/api", { method: "POST", headers: { "Content-Type": "application/json" }, body });
+    } catch (netErr) {
+      const err = new Error("Tidak dapat terhubung ke aplikasi. Pastikan aplikasi masih berjalan.");
+      err.code = 0;
+      throw err;
+    }
     let data;
     try { data = await res.json(); } catch (e) { throw new Error("Respons server tidak valid"); }
     if (!res.ok || !data.ok) {
@@ -100,6 +107,8 @@
     };
     const tone = tones[type || "success"] || tones.info;
     const node = document.createElement("div");
+    node.setAttribute("role", type === "error" ? "alert" : "status");
+    node.setAttribute("aria-live", type === "error" ? "assertive" : "polite");
     node.className = "toast " + tone.cls;
     node.innerHTML = `<span data-icon="${tone.icon}" class="w-4 h-4 shrink-0 mt-0.5 ${type === "error" ? "text-rose-500" : type === "warn" ? "text-amber-500" : type === "info" ? "text-sky-500" : "text-emerald-500"}"></span>
       <span class="flex-1 leading-snug">${fmt.escape(message)}</span>
@@ -143,6 +152,7 @@
       wrap.querySelector("[data-cancel]").onclick = () => done(false);
       wrap.querySelector("[data-ok]").onclick = () => done(true);
       wrap.addEventListener("mousedown", e => { if (e.target === wrap) done(false); });
+      wrap.addEventListener("keydown", e => { if (e.key === "Escape") { e.stopPropagation(); done(false); } });
       setTimeout(() => wrap.querySelector("[data-ok]").focus(), 50);
     });
   }
@@ -172,9 +182,27 @@
     wrap.addEventListener("mousedown", e => { if (e.target === wrap && opts.dismissible !== false) close(null); });
     const submit = wrap.querySelector("[data-submit]");
     if (submit && opts.onSubmit) submit.onclick = async () => {
+      if (submit.getAttribute("aria-busy") === "true") return;   // cegah klik ganda
+      submit.setAttribute("aria-busy", "true");
       submit.disabled = true;
-      try { await opts.onSubmit({ wrap, close }); } finally { submit.disabled = false; }
+      try { await opts.onSubmit({ wrap, close }); }
+      finally {
+        submit.removeAttribute("aria-busy");
+        submit.disabled = false;
+      }
     };
+    // Enter di dalam form = kirim; Escape = tutup (aksesibilitas keyboard)
+    wrap.addEventListener("keydown", e => {
+      if (e.key === "Escape" && opts.dismissible !== false) { e.stopPropagation(); close(null); }
+      if (e.key === "Tab") {
+        const focusables = wrap.querySelectorAll(
+          'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])');
+        if (!focusables.length) return;
+        const first = focusables[0], last = focusables[focusables.length - 1];
+        if (e.shiftKey && document.activeElement === first) { last.focus(); e.preventDefault(); }
+        else if (!e.shiftKey && document.activeElement === last) { first.focus(); e.preventDefault(); }
+      }
+    });
     if (opts.onMount) opts.onMount({ wrap, close });
     return { wrap, close };
   }

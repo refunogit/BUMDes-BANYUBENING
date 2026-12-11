@@ -92,6 +92,14 @@ node scripts/test_ui.js
 
 Pemeriksaan sintaks: `python -m compileall bumdes` dan `node --check web/js/*.js`.
 
+Uji otomatis (server harus berjalan):
+
+| Perintah | Cakupan |
+|---|---|
+| `node scripts/test_api.js` | 51 endpoint API (CRUD, penjualan, PDF, xlsx) |
+| `node scripts/test_ui.js` | 20 halaman dirender di jsdom, cek error runtime |
+| `node scripts/test_security.js` | 35 pemeriksaan keamanan & integritas data |
+
 ## 5. Printer thermal
 
 - Default: printer Windows (driver RongTa V2.64), lebar **32 karakter** / 384 dot.
@@ -148,3 +156,52 @@ Cadangan Kas BUMDes (alokasi laba, bukan beban): `3-100 Laba Ditahan → 3-121 C
    sesuaikan profil, **unggah logo BUMDes & logo PLN**, tarif unit, rekening invoice,
    printer, dan QRIS. Aplikasi tidak membawa logo bawaan — tanpa unggahan, dokumen
    tercetak tanpa gambar namun tetap rapi.
+
+
+## 9. Keamanan & keandalan data
+
+### Model ancaman
+Aplikasi berjalan lokal di komputer kasir, tetapi tetap membuka port HTTP
+(`127.0.0.1`/`0.0.0.0`). Ancaman nyata: proses lain di mesin yang sama,
+situs berbahaya di browser kasir yang mencoba memanggil API lewat CORS, dan
+unduhan tak sengaja berkas database.
+
+| Lapisan | Implementasi | Berkas |
+|---|---|---|
+| Kata sandi | PBKDF2-SHA256 200.000 iterasi + salt 16 byte | `security.py` |
+| Anti brute force | 5 gagal → kunci 60 dtk per `username|IP` | `server.py` |
+| Sesi | Token `secrets.token_urlsafe(32)`, TTL idle 12 jam, sliding renewal | `server.py`, `api.py` |
+| Isolasi berkas | `/files/` → hanya `data/uploads/`, suffix allowlist; `.db/.py/.log` → 403 | `server.py` |
+| Otorisasi | Semua metode data wajib sesi; `PUBLIC_GET = {health,status,ping}` | `server.py` |
+| CORS | Hanya origin lokal/PyWebView; preflight asing → 403 | `server.py` |
+| CSP | `script-src 'self'`, `object-src 'none'`, `frame-ancestors 'self'` | `server.py` |
+| Header | `nosniff`, `Referrer-Policy: no-referrer`, `X-Frame-Options: SAMEORIGIN` | `server.py` |
+| Audit | `login`, `login_gagal`, `logout`, `backup`, `db_vacuum`, `report_export` | `api.py` |
+| Konkurensi DB | WAL, `busy_timeout=15s`, `foreign_keys=ON`, `wal_autocheckpoint` | `db.py` |
+| Deteksi korupsi | `PRAGMA quick_check` saat buka; gagal → aplikasi berhenti dengan pesan jelas | `db.py` |
+| Backup | `wal_checkpoint` → salin → **verifikasi `quick_check`** pada salinan | `bootstrap.py` |
+| Integritas | `integrity_check`, `foreign_key_check`, keseimbangan jurnal, saldo negatif, query plan | `schema.py` |
+
+### Indeks basis data
+Selain indeks bawaan skema, `create_extra_indexes()` menambahkan 13 indeks pada
+jalur query panas (piutang, invoice, penggajian, pengeluaran, mutasi stok, audit,
+sesi). Sebelumnya `SELECT ... FROM receivables WHERE status=...` melakukan
+`SCAN`; kini `SEARCH ... USING INDEX`. Dampak terukur pada 40 baris demo kecil,
+tetapi penting saat data bertahun-tahun menumpuk.
+
+### Rumus laba kotor (penting)
+`omzet` pada tabel `sales` **bukan** harga jual untuk transaksi PLN/pulsa — kolom
+itu hanya berisi margin/biaya layanan. Karena itu:
+
+```
+laba_kotor = Σ (sale_items.subtotal − sale_items.hpp × qty)
+```
+
+Rumus ini benar untuk retail (barang), PLN, dan pulsa sekaligus, dan telah
+diverifikasi **cocok persis** dengan `ledger.income_statement()` (selisih Rp 0).
+
+### Data demo
+Saldo awal demo (modal Rp 38.500.000) sengaja dibuat cukup besar agar menutup
+seluruh transaksi enam bulan. Tanpa itu, akun Persediaan dan Kas QRIS akan
+bersaldo negatif — kondisi yang mustahil secara akuntansi.
+`db_health` akan menandai setiap akun aset bersaldo negatif sebagai anomali.

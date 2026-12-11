@@ -75,7 +75,7 @@
     return `<div class="empty">
       <span data-icon="${opts.icon || "inbox"}" class="w-9 h-9 text-ink-300 dark:text-ink-600"></span>
       <div class="text-[12.5px] font-medium text-ink-500 dark:text-ink-400">${opts.title || "Belum ada data"}</div>
-      ${opts.sub ? `<div class="text-[11.5px] text-ink-400 max-w-[280px]">${opts.sub}</div>` : ""}
+      ${opts.sub ? `<div class="text-[11.5px] text-ink-400 max-w-[300px] leading-snug">${opts.sub}</div>` : ""}
       ${opts.action || ""}
     </div>`;
   }
@@ -96,22 +96,28 @@
   }
 
   // ---------------------------------------------------------------- form controls
+  let _uid = 0;
+  function autoId(prefix) { _uid += 1; return `${prefix || "f"}-${Date.now().toString(36)}-${_uid}`; }
+
   function input(opts) {
-    const label = opts.label ? `<label class="label" for="${opts.id || ""}">${opts.label}${opts.required ? '<span class="text-rose-500"> *</span>' : ""}</label>` : "";
+    // Setiap field wajib punya id agar label benar-benar terhubung (aksesibilitas
+    // + klik label memfokuskan input). Bila pemanggil tidak memberi id, buat otomatis.
+    const id = opts.id || (opts.name ? `in-${opts.name}` : autoId("in"));
+    const label = opts.label ? `<label class="label" for="${id}">${opts.label}${opts.required ? '<span class="text-rose-500"> *</span>' : ""}</label>` : "";
     const base = opts.sm ? "input input-sm" : "input";
     let field;
     if (opts.type === "select") {
-      field = `<select id="${opts.id || ""}" name="${opts.name || ""}" class="${base} select" ${opts.disabled ? "disabled" : ""} ${opts.attrs || ""}>
+      field = `<select id="${id}" name="${opts.name || ""}" class="${base} select" ${opts.disabled ? "disabled" : ""} ${opts.attrs || ""}>
         ${(opts.options || []).map(o => `<option value="${fmt.escape(o.value)}" ${String(o.value) === String(opts.value) ? "selected" : ""}>${fmt.escape(o.label)}</option>`).join("")}
       </select>`;
     } else if (opts.type === "textarea") {
-      field = `<textarea id="${opts.id || ""}" name="${opts.name || ""}" class="${base} textarea" placeholder="${fmt.escape(opts.placeholder || "")}" ${opts.attrs || ""}>${fmt.escape(opts.value == null ? "" : opts.value)}</textarea>`;
+      field = `<textarea id="${id}" name="${opts.name || ""}" class="${base} textarea" placeholder="${fmt.escape(opts.placeholder || "")}" ${opts.attrs || ""}>${fmt.escape(opts.value == null ? "" : opts.value)}</textarea>`;
     } else if (opts.type === "checkbox") {
       return `<label class="flex items-center gap-2 cursor-pointer select-none text-[12.5px] text-ink-700 dark:text-ink-200">
-        <input type="checkbox" class="check w-4 h-4 rounded" ${opts.value ? "checked" : ""} ${opts.attrs || ""} />
+        <input type="checkbox" class="check w-4 h-4 rounded" aria-label="${fmt.escape(opts.label || opts.name || "Pilihan")}" ${opts.value ? "checked" : ""} ${opts.attrs || ""} />
         <span>${opts.label || ""}</span><span class="hint !mt-0">${opts.hint || ""}</span></label>`;
     } else {
-      field = `<input id="${opts.id || ""}" name="${opts.name || ""}" type="${opts.type || "text"}" 
+      field = `<input id="${id}" name="${opts.name || ""}" type="${opts.type || "text"}" 
         class="${base} ${opts.money ? "text-right num" : ""} ${opts.type === "number" ? "num" : ""}" 
         value="${fmt.escape(opts.value == null ? "" : opts.value)}" placeholder="${fmt.escape(opts.placeholder || "")}" 
         ${opts.readonly ? "readonly" : ""} ${opts.disabled ? "disabled" : ""} ${opts.attrs || ""} />`;
@@ -120,11 +126,13 @@
   }
 
   function moneyInput(opts) {
+    const id = opts.id || (opts.name ? `in-${opts.name}` : autoId("rp"));
     return `<div>
-      ${opts.label ? `<label class="label">${opts.label}</label>` : ""}
+      ${opts.label ? `<label class="label" for="${id}">${opts.label}</label>` : ""}
       <div class="relative">
-        <span class="absolute left-3 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-ink-400">Rp</span>
-        <input id="${opts.id || ""}" name="${opts.name || ""}" type="text" inputmode="numeric" data-money
+        <span class="absolute left-3 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-ink-400" aria-hidden="true">Rp</span>
+        <input id="${id}" name="${opts.name || ""}" type="text" inputmode="numeric" data-money
+          aria-label="${fmt.escape(opts.label || opts.name || "Nominal rupiah")}"
           class="input pl-8 text-right num font-semibold ${opts.sm ? "input-sm" : ""}" value="${fmt.num(opts.value || 0)}" ${opts.attrs || ""} />
       </div>
       ${opts.hint ? `<p class="hint">${opts.hint}</p>` : ""}
@@ -264,9 +272,9 @@
       <div class="seg !bg-ink-100/80">
         ${presets.map(p => `<button class="seg-btn ${p.id === (opts.active || "month") ? "active" : ""}" data-preset="${p.id}">${p.label}</button>`).join("")}
       </div>
-      <input type="date" class="input input-sm w-[138px]" data-date-from value="${opts.from || ""}" />
+      <input type="date" class="input input-sm w-[138px]" data-date-from value="${opts.from || ""}" aria-label="Tanggal mulai" />
       <span class="text-ink-400 text-[11px]">s/d</span>
-      <input type="date" class="input input-sm w-[138px]" data-date-to value="${opts.to || ""}" />
+      <input type="date" class="input input-sm w-[138px]" data-date-to value="${opts.to || ""}" aria-label="Tanggal akhir" />
       <button class="btn btn-sm" data-apply-range><span data-icon="refresh" class="w-3.5 h-3.5"></span> Terapkan</button>
     </div>`;
   }
@@ -370,8 +378,41 @@
     return `<a href="${url}" download class="btn btn-sm" data-download><span data-icon="${icon || "download"}" class="w-3.5 h-3.5"></span>${label || "Unduh"}</a>`;
   }
 
+  /**
+   * Jalankan aksi asinkron dengan status "memproses" pada tombol.
+   * Mencegah klik ganda dan memberi umpan balik visual yang konsisten.
+   *   ui.busy(btn, async () => { ... })
+   */
+  async function busy(btn, fn) {
+    if (!btn) return fn();
+    if (btn.getAttribute("aria-busy") === "true") return;
+    const wasDisabled = btn.disabled;
+    btn.setAttribute("aria-busy", "true");
+    btn.disabled = true;
+    try {
+      return await fn();
+    } finally {
+      btn.removeAttribute("aria-busy");
+      btn.disabled = wasDisabled;
+    }
+  }
+
+  /** Delegasi global: setiap [data-busy] otomatis menonaktifkan diri saat diklik. */
+  document.addEventListener("click", e => {
+    const btn = e.target.closest("button[data-busy], [role=button][data-busy]");
+    if (!btn || btn.getAttribute("aria-busy") === "true") return;
+    // status dilepas oleh pemanggil via ui.busy() atau otomatis setelah 8 dtk
+    setTimeout(() => { if (btn.isConnected) btn.removeAttribute("aria-busy"); }, 8000);
+  }, true);
+
+  /** Toast ringkas untuk hasil aksi: sukses/gagal dengan judul opsional. */
+  function notify(ok, message) {
+    (window.toast || (() => {}))(message, ok ? "success" : "error");
+  }
+
   window.ui = {
     card, pageHeader, kpi, badge, payBadge, empty, table, input, moneyInput, hydrateMoney,
+    busy, notify,
     barChart, donutChart, formModal, collectForm, periodBar, computePreset, bindPeriodBar,
     statRow, progress, skeletonPage, avatar, logoMark, logo, openFile, download, fileLink,
   };
