@@ -93,8 +93,34 @@
     "banknote": '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M5.5 9.5h.01M18.5 14.5h.01"/>',
     "circle-dollar": '<circle cx="12" cy="12" r="9"/><path d="M12 7.5v9M14.6 9.4c-.6-.7-1.5-1-2.6-1-1.5 0-2.6.8-2.6 2 0 2.8 5.2 1.3 5.2 4.1 0 1.2-1.1 2-2.6 2-1.1 0-2-.3-2.6-1"/>',
     percent2: '<circle cx="7" cy="7" r="2.4"/><circle cx="17" cy="17" r="2.4"/><path d="M19 5 5 19"/>',
+
+    // ── identitas unit usaha (masing-masing khas, bukan generik) ──
+    atk: '<path d="M14.5 3.5 20.5 9.5"/><path d="m3 21 1.2-4.4a2 2 0 0 1 .52-.9L16.3 4.1a2 2 0 0 1 2.83 0l.77.77a2 2 0 0 1 0 2.83L8.3 19.3a2 2 0 0 1-.9.52L3 21Z"/><path d="m14.5 6.5 3 3"/>',
+    "atk-pencil": '<path d="M16.5 3.5 20.5 7.5"/><path d="M4 20l1-4 9.6-9.6a2 2 0 0 1 2.8 0l1.2 1.2a2 2 0 0 1 0 2.8L9 19l-5 1Z"/><path d="m13.5 7.5 3 3"/><path d="M4 20h3"/>',
+    fotocopy: '<rect x="7" y="3" width="10" height="6" rx="1.4"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 17h10v4H7z"/><path d="M6 12.5h.01"/>',
+    laminating: '<path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v11A2.5 2.5 0 0 1 17.5 20h-11A2.5 2.5 0 0 1 4 17.5v-11Z"/><path d="M8 4v3.5M16 4v3.5"/><path d="M8 16.5V20M16 16.5V20"/><path d="m9.5 12 2 2 3.4-3.4"/>',
+    banner: '<path d="M3 5.5A2.5 2.5 0 0 1 5.5 3h13A2.5 2.5 0 0 1 21 5.5v13A2.5 2.5 0 0 1 18.5 21h-13A2.5 2.5 0 0 1 3 18.5v-13Z"/><path d="M3 15.5 8 11l4.5 3.8L17 10l4 4"/><circle cx="15.5" cy="7.5" r="1.4"/>',
+    listrik: '<path d="M13.5 2 4.8 13.2a.7.7 0 0 0 .55 1.13h5.1L9.4 21.4a.6.6 0 0 0 1.06.5l8.7-11.2a.7.7 0 0 0-.55-1.13h-5.1L14.5 2.5a.6.6 0 0 0-1-.5Z"/>',
+    pulsa: '<rect x="6.5" y="2.5" width="11" height="19" rx="2.6"/><path d="M10.5 18.5h3"/><path d="M9.5 6.5h5"/><path d="M12 9.5v4M10 11.5h4"/>',
+    water: '<path d="M12 2.7s5.4 5.9 5.4 9.6a5.4 5.4 0 0 1-10.8 0C6.6 8.6 12 2.7 12 2.7Z"/><path d="M9.4 12.8a2.7 2.7 0 0 0 2.7 2.7"/>',
+    leaf: '<path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.5 19 2c1 2 2 4.1 2 8 0 5.5-4.8 10-10 10Z"/><path d="M2 21c0-3 1.9-5.5 5-6.5"/>',
+    crown: '<path d="M3 7.5 6.6 16h10.8L21 7.5l-4.6 3.2L12 4.5 7.6 10.7 3 7.5Z"/><path d="M6.6 19.5h10.8"/>',
+    gem: '<path d="M6 3h12l3 5-9 13L3 8l3-5Z"/><path d="M3 8h18"/><path d="m9.5 3-2 5 4.5 13 4.5-13-2-5"/>',
+
+    // ── ikon yang sebelumnya dipanggil tapi belum ada ──
+    circle: '<circle cx="12" cy="12" r="8.5"/>',
+    "dot-filled": '<circle cx="12" cy="12" r="4" fill="currentColor" stroke="none"/>',
+    archive: '<rect x="3" y="4" width="18" height="5" rx="1.6"/><path d="M5 9v9.5A1.5 1.5 0 0 0 6.5 20h11A1.5 1.5 0 0 0 19 18.5V9"/><path d="M10 13h4"/>',
+    database: '<ellipse cx="12" cy="5.5" rx="8" ry="3"/><path d="M4 5.5v6c0 1.66 3.58 3 8 3s8-1.34 8-3v-6"/><path d="M4 11.5v6c0 1.66 3.58 3 8 3s8-1.34 8-3v-6"/>',
   };
-  const ALIASES = { "file-excel": "file-spreadsheet" };
+  const ALIASES = { "file-excel": "file-spreadsheet", dot: "circle" };
+
+  /* Peta warna unit usaha (kolom units.color) → ikon khas unit tersebut. */
+  const UNIT_ICONS = {
+    emerald: "atk", sky: "fotocopy", amber: "laminating", violet: "banner",
+    rose: "listrik", orange: "pulsa",
+  };
+  function forUnit(color) { return UNIT_ICONS[color] || "box"; }
 
   function svg(name, cls) {
     const key = P[name] ? name : (ALIASES[name] || "info");
@@ -112,6 +138,6 @@
       node.dataset.hydrated = "1";
     });
   }
-  window.icons = { svg, hydrate, set: P };
+  window.icons = { svg, hydrate, set: P, forUnit, UNIT_ICONS };
   document.addEventListener("DOMContentLoaded", () => hydrate(document));
 })();

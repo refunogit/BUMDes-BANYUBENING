@@ -25,7 +25,7 @@
         ${ui.periodBar({ active: "today", from: fmt.today(), to: fmt.today() })}
         <div class="flex flex-wrap items-center gap-2">
           <div class="relative flex-1 min-w-[200px] max-w-[320px]">
-            <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-400" data-icon="search" class="w-3.5 h-3.5"></span>
+            <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-400 w-3.5 h-3.5" data-icon="search"></span>
             <input class="input input-sm pl-8" placeholder="Cari nomor nota / pelanggan…" data-search />
           </div>
           <select class="input input-sm w-[150px]" data-payment aria-label="Filter metode pembayaran">
@@ -54,7 +54,7 @@
         <span>${res.total} transaksi</span><span class="w-px h-3 bg-ink-200 dark:bg-ink-700"></span>
         <span>Total <b class="num text-ink-700 dark:text-ink-200">${fmt.rp(sum.total)}</b></span>
         <span class="w-px h-3 bg-ink-200 dark:bg-ink-700"></span>
-        <span>Omzet <b class="num text-emerald-600 dark:text-emerald-400">${fmt.rp(sum.omzet)}</b></span>`;
+        <span>Omzet <b class="num text-brand-600 dark:text-brand-400">${fmt.rp(sum.omzet)}</b></span>`;
       root.querySelector("[data-table]").innerHTML = ui.table({
         compact: true,
         columns: [
@@ -122,7 +122,7 @@
                   <span class="num shrink-0 ml-2">${fmt.rp(j.debit || j.credit)}</span></div>`).join("")}</div>
               </div>
             </div>
-            ${sale.receivable ? `<div class="rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900 px-3 py-2 text-[11.5px]">
+            ${sale.receivable ? `<div class="rounded-xl bg-sun-50 dark:bg-sun-950/30 border border-sun-200 dark:border-sun-900 px-3 py-2 text-[11.5px]">
               Piutang: ${fmt.rp(sale.receivable.amount - sale.receivable.paid_total)} · jatuh tempo ${fmt.dateShort(sale.receivable.due_date)} · status ${sale.receivable.status}</div>` : ""}
             ${sale.voided ? `<div class="rounded-xl bg-ink-100 dark:bg-ink-800 px-3 py-2 text-[11.5px] text-ink-600 dark:text-ink-300">Dibatalkan: ${fmt.escape(sale.void_reason || "")}</div>` : ""}
             <div class="flex gap-2 justify-end">
@@ -201,9 +201,9 @@
       })}
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
         ${ui.kpi({ label: "Total Piutang", value: fmt.rp(data.summary.remaining), icon: "coins", tone: "rose", accent: "bg-rose-500", foot: `<span>${data.summary.count || 0} tagihan belum lunas</span>` })}
-        ${ui.kpi({ label: "Sudah Terbayar", value: fmt.rp(data.summary.paid), icon: "check-circle", tone: "green", accent: "bg-emerald-500" })}
-        ${ui.kpi({ label: "Lewat Jatuh Tempo", value: data.summary.overdue || 0, icon: "clock", tone: "amber", accent: "bg-amber-500", foot: "<span>tagihan perlu ditagih</span>" })}
-        ${ui.kpi({ label: "Total Invoice", value: fmt.rp(invoices.summary.balance), icon: "file-text", tone: "violet", accent: "bg-violet-500", foot: `<span>${invoices.invoices.length} invoice · sisa tagihan</span>` })}
+        ${ui.kpi({ label: "Sudah Terbayar", value: fmt.rp(data.summary.paid), icon: "check-circle", tone: "green", accent: "bg-brand-500" })}
+        ${ui.kpi({ label: "Lewat Jatuh Tempo", value: data.summary.overdue || 0, icon: "clock", tone: "sun", accent: "bg-sun-500", foot: "<span>tagihan perlu ditagih</span>" })}
+        ${ui.kpi({ label: "Total Invoice", value: fmt.rp(invoices.summary.balance), icon: "file-text", tone: "sky", accent: "bg-sky-500", foot: `<span>${invoices.invoices.length} invoice · sisa tagihan</span>` })}
       </div>
 
       <div class="flex items-center gap-1.5">
@@ -247,7 +247,7 @@
             </div>
             <div class="mt-2.5 flex items-baseline justify-between">
               <span class="text-[10px] uppercase text-ink-400">Sisa piutang</span>
-              <span class="text-[16px] font-bold num text-amber-600 dark:text-amber-400">${fmt.rp(c.remaining)}</span>
+              <span class="text-[16px] font-bold num text-sun-600 dark:text-sun-400">${fmt.rp(c.remaining)}</span>
             </div>
           </div>`).join("")}
         </div>` : ""}
@@ -263,7 +263,7 @@
                 return `<span class="text-[11px] ${late ? "text-rose-600 font-semibold" : "text-ink-500"}">${fmt.dateShort(r.due_date)}</span>${late ? `<div class="text-[9px] text-rose-500">lewat tempo</div>` : ""}`;
               }},
               { label: "Jumlah", cls: "text-right", render: r => `<span class="num text-[11.5px]">${fmt.rp(r.amount)}</span>` },
-              { label: "Sisa", cls: "text-right", render: r => `<span class="num font-bold text-[12px] text-amber-600 dark:text-amber-400">${fmt.rp(r.remaining)}</span>` },
+              { label: "Sisa", cls: "text-right", render: r => `<span class="num font-bold text-[12px] text-sun-600 dark:text-sun-400">${fmt.rp(r.remaining)}</span>` },
               { label: "Status", render: r => r.status === "LUNAS" ? ui.badge("LUNAS", "green") : r.status === "SEBAGIAN" ? ui.badge("SEBAGIAN", "blue") : ui.badge("BELUM LUNAS", "amber") },
               { label: "", cls: "w-24 text-right", render: r => `<div class="flex justify-end gap-1">
                 <button class="icon-btn !w-7 !h-7" data-pay="${r.id}" title="Terima bayar"><span data-icon="banknote" class="w-3.5 h-3.5"></span></button>
@@ -286,7 +286,7 @@
               <div class="text-[10px] text-ink-400">${fmt.dateShort(r.date)} · jatuh tempo ${fmt.dateShort(r.due_date)}</div></div>` },
             { label: "Tagihan Untuk", render: r => `<div class="text-[11.5px] font-medium truncate max-w-[200px]">${fmt.escape(r.recipient)}</div><div class="text-[10px] text-ink-400 truncate max-w-[200px]">${fmt.escape(r.up || "")}</div>` },
             { label: "Total", cls: "text-right", render: r => `<span class="num text-[11.5px]">${fmt.rp(r.total)}</span>` },
-            { label: "Sisa", cls: "text-right", render: r => `<span class="num font-semibold text-[11.5px] ${r.balance > 0 ? "text-amber-600 dark:text-amber-400" : "text-emerald-600 dark:text-emerald-400"}">${fmt.rp(r.balance)}</span>` },
+            { label: "Sisa", cls: "text-right", render: r => `<span class="num font-semibold text-[11.5px] ${r.balance > 0 ? "text-sun-600 dark:text-sun-400" : "text-brand-600 dark:text-brand-400"}">${fmt.rp(r.balance)}</span>` },
             { label: "Status", render: r => ({ paid: ui.badge("PAID", "green"), unpaid: ui.badge("UNPAID", "red"), partial: ui.badge("PARTIAL", "amber") }[r.status] || ui.badge(r.status, "gray")) },
             { label: "", cls: "w-28 text-right", render: r => `<div class="flex justify-end gap-1">
               <button class="icon-btn !w-7 !h-7" data-invoice="${r.id}" title="Editor & Pratinjau"><span data-icon="edit" class="w-3.5 h-3.5"></span></button>
@@ -309,7 +309,7 @@
             { label: "Tanggal", render: r => `<span class="text-[11.5px]">${fmt.dateShort(r.date)}</span>` },
             { label: "Pelanggan", render: r => `<span class="text-[11.5px] font-medium">${fmt.escape(r.customer_name)}</span>` },
             { label: "Metode", render: r => ui.badge(r.method === "qris" ? "QRIS" : "TUNAI", r.method === "qris" ? "blue" : "green") },
-            { label: "Jumlah", cls: "text-right", render: r => `<span class="num font-semibold text-emerald-600 dark:text-emerald-400">${fmt.rp(r.amount)}</span>` },
+            { label: "Jumlah", cls: "text-right", render: r => `<span class="num font-semibold text-brand-600 dark:text-brand-400">${fmt.rp(r.amount)}</span>` },
             { label: "Catatan", cls: "hidden md:table-cell", render: r => `<span class="text-[11px] text-ink-500">${fmt.escape(r.note || "-")}</span>` },
           ],
           rows: payments,
@@ -385,7 +385,7 @@
       wrapRoot.innerHTML = `<div class="fixed inset-0 z-40 bg-ink-950/40 backdrop-blur-[2px] flex items-stretch justify-end">
         <div class="bg-ink-100 dark:bg-ink-950 w-full max-w-[1280px] flex flex-col shadow-pop animate-slide-in">
           <div class="h-[58px] shrink-0 glass border-b border-ink-200/80 dark:border-ink-800 flex items-center gap-3 px-4">
-            <span data-icon="file-text" class="w-4.5 h-4.5 text-brand-600"></span>
+            <span data-icon="file-text" class="w-[18px] h-[18px] text-brand-600"></span>
             <div class="min-w-0"><div class="text-[13px] font-bold text-ink-900 dark:text-white">Pratinjau & Editor Invoice Pemdes</div>
               <div class="text-[10.5px] text-ink-500">Format F4 215 × 330 mm · kustomisasi teks sebelum cetak</div></div>
             <div class="flex-1"></div>
@@ -534,7 +534,7 @@
     // Invoice preview (HTML renderer untuk pratinjau F4)
     window.invoicePreviewHTML = function (inv, items, s) {
       const total = items.reduce((a, i) => a + Math.round((Number(i.qty) || 1) * (Number(i.price) || 0)), 0);
-      const statusMap = { paid: ["PAID", "bg-emerald-50 text-emerald-700 border-emerald-300"], unpaid: ["UNPAID", "bg-rose-50 text-rose-700 border-rose-300"], partial: ["PARTIALLY PAID", "bg-amber-50 text-amber-700 border-amber-300"] };
+      const statusMap = { paid: ["PAID", "bg-brand-50 text-brand-700 border-brand-300"], unpaid: ["UNPAID", "bg-rose-50 text-rose-700 border-rose-300"], partial: ["PARTIALLY PAID", "bg-sun-50 text-sun-700 border-sun-300"] };
       const [label, cls] = statusMap[inv.status] || statusMap.unpaid;
       return `<div class="p-5 text-[6.5px] leading-[1.45] text-ink-900" style="font-family:Inter,sans-serif">
         <div class="flex items-start justify-between gap-2 pb-2 border-b-2 border-brand-700">
@@ -579,7 +579,7 @@
           <div class="flex justify-between py-0.5"><span>Subtotal</span><span class="num">${fmt.rp(total)}</span></div>
           <div class="flex justify-between py-0.5 bg-brand-50 font-bold border-t border-b border-brand-200"><span>Total</span><span class="num">${fmt.rp(total)}</span></div>
           <div class="flex justify-between py-0.5"><span>Total Terbayar</span><span class="num">${fmt.rp(inv.paid_total || 0)}</span></div>
-          <div class="flex justify-between py-0.5 bg-amber-50 font-bold"><span>Sisa Tagihan</span><span class="num">${fmt.rp(Math.max(0, total - (inv.paid_total || 0)))}</span></div>
+          <div class="flex justify-between py-0.5 bg-sun-50 font-bold"><span>Sisa Tagihan</span><span class="num">${fmt.rp(Math.max(0, total - (inv.paid_total || 0)))}</span></div>
         </div></div>
         <div class="grid grid-cols-[1.4fr_1fr] gap-3 mt-2 text-[5.2px]">
           <div><b>Keterangan:</b> ${fmt.escape(inv.notes || "-")}<div class="mt-1"><b>S&amp;K:</b> ${fmt.escape((inv.terms || "").replace(/\n/g, " "))}</div></div>
@@ -635,8 +635,8 @@
         })}
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           ${ui.kpi({ label: "Kas Tunai (Laci)", value: fmt.rp(accounts.accounts.find(a => a.code === "1-100")?.balance || 0), icon: "wallet", tone: "blue", accent: "bg-sky-500", foot: `<span class="font-mono text-[10px]">1-100</span>` })}
-          ${ui.kpi({ label: "Saldo QRIS GoPay", value: fmt.rp(accounts.accounts.find(a => a.code === "1-101")?.balance || 0), icon: "qr", tone: "violet", accent: "bg-violet-500", foot: `<span class="font-mono text-[10px]">1-101</span>` })}
-          ${ui.kpi({ label: "Deposit PPOB", value: fmt.rp(deposits.balance), icon: "smartphone", tone: "green", accent: "bg-emerald-500", foot: `<span class="font-mono text-[10px]">1-130</span> <span class="text-ink-400">· listrik & pulsa</span>` })}
+          ${ui.kpi({ label: "Saldo QRIS GoPay", value: fmt.rp(accounts.accounts.find(a => a.code === "1-101")?.balance || 0), icon: "qr", tone: "sky", accent: "bg-sky-500", foot: `<span class="font-mono text-[10px]">1-101</span>` })}
+          ${ui.kpi({ label: "Deposit PPOB", value: fmt.rp(deposits.balance), icon: "smartphone", tone: "green", accent: "bg-brand-500", foot: `<span class="font-mono text-[10px]">1-130</span> <span class="text-ink-400">· listrik & pulsa</span>` })}
         </div>
         <div class="flex items-center gap-1.5 flex-wrap">
           <button class="tab ${tab === "pengeluaran" ? "active" : ""}" data-tab="pengeluaran">Pengeluaran</button>
@@ -693,7 +693,7 @@
               { label: "Jenis", render: r => r.direction === "IN" ? ui.badge("SETORAN", "green", "arrow-down") : ui.badge("PENARIKAN", "rose", "arrow-up") },
               { label: "Metode", render: r => ui.badge(r.method === "qris" ? "QRIS" : "TUNAI", r.method === "qris" ? "blue" : "green") },
               { label: "Catatan", cls: "hidden md:table-cell", render: r => `<span class="text-[11px] text-ink-500">${fmt.escape(r.note || "-")}</span>` },
-              { label: "Jumlah", cls: "text-right", render: r => `<span class="num font-semibold ${r.direction === "IN" ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}">${r.direction === "IN" ? "+" : "-"}${fmt.rp(r.amount)}</span>` },
+              { label: "Jumlah", cls: "text-right", render: r => `<span class="num font-semibold ${r.direction === "IN" ? "text-brand-600 dark:text-brand-400" : "text-rose-600 dark:text-rose-400"}">${r.direction === "IN" ? "+" : "-"}${fmt.rp(r.amount)}</span>` },
             ],
             rows: deposits.deposits,
             emptyOpts: { icon: "smartphone", title: "Belum ada mutasi deposit", sub: "Setor saldo deposit untuk layanan listrik & pulsa." },

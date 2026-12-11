@@ -10,7 +10,7 @@
 
   function exportButtons(kind, opts) {
     opts = opts || {};
-    const xlsx = opts.noXlsx ? "" : `<button class="btn btn-sm" data-export="${kind}" data-format="xlsx"><span data-icon="file-spreadsheet" class="w-3.5 h-3.5 text-emerald-600"></span> Excel</button>`;
+    const xlsx = opts.noXlsx ? "" : `<button class="btn btn-sm" data-export="${kind}" data-format="xlsx"><span data-icon="file-spreadsheet" class="w-3.5 h-3.5 text-brand-600"></span> Excel</button>`;
     return `<button class="btn btn-sm" data-export="${kind}" data-format="pdf"><span data-icon="file-pdf" class="w-3.5 h-3.5 text-rose-600"></span> PDF F4</button>${xlsx}`;
   }
 
@@ -40,10 +40,11 @@
         <button class="seg-btn" data-preset="lastmonth">Bulan lalu</button>
         <button class="seg-btn" data-preset="year">Tahun ini</button>
       </div>
+      <span class="inline-flex items-center gap-1 text-ink-400" title="Rentang tanggal laporan"><span data-icon="calendar" class="w-3.5 h-3.5"></span></span>
       <input type="date" class="input input-sm w-[132px]" data-from value="${range.from}" aria-label="Tanggal mulai laporan" />
       <span class="text-[10.5px] text-ink-400">s/d</span>
       <input type="date" class="input input-sm w-[132px]" data-to value="${range.to}" aria-label="Tanggal akhir laporan" />
-      <button class="btn btn-sm" data-apply><span data-icon="refresh" class="w-3.5 h-3.5"></span></button>
+      <button class="btn btn-sm" data-apply title="Terapkan rentang" aria-label="Terapkan rentang tanggal"><span data-icon="refresh" class="w-3.5 h-3.5"></span></button>
     </div>`;
   }
   function bindPeriod(root, onChange) {
@@ -93,7 +94,7 @@
         content.innerHTML = ui.card({
           title: "Jurnal Umum", icon: "book", pad: false,
           sub: `${res.journals.length} jurnal · total nilai ${fmt.rp(total)}`,
-          actions: `<div class="relative"><span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-400" data-icon="search" class="w-3.5 h-3.5"></span>
+          actions: `<div class="relative"><span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-400 w-3.5 h-3.5" data-icon="search"></span>
             <input class="input input-sm pl-8 w-[180px]" placeholder="Cari keterangan…" data-jsearch /></div>`,
           body: `<div class="mt-1" data-jtable></div>`,
         });
@@ -173,7 +174,7 @@
               <tbody>${journal.lines.map(l => `<tr><td class="font-mono text-[10.5px]">${l.account_code}</td><td class="text-[11.5px] ${l.credit ? "pl-5" : ""}">${fmt.escape(l.name)}</td>
                 <td class="text-right num text-[11.5px]">${l.debit ? fmt.rp(l.debit) : ""}</td><td class="text-right num text-[11.5px]">${l.credit ? fmt.rp(l.credit) : ""}</td></tr>`).join("")}</tbody>
               <tfoot><tr><td colspan="2" class="text-right">JUMLAH</td><td class="text-right num">${fmt.rp(totalD)}</td><td class="text-right num">${fmt.rp(totalD)}</td></tr></tfoot></table></div>
-            <div class="text-[11px] ${journal.locked ? "text-emerald-600 dark:text-emerald-400" : "text-ink-400"} flex items-center gap-1.5">
+            <div class="text-[11px] ${journal.locked ? "text-brand-600 dark:text-brand-400" : "text-ink-400"} flex items-center gap-1.5">
               <span data-icon="shield-check" class="w-3.5 h-3.5"></span> ${journal.locked ? "Jurnal otomatis terkunci — seimbang ✓" : "Jurnal manual"}</div>
           </div>`,
         });
@@ -198,7 +199,7 @@
       root.innerHTML = `<div class="animate-slide-up space-y-4">
         ${ui.pageHeader({
           title: "Neraca Saldo", icon: "scale", breadcrumb: "Laporan & Akuntansi",
-          sub: `Saldo seluruh akun sampai ${fmt.date(range.to)} · ${tb.total_debit === tb.total_credit ? '<span class="text-emerald-600 dark:text-emerald-400 font-semibold">SEIMBANG ✓</span>' : '<span class="text-rose-600 font-semibold">TIDAK SEIMBANG</span>'}`,
+          sub: `Saldo seluruh akun sampai ${fmt.date(range.to)} · ${tb.total_debit === tb.total_credit ? '<span class="text-brand-600 dark:text-brand-400 font-semibold">SEIMBANG ✓</span>' : '<span class="text-rose-600 font-semibold">TIDAK SEIMBANG</span>'}`,
           actions: exportButtons("neraca_saldo"),
         })}
         <div class="flex flex-wrap items-center justify-between gap-2">
@@ -260,10 +261,10 @@
           ${periodPicker(root, range, "x")}
         </div>
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-          ${ui.kpi({ label: "Pendapatan", value: fmt.rp(inc.total_pendapatan), icon: "trending-up", tone: "green", accent: "bg-emerald-500", foot: `<span>HPP ${fmt.rpShort(inc.total_hpp)}</span>` })}
-          ${ui.kpi({ label: "Laba Kotor", value: fmt.rp(inc.laba_kotor), icon: "coins", tone: "blue", accent: "bg-sky-500", foot: `<span>${inc.total_pendapatan ? ((inc.laba_kotor / inc.total_pendapatan) * 100).toFixed(1) : 0}% dari pendapatan</span>` })}
-          ${ui.kpi({ label: "Beban Operasional", value: fmt.rp(inc.total_beban_operasional), icon: "receipt", tone: "amber", accent: "bg-amber-500" })}
-          ${ui.kpi({ label: "Laba Bersih", value: fmt.rp(inc.laba_bersih), icon: "sparkles", tone: "violet", accent: "bg-violet-500", foot: `<span>margin ${margin.toFixed(1)}%</span>` })}
+          ${ui.kpi({ label: "Pendapatan", value: fmt.rp(inc.total_pendapatan), icon: "trending-up", tone: "green", accent: "bg-brand-500", cls: "kpi-money", foot: `<span>HPP ${fmt.rpShort(inc.total_hpp)}</span>` })}
+          ${ui.kpi({ label: "Laba Kotor", value: fmt.rp(inc.laba_kotor), icon: "coins", tone: "sky", accent: "bg-sky-500", cls: "kpi-money", foot: `<span>${inc.total_pendapatan ? ((inc.laba_kotor / inc.total_pendapatan) * 100).toFixed(1) : 0}% dari pendapatan</span>` })}
+          ${ui.kpi({ label: "Beban Operasional", value: fmt.rp(inc.total_beban_operasional), icon: "truck", tone: "sun", accent: "bg-sun-400" })}
+          ${ui.kpi({ label: "Laba Bersih", value: fmt.rp(inc.laba_bersih), icon: "gem", tone: "gold", accent: "bg-gold-500", cls: "kpi-money", foot: `<span>margin ${margin.toFixed(1)}%</span>` })}
         </div>
         <div data-content></div>
       </div>`;
@@ -287,7 +288,7 @@
                 <span class="text-[12px] font-bold">LABA KOTOR</span><span class="text-[16px] font-bold num">${fmt.rp(inc.laba_kotor)}</span></div>
               ${section("Beban Operasional", inc.beban.filter(b => b.category === "operasional"), inc.total_beban_operasional)}
               ${section("Beban Non-Operasional (Pajak & Bagi Hasil)", inc.beban_non_operasional, inc.total_beban_non_operasional)}
-              <div class="flex justify-between items-center px-3 py-2.5 rounded-xl ${inc.laba_bersih >= 0 ? "bg-emerald-600" : "bg-rose-600"} text-white">
+              <div class="flex justify-between items-center px-3 py-2.5 rounded-xl ${inc.laba_bersih >= 0 ? "bg-brand-600" : "bg-rose-600"} text-white">
                 <span class="text-[12px] font-bold">LABA / RUGI BERSIH</span><span class="text-[16px] font-bold num">${fmt.rp(inc.laba_bersih)}</span></div>
             </div>`,
           })}
@@ -297,7 +298,7 @@
           })}
         </div>`;
         apiCall("income_by_unit", { date_from: range.from, date_to: range.to }).then(res => {
-          const colors = ["#10b981", "#0ea5e9", "#f59e0b", "#8b5cf6", "#f43f5e", "#f97316"];
+          const colors = ["#059669", "#0aabf0", "#d69e27", "#eab308", "#9a6a3a", "#f59e0b"];
           const items = res.rows.map((r, i) => ({ label: r.name, value: Number(r.revenue) || 0, color: colors[i % colors.length] }));
           const box = content.querySelector("[data-unit-chart]");
           if (box) box.innerHTML = items.length ? `<div class="flex items-center gap-4">${ui.donutChart(items, { centerValue: fmt.rpShort(items.reduce((a, b) => a + b.value, 0)).replace("Rp ", ""), centerLabel: "total" })}</div>
@@ -310,7 +311,7 @@
           <div class="space-y-3">
             ${bsCard("KEWAJIBAN", bs.kewajiban, bs.total_kewajiban, "amber")}
             ${bsCard("EKUITAS", bs.ekuitas, bs.total_ekuitas, "violet", `${bs.balance_ok ? '<span class="badge badge-green">SEIMBANG ✓</span>' : '<span class="badge badge-red">SELISIH ' + fmt.rp(bs.selisih) + '</span>'}`)}
-            <div class="card card-pad flex items-center justify-between bg-gradient-to-br from-brand-600 to-teal-700 !border-0 text-white">
+            <div class="card card-pad flex items-center justify-between bg-brand-ribbon !border-0 text-white shadow-gold">
               <div><div class="text-[10px] uppercase tracking-wide text-white/70">Total Pasiva</div>
                 <div class="text-[10px] text-white/60 mt-0.5">Kewajiban ${fmt.rp(bs.total_kewajiban)} + Ekuitas ${fmt.rp(bs.total_ekuitas)}</div></div>
               <div class="text-[18px] font-bold num">${fmt.rp(bs.total_pasiva)}</div>
@@ -377,7 +378,7 @@
             columns: [
               { label: "Komponen Ekuitas", render: r => `<span class="text-[11.5px] font-medium">${fmt.escape(r.name)}</span>` },
               { label: "Saldo Awal", cls: "text-right", render: r => money(r.opening) },
-              { label: "Penambahan", cls: "text-right", render: r => r.add ? `<span class="num text-emerald-600 dark:text-emerald-400">${fmt.rp(r.add)}</span>` : "" },
+              { label: "Penambahan", cls: "text-right", render: r => r.add ? `<span class="num text-brand-600 dark:text-brand-400">${fmt.rp(r.add)}</span>` : "" },
               { label: "Pengurangan", cls: "text-right", render: r => r.reduce ? `<span class="num text-rose-600 dark:text-rose-400">${fmt.rp(r.reduce)}</span>` : "" },
               { label: "Saldo Akhir", cls: "text-right", render: r => `<span class="num font-semibold">${fmt.rp(r.closing)}</span>` },
             ],
@@ -388,13 +389,13 @@
             <div class="flex items-center justify-between rounded-xl bg-ink-50 dark:bg-ink-800/60 px-3 py-2.5">
               <div><div class="text-[11px] font-semibold text-ink-600 dark:text-ink-300">Laba/Rugi periode berjalan</div>
                 <div class="text-[10px] text-ink-400">masuk ke ekuitas sebagai laba tahun berjalan</div></div>
-              <span class="num font-bold text-[15px] ${eq.laba_berjalan >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600"}">${fmt.rp(eq.laba_berjalan)}</span>
+              <span class="num font-bold text-[15px] ${eq.laba_berjalan >= 0 ? "text-brand-600 dark:text-brand-400" : "text-rose-600"}">${fmt.rp(eq.laba_berjalan)}</span>
             </div>
           </div>`,
         });
       } else {
         const cashRow = (label, v, bold, sign) => `<div class="flex items-center justify-between py-1.5 ${bold ? "font-semibold" : ""} text-[12px] ${bold ? "border-t border-ink-300 dark:border-ink-600" : "border-b border-dashed border-ink-200/60 dark:border-ink-800/60"}">
-          <span class="${bold ? "" : "text-ink-500"}">${label}</span><span class="num ${sign === "-" ? "text-rose-600 dark:text-rose-400" : sign === "+" ? "text-emerald-600 dark:text-emerald-400" : ""}">${sign === "-" ? "-" : ""}${fmt.rp(v)}</span></div>`;
+          <span class="${bold ? "" : "text-ink-500"}">${label}</span><span class="num ${sign === "-" ? "text-rose-600 dark:text-rose-400" : sign === "+" ? "text-brand-600 dark:text-brand-400" : ""}">${sign === "-" ? "-" : ""}${fmt.rp(v)}</span></div>`;
         content.innerHTML = `<div class="grid grid-cols-1 xl:grid-cols-[420px_1fr] gap-3 items-start">
           ${ui.card({
             title: "Laporan Arus Kas", icon: "coins", sub: "Metode langsung",
@@ -412,7 +413,7 @@
               }).join("")}
               <div class="mt-3">${cashRow("Kenaikan (penurunan) kas", cf.kenaikan, true)}
               ${cashRow("SALDO KAS AKHIR", cf.saldo_akhir, true)}</div>
-              <div class="mt-2 text-[10px] text-ink-400 flex items-center gap-1"><span data-icon="shield-check" class="w-3 h-3 text-emerald-500"></span> Teverifikasi terhadap saldo buku kas</div>
+              <div class="mt-2 text-[10px] text-ink-400 flex items-center gap-1"><span data-icon="shield-check" class="w-3 h-3 text-brand-500"></span> Teverifikasi terhadap saldo buku kas</div>
             </div>`,
           })}
           ${ui.card({
@@ -423,7 +424,7 @@
                 { label: "Tanggal", render: r => `<span class="text-[11px]">${fmt.dateShort(r.date)}</span>` },
                 { label: "Uraian", render: r => `<span class="text-[11px] truncate block max-w-[260px]">${fmt.escape(r.desc)}</span>` },
                 { label: "Kategori", render: r => ui.badge(r.cat || "-", "gray") },
-                { label: "Masuk/Keluar", cls: "text-right", render: r => `<span class="num ${r.dir === "in" ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}">${r.dir === "in" ? "+" : "-"}${fmt.rp(r.amount)}</span>` },
+                { label: "Masuk/Keluar", cls: "text-right", render: r => `<span class="num ${r.dir === "in" ? "text-brand-600 dark:text-brand-400" : "text-rose-600 dark:text-rose-400"}">${r.dir === "in" ? "+" : "-"}${fmt.rp(r.amount)}</span>` },
               ],
               rows: ["operasi", "investasi", "pendanaan"].flatMap(cat => [
                 ...cf.details[cat].masuk.map(x => ({ ...x, cat, dir: "in" })),
@@ -471,10 +472,10 @@
           </div>`,
         })}
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-          ${ui.kpi({ label: `Omzet ${year}`, value: fmt.rp(ys.summary.omzet), icon: "trending-up", tone: "blue", accent: "bg-sky-500", foot: `<span>kas terealisasi ${fmt.rpShort(ys.summary.omzet_kas)}</span>` })}
-          ${ui.kpi({ label: `PPh Final ${pphRate}%`, value: fmt.rp(tax ? tax.pph_amount : ys.preview.pph), icon: "percent", tone: "amber", accent: "bg-amber-500", foot: tax ? `<span>disetor ${fmt.rpShort(detail.outstanding.pph_paid || 0)}</span>` : `<span>estimasi otomatis</span>` })}
-          ${ui.kpi({ label: "Bagi Hasil Desa (PADes)", value: fmt.rp(tax ? tax.pades_amount : ys.preview.pades), icon: "building", tone: "violet", accent: "bg-violet-500", foot: `<span>mode ${fmt.escape(s.pades_mode || "persen")}</span>` })}
-          ${ui.kpi({ label: "Cadangan Kas BUMDes", value: fmt.rp(tax ? tax.kas_bumdes_amount : ys.preview.kas_bumdes), icon: "coins", tone: "green", accent: "bg-emerald-500", foot: `<span>${s.kas_bumdes_rate || 8}% dari omzet</span>` })}
+          ${ui.kpi({ label: `Omzet ${year}`, value: fmt.rp(ys.summary.omzet), icon: "trending-up", tone: "green", accent: "bg-brand-500", cls: "kpi-money", foot: `<span>kas terealisasi ${fmt.rpShort(ys.summary.omzet_kas)}</span>` })}
+          ${ui.kpi({ label: `PPh Final ${pphRate}%`, value: fmt.rp(tax ? tax.pph_amount : ys.preview.pph), icon: "percent", tone: "sun", accent: "bg-sun-400", foot: tax ? `<span>disetor ${fmt.rpShort(detail.outstanding.pph_paid || 0)}</span>` : `<span>estimasi otomatis</span>` })}
+          ${ui.kpi({ label: "Bagi Hasil Desa (PADes)", value: fmt.rp(tax ? tax.pades_amount : ys.preview.pades), icon: "crown", tone: "gold", accent: "bg-gold-500", cls: "kpi-money", foot: `<span>mode ${fmt.escape(s.pades_mode || "persen")}</span>` })}
+          ${ui.kpi({ label: "Cadangan Kas BUMDes", value: fmt.rp(tax ? tax.kas_bumdes_amount : ys.preview.kas_bumdes), icon: "coins", tone: "green", accent: "bg-brand-500", cls: "kpi-money", foot: `<span>${s.kas_bumdes_rate || 8}% dari omzet</span>` })}
         </div>
         <div class="grid grid-cols-1 xl:grid-cols-[1.15fr_1fr] gap-3 items-start">
           ${ui.card({
@@ -492,9 +493,9 @@
                 <span class="text-ink-500">${l}</span><span class="num ${b ? "font-semibold" : ""}">${fmt.rp(v)}</span></div>`).join("")}
               <div class="flex items-center justify-between pt-2">
                 <span class="font-bold">Laba bersih setelah pajak & bagi hasil</span>
-                <span class="num font-bold text-[15px] ${(tax ? tax.net_profit : ys.summary.laba_bersih - ys.preview.pph - ys.preview.pades) >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600"}">${fmt.rp(tax ? tax.net_profit : ys.summary.laba_bersih - ys.preview.pph - ys.preview.pades)}</span></div>
+                <span class="num font-bold text-[15px] ${(tax ? tax.net_profit : ys.summary.laba_bersih - ys.preview.pph - ys.preview.pades) >= 0 ? "text-brand-600 dark:text-brand-400" : "text-rose-600"}">${fmt.rp(tax ? tax.net_profit : ys.summary.laba_bersih - ys.preview.pph - ys.preview.pades)}</span></div>
             </div>
-            <div class="mt-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900 p-3 text-[11px] text-amber-800 dark:text-amber-300 leading-relaxed">
+            <div class="mt-3 rounded-xl bg-sun-50 dark:bg-sun-950/30 border border-sun-200 dark:border-sun-900 p-3 text-[11px] text-sun-800 dark:text-sun-300 leading-relaxed">
               <b>Catatan:</b> PPh Final UMKM dihitung 0,5% dari omzet sesuai PP 55/2022. Mode PADes dapat diubah di Pengaturan: persentase omzet, nominal tetap, atau kas terealisasi (memperhitungkan piutang bon).
             </div>`,
           })}
@@ -506,7 +507,7 @@
                     <div class="rounded-xl border border-ink-200 dark:border-ink-700 p-3">
                       <div class="text-[10.5px] uppercase font-semibold text-ink-400">${label}</div>
                       <div class="text-[15px] font-bold num mt-0.5">${fmt.rp(total)}</div>
-                      <div class="text-[10.5px] text-ink-400 mt-0.5">Disetor ${fmt.rp(paid)} · sisa <b class="${total - paid > 0 ? "text-amber-600 dark:text-amber-400" : "text-emerald-600 dark:text-emerald-400"}">${fmt.rp(total - paid)}</b></div>
+                      <div class="text-[10.5px] text-ink-400 mt-0.5">Disetor ${fmt.rp(paid)} · sisa <b class="${total - paid > 0 ? "text-sun-600 dark:text-sun-400" : "text-brand-600 dark:text-brand-400"}">${fmt.rp(total - paid)}</b></div>
                       ${total - paid > 0 ? `<button class="btn btn-xs w-full mt-2" data-pay-tax="${kind}">Setor ${label}</button>` : `<span class="badge badge-green mt-2">LUNAS</span>`}
                     </div>`).join("")}
                 </div>
@@ -584,9 +585,9 @@
         })}
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
           ${ui.kpi({ label: "Slip Gaji Periode Ini", value: res.payrolls.length, icon: "file-text", tone: "blue", accent: "bg-sky-500", foot: `<span>${fmt.month(period)}</span>` })}
-          ${ui.kpi({ label: "Total Gaji", value: fmt.rp(total), icon: "coins", tone: "green", accent: "bg-emerald-500" })}
-          ${ui.kpi({ label: "Belum Dibayar", value: unpaid, icon: "clock", tone: "amber", accent: "bg-amber-500" })}
-          ${ui.kpi({ label: "Pengurus Aktif", value: emps.employees.filter(e => e.active).length, icon: "users", tone: "violet", accent: "bg-violet-500" })}
+          ${ui.kpi({ label: "Total Gaji", value: fmt.rp(total), icon: "coins", tone: "green", accent: "bg-brand-500" })}
+          ${ui.kpi({ label: "Belum Dibayar", value: unpaid, icon: "clock", tone: "sun", accent: "bg-sun-500" })}
+          ${ui.kpi({ label: "Pengurus Aktif", value: emps.employees.filter(e => e.active).length, icon: "users", tone: "sky", accent: "bg-sky-500" })}
         </div>
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="flex items-center gap-1.5">
@@ -603,7 +604,7 @@
               { label: "No. Slip", render: p => `<span class="font-mono text-[11px] font-semibold">${fmt.escape(p.number)}</span><div class="text-[10px] text-ink-400">${fmt.dateShort(p.date)}</div>` },
               { label: "Penerima", render: p => `<div class="flex items-center gap-2">${ui.avatar(p.employee_name, "w-7 h-7 text-[9px]")}<div><div class="text-[11.5px] font-semibold">${fmt.escape(p.employee_name)}</div><div class="text-[10px] text-ink-400">${fmt.escape(p.position || "")}</div></div></div>` },
               { label: "Gaji Pokok", cls: "text-right hidden md:table-cell", render: p => `<span class="num text-[11px]">${fmt.rp(p.base_salary)}</span>` },
-              { label: "Tunjangan", cls: "text-right hidden lg:table-cell", render: p => `<span class="num text-[11px] text-emerald-600 dark:text-emerald-400">${fmt.rp(p.tunjangan)}</span>` },
+              { label: "Tunjangan", cls: "text-right hidden lg:table-cell", render: p => `<span class="num text-[11px] text-brand-600 dark:text-brand-400">${fmt.rp(p.tunjangan)}</span>` },
               { label: "Potongan", cls: "text-right hidden lg:table-cell", render: p => `<span class="num text-[11px] text-rose-600 dark:text-rose-400">${fmt.rp(p.potongan)}</span>` },
               { label: "Total Diterima", cls: "text-right", render: p => `<span class="num font-bold text-[12px]">${fmt.rp(p.total)}</span>` },
               { label: "Status", render: p => p.status === "DIBAYAR" ? ui.badge("DIBAYAR", "green") : ui.badge("DIBUAT", "amber") },

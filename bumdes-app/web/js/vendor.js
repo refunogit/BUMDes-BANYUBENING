@@ -100,17 +100,17 @@
     const root = document.getElementById("toast-root");
     if (!root) return;
     const tones = {
-      success: { icon: "check-circle", cls: "border-emerald-200 dark:border-emerald-900" },
+      success: { icon: "check-circle", cls: "border-brand-200 dark:border-brand-900" },
       error: { icon: "alert-circle", cls: "border-rose-200 dark:border-rose-900" },
       info: { icon: "info", cls: "border-sky-200 dark:border-sky-900" },
-      warn: { icon: "alert-triangle", cls: "border-amber-200 dark:border-amber-900" },
+      warn: { icon: "alert-triangle", cls: "border-sun-200 dark:border-sun-900" },
     };
     const tone = tones[type || "success"] || tones.info;
     const node = document.createElement("div");
     node.setAttribute("role", type === "error" ? "alert" : "status");
     node.setAttribute("aria-live", type === "error" ? "assertive" : "polite");
     node.className = "toast " + tone.cls;
-    node.innerHTML = `<span data-icon="${tone.icon}" class="w-4 h-4 shrink-0 mt-0.5 ${type === "error" ? "text-rose-500" : type === "warn" ? "text-amber-500" : type === "info" ? "text-sky-500" : "text-emerald-500"}"></span>
+    node.innerHTML = `<span data-icon="${tone.icon}" class="w-4 h-4 shrink-0 mt-0.5 ${type === "error" ? "text-rose-500" : type === "warn" ? "text-sun-500" : type === "info" ? "text-sky-500" : "text-brand-500"}"></span>
       <span class="flex-1 leading-snug">${fmt.escape(message)}</span>
       <button class="text-ink-400 hover:text-ink-700 dark:hover:text-white" data-x><span data-icon="x" class="w-3.5 h-3.5"></span></button>`;
     root.appendChild(node);
@@ -131,7 +131,7 @@
         <div class="modal max-w-[420px]">
           <div class="modal-bd pt-5">
             <div class="flex items-start gap-3">
-              <div class="w-10 h-10 rounded-xl ${opts.danger ? "bg-rose-50 text-rose-600 dark:bg-rose-950/60 dark:text-rose-400" : "bg-amber-50 text-amber-600 dark:bg-amber-950/60 dark:text-amber-400"} flex items-center justify-center shrink-0">
+              <div class="w-10 h-10 rounded-xl ${opts.danger ? "bg-rose-50 text-rose-600 dark:bg-rose-950/60 dark:text-rose-400" : "bg-sun-50 text-sun-600 dark:bg-sun-950/60 dark:text-sun-300"} flex items-center justify-center shrink-0">
                 <span data-icon="${opts.danger ? 'alert-triangle' : 'help-circle'}" class="w-5 h-5"></span>
               </div>
               <div class="min-w-0">
@@ -167,7 +167,7 @@
       <div class="modal ${opts.size === "lg" ? "max-w-[880px]" : opts.size === "xl" ? "max-w-[1100px]" : opts.size === "sm" ? "max-w-[440px]" : "max-w-[640px]"}">
         <div class="modal-hd">
           <div class="flex items-center gap-2 min-w-0">
-            ${opts.icon ? `<span data-icon="${opts.icon}" class="w-4.5 h-4.5 text-brand-600"></span>` : ""}
+            ${opts.icon ? `<span data-icon="${opts.icon}" class="w-[18px] h-[18px] text-brand-600"></span>` : ""}
             <h3 class="font-semibold text-[14px] text-ink-900 dark:text-white truncate">${fmt.escape(opts.title || "")}</h3>
           </div>
           <button class="icon-btn !w-8 !h-8" data-close><span data-icon="x" class="w-4 h-4"></span></button>

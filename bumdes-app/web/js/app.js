@@ -67,6 +67,28 @@
 
   state.navOpen = loadJSON("bumdes.nav", { master: true, transaksi: true });
 
+  /* ------------------------------------------------------------------
+     Indikator koneksi. Aplikasi ini offline-first: server berjalan di
+     komputer kasir, jadi "Online" hanya berarti ada koneksi ke server
+     lokal. Tetap ditampilkan supaya operator tahu kondisinya.
+     ------------------------------------------------------------------ */
+  function renderConn() {
+    const on = navigator.onLine;
+    document.querySelectorAll("[data-conn-badge]").forEach(box => {
+      const ico = box.querySelector("[data-conn-icon]");
+      const txt = box.querySelector("[data-conn-text]");
+      if (ico) ico.innerHTML = window.icons.svg(on ? "wifi" : "wifi-off", "w-3.5 h-3.5");
+      if (txt) txt.textContent = on ? "Terhubung" : "Offline";
+      box.classList.toggle("text-brand-700", on);
+      box.classList.toggle("dark:text-brand-300", on);
+      box.classList.toggle("text-ink-500", !on);
+      box.classList.toggle("dark:text-ink-300", !on);
+    });
+  }
+  window.addEventListener("online", renderConn);
+  window.addEventListener("offline", renderConn);
+  renderConn();
+
   function setTheme(theme) {
     const html = document.documentElement;
     html.classList.toggle("dark", theme === "dark");
@@ -156,8 +178,8 @@
     document.querySelectorAll("[data-op-hours]").forEach(n => n.textContent = `${s.jam_buka || "08:00"} – ${s.jam_tutup || "15:00"} ${s.zona_waktu || "WIB"}`);
     document.querySelectorAll("[data-printer-label]").forEach(n => n.textContent = `Printer: ${s.printer_name || "RongTa 58mm"}`);
     document.querySelectorAll("[data-qris-label]").forEach(n => n.textContent = `QRIS GoPay: ${s.qris_enabled ? "Aktif" : "Nonaktif"}`);
-    document.querySelectorAll("[data-qris-dot]").forEach(n => n.className = "dot " + (s.qris_enabled ? "bg-emerald-500" : "bg-ink-400"));
-    document.querySelectorAll("[data-printer-dot]").forEach(n => n.className = "dot bg-emerald-500");
+    document.querySelectorAll("[data-qris-dot]").forEach(n => n.className = "dot " + (s.qris_enabled ? "bg-brand-500" : "bg-ink-400"));
+    document.querySelectorAll("[data-printer-dot]").forEach(n => n.className = "dot bg-brand-500");
     applyLogoSlots();
     document.title = `${s.nama_bumdes || "BUMDes"} — Kasir & Akuntansi`;
   }
@@ -176,13 +198,14 @@
         slot.innerHTML = `<img src="${url}" alt="Logo BUMDes" class="${size} ${radius} object-contain" />`;
         slot.dataset.filled = url;
         slot.classList.add("bg-transparent");
-        slot.classList.remove("bg-gradient-to-br", "from-brand-500", "to-teal-700", "bg-white/10");
+        slot.classList.remove("bg-brand-ribbon", "bg-gradient-to-br", "from-brand-500",
+                              "to-teal-700", "bg-white/10");
       } else if (slot.dataset.filled) {
         // logo dilepas: pulihkan placeholder ikon tanpa memuat ulang halaman
         slot.innerHTML = slot.dataset.placeholder || slot.innerHTML;
         slot.dataset.filled = "";
         slot.classList.remove("bg-transparent");
-        slot.classList.add("bg-gradient-to-br", "from-brand-500", "to-teal-700");
+        slot.classList.add("bg-brand-ribbon");
         if (window.icons && window.icons.hydrate) window.icons.hydrate(slot);
       }
     });
@@ -208,7 +231,7 @@
     const mins = now.getHours() * 60 + now.getMinutes();
     const start = oh * 60 + om, end = ch * 60 + cm;
     const open = mins >= start && mins <= end;
-    document.querySelectorAll("[data-op-dot]").forEach(n => n.className = "dot " + (open ? "bg-emerald-500 animate-pulse" : "bg-rose-500"));
+    document.querySelectorAll("[data-op-dot]").forEach(n => n.className = "dot " + (open ? "bg-brand-500 animate-pulse" : "bg-rose-500"));
     const bar = document.querySelector("[data-op-bar]");
     if (bar) {
       const total = Math.max(1, end - start);
@@ -259,7 +282,7 @@
         <button class="nav-item ${current === item.route ? "active" : ""}" data-nav="${item.route}">
           <span data-icon="${item.icon}" class="nav-icon"></span>
           <span class="flex-1 text-left truncate">${item.label}</span>
-          ${item.shortcut ? `<kbd class="text-[9px] font-semibold px-1.5 py-0.5 rounded border border-current/20 opacity-70">${item.shortcut}</kbd>` : ""}
+          ${item.shortcut ? `<kbd class="text-[9px] font-semibold px-1.5 py-0.5 rounded border border-current opacity-60">${item.shortcut}</kbd>` : ""}
         </button>`;
     }).join("");
     window.icons.hydrate(root);
@@ -497,13 +520,13 @@
       body: items.length ? `<div class="space-y-2">${items.map(n => `
         <button class="w-full text-left rounded-xl border border-ink-200 dark:border-ink-800 hover:border-brand-300 dark:hover:border-brand-700 p-3 transition" data-route="${n.route || "#/dashboard"}">
           <div class="flex items-start gap-2.5">
-            <span class="w-7 h-7 shrink-0 rounded-lg flex items-center justify-center ${n.level === "danger" ? "bg-rose-50 text-rose-600 dark:bg-rose-950/60 dark:text-rose-400" : n.level === "warning" ? "bg-amber-50 text-amber-600 dark:bg-amber-950/60 dark:text-amber-400" : "bg-sky-50 text-sky-600 dark:bg-sky-950/60 dark:text-sky-400"}">
+            <span class="w-7 h-7 shrink-0 rounded-lg flex items-center justify-center ${n.level === "danger" ? "bg-rose-50 text-rose-600 dark:bg-rose-950/60 dark:text-rose-400" : n.level === "warning" ? "bg-sun-50 text-sun-600 dark:bg-sun-950/60 dark:text-sun-400" : "bg-sky-50 text-sky-600 dark:bg-sky-950/60 dark:text-sky-400"}">
               <span data-icon="${n.type === "stok" ? "package" : n.type === "invoice" ? "file-text" : "coins"}" class="w-3.5 h-3.5"></span></span>
             <div class="min-w-0"><div class="text-[12.5px] font-semibold text-ink-800 dark:text-ink-100">${fmt.escape(n.title)}</div>
             <div class="text-[11.5px] text-ink-500 dark:text-ink-400 mt-0.5">${fmt.escape(n.detail || "")}</div></div>
           </div>
         </button>`).join("")}</div>`
-        : `<div class="empty"><span data-icon="check-circle" class="w-8 h-8 text-emerald-500"></span><div class="text-[12.5px]">Tidak ada notifikasi baru</div></div>`,
+        : `<div class="empty"><span data-icon="check-circle" class="w-8 h-8 text-brand-500"></span><div class="text-[12.5px]">Tidak ada notifikasi baru</div></div>`,
     });
     document.querySelectorAll("#modal-root [data-route]").forEach(b => b.onclick = () => {
       go(b.dataset.route);

@@ -16,7 +16,8 @@
     window.app.dashboard = d;
     const s = S();
     const totalLow = d.low_stock_count || 0;
-    const mixMap = { tunai: { label: "Tunai", color: "#10b981" }, qris: { label: "QRIS", color: "#8b5cf6" }, bon: { label: "Bon", color: "#f59e0b" } };
+    // Tunai = plant, QRIS = sky, Bon = gold (identitas merek)
+    const mixMap = { tunai: { label: "Tunai", color: "#059669" }, qris: { label: "QRIS", color: "#0aabf0" }, bon: { label: "Bon", color: "#d69e27" } };
     const donutItems = (d.payment_mix || []).map(m => ({ label: mixMap[m.payment]?.label || m.payment, value: m.total, color: mixMap[m.payment]?.color || "#64748b" }));
     if (!donutItems.length) donutItems.push({ label: "Belum ada transaksi", value: 1, color: "#e2e8f0" });
 
@@ -24,32 +25,33 @@
       <div class="animate-slide-up space-y-4">
         ${ui.pageHeader({
           title: "Dashboard", icon: "dashboard", breadcrumb: "Beranda",
-          sub: `${d.date_label} • Jam operasional ${s.jam_buka}–${s.jam_tutup} ${s.zona_waktu || "WIB"}${d.operational ? "" : ' • <span class="text-amber-600 dark:text-amber-400 font-medium">Di luar jam operasional</span>'}`,
+          sub: `${d.date_label} • Jam operasional ${s.jam_buka}–${s.jam_tutup} ${s.zona_waktu || "WIB"}${d.operational ? "" : ' • <span class="text-sun-600 dark:text-sun-400 font-medium">Di luar jam operasional</span>'}`,
           actions: `<button class="btn btn-primary btn-sm" data-go-kasir><span data-icon="cart" class="w-3.5 h-3.5"></span> Transaksi Baru <kbd class="text-[9px] opacity-80 ml-0.5">F12</kbd></button>
             <button class="btn btn-sm" data-refresh><span data-icon="refresh" class="w-3.5 h-3.5"></span> Muat Ulang</button>`,
         })}
 
         <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
           ${ui.kpi({
-            label: "Omzet Hari Ini", tone: "green", icon: "trending-up", accent: "bg-emerald-500",
-            value: fmt.rp(d.today.omzet),
+            label: "Omzet Hari Ini", tone: "green", icon: "trending-up", accent: "bg-brand-500",
+            value: fmt.rp(d.today.omzet), valueCls: "text-brand-700 dark:text-brand-300",
             foot: `<span class="badge badge-green !py-0">${d.today.count} transaksi</span><span class="text-ink-400">·</span><span>Bulan ini ${fmt.rpShort(d.month.omzet)}</span>`,
           })}
           ${ui.kpi({
-            label: "Kas Laci Tunai", tone: "blue", icon: "wallet", accent: "bg-sky-500",
-            value: fmt.rp(d.kas.kas_tunai),
+            label: "Kas Laci Tunai", tone: "sky", icon: "wallet", accent: "bg-sky-500",
+            value: fmt.rp(d.kas.kas_tunai), valueCls: "text-sky-700 dark:text-sky-300",
             foot: `<span data-icon="shield-check" class="w-3 h-3 text-sky-500"></span><span>Akun 1-100 · uang fisik di laci</span>`,
           })}
           ${ui.kpi({
-            label: "Saldo QRIS GoPay", tone: "violet", icon: "qr", accent: "bg-violet-500",
-            value: fmt.rp(d.kas.kas_qris),
-            foot: `${s.qris_enabled ? '<span class="dot bg-emerald-500"></span><span>Merchant aktif</span>' : '<span class="dot bg-ink-400"></span><span>Merchant nonaktif</span>'}
+            label: "Saldo QRIS GoPay", tone: "sky", icon: "qr", accent: "bg-sky-400",
+            value: fmt.rp(d.kas.kas_qris), valueCls: "text-sky-700 dark:text-sky-300",
+            foot: `${s.qris_enabled ? '<span class="dot bg-brand-500"></span><span>Merchant aktif</span>' : '<span class="dot bg-ink-400"></span><span>Merchant nonaktif</span>'}
               <span class="text-ink-400">·</span><span>Deposit PPOB ${fmt.rpShort(d.kas.deposit_ppob)}</span>`,
           })}
           ${ui.kpi({
-            label: "Piutang / Bon Belum Lunas", tone: "rose", icon: "file-text", accent: "bg-rose-500",
-            value: fmt.rp(d.piutang),
-            foot: `<span class="badge badge-amber !py-0">Pemdes & sekolah</span><span class="text-ink-400">·</span><span>rekap tagihan bulanan</span>`,
+            label: "Piutang / Bon Belum Lunas", tone: "gold", icon: "file-text", accent: "bg-gold-500",
+            value: fmt.rp(d.piutang), valueCls: "text-gold-700 dark:text-gold-300",
+            cls: "kpi-money",
+            foot: `<span class="badge badge-gold !py-0">Pemdes & sekolah</span><span class="text-ink-400">·</span><span>rekap tagihan bulanan</span>`,
           })}
         </div>
 
@@ -57,7 +59,7 @@
           ${ui.card({
             title: "Pendapatan Bulanan per Unit Usaha", icon: "chart", sub: "12 bulan terakhir · berdasarkan nilai penjualan (omzet)",
             actions: `<div class="hidden sm:flex items-center gap-1.5 text-[10.5px] text-ink-400">
-              <span class="inline-flex items-center gap-1"><span data-icon="dot" class="w-2 h-2 rounded-full bg-brand-500"></span> Total ${fmt.rpShort(d.chart.totals.reduce((a, b) => a + b, 0))}</span></div>`,
+              <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-brand-500 shrink-0"></span> Total ${fmt.rpShort(d.chart.totals.reduce((a, b) => a + b, 0))}</span></div>`,
             body: `<div id="dash-chart">${ui.barChart({
               labels: d.chart.months,
               series: d.chart.units.map(u => ({ label: u.label, color: colorMap(u.color), data: u.data })),
@@ -84,7 +86,7 @@
                 </div>`).join("")}
               </div>`
               : `<div class="flex flex-col items-center justify-center h-[232px] gap-2 text-center">
-                  <span class="w-12 h-12 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-500 flex items-center justify-center"><span data-icon="check-circle" class="w-6 h-6"></span></span>
+                  <span class="w-12 h-12 rounded-full bg-brand-50 dark:bg-brand-950/60 text-brand-500 flex items-center justify-center"><span data-icon="check-circle" class="w-6 h-6"></span></span>
                   <div class="text-[12.5px] font-medium text-ink-600 dark:text-ink-300">Semua stok aman</div>
                   <div class="text-[11px] text-ink-400">Tidak ada barang di bawah stok minimum</div>
                 </div>`,
@@ -112,12 +114,12 @@
           ${ui.card({
             title: "Metode Pembayaran", icon: "credit-card", sub: `Rekap ${fmt.month(fmt.monthNow())}`,
             body: `<div class="flex items-center gap-4 flex-wrap sm:flex-nowrap">${ui.donutChart(donutItems, { centerValue: fmt.rpShort(d.month.total).replace("Rp ", ""), centerLabel: "bulan ini" })}</div>
-              <div class="mt-4 rounded-xl bg-gradient-to-br from-brand-50 to-emerald-50/40 dark:from-brand-950/40 dark:to-ink-900 border border-brand-100 dark:border-brand-900 p-3">
+              <div class="mt-4 rounded-xl bg-gradient-to-br from-brand-50 via-sky-50/60 to-gold-50/70 dark:from-brand-950/40 dark:via-ink-900 dark:to-gold-950/25 border border-brand-100 dark:border-brand-900 p-3">
                 <div class="flex items-center gap-2 text-[11px] font-semibold text-brand-800 dark:text-brand-300"><span data-icon="sparkles" class="w-3.5 h-3.5"></span> Ringkasan Bulan Ini</div>
                 <div class="grid grid-cols-3 gap-2 mt-2">
                   <div><div class="text-[9.5px] uppercase text-brand-700/70 dark:text-brand-400/70">Transaksi</div><div class="text-[13px] font-bold num text-ink-800 dark:text-white">${d.month.count}</div></div>
                   <div><div class="text-[9.5px] uppercase text-brand-700/70 dark:text-brand-400/70">Penjualan</div><div class="text-[13px] font-bold num text-ink-800 dark:text-white">${fmt.rpShort(d.month.total)}</div></div>
-                  <div><div class="text-[9.5px] uppercase text-brand-700/70 dark:text-brand-400/70">Laba kotor</div><div class="text-[13px] font-bold num text-emerald-700 dark:text-emerald-400">${fmt.rpShort(d.month.laba_kotor)}</div></div>
+                  <div><div class="text-[9.5px] uppercase text-brand-700/70 dark:text-brand-400/70">Laba kotor</div><div class="text-[13px] font-bold num text-brand-700 dark:text-brand-400">${fmt.rpShort(d.month.laba_kotor)}</div></div>
                 </div>
               </div>`,
           })}
@@ -132,9 +134,14 @@
 
   function colorMap(color) {
     return {
-      emerald: "#10b981", sky: "#0ea5e9", amber: "#f59e0b", violet: "#8b5cf6",
-      rose: "#f43f5e", orange: "#f97316", teal: "#14b8a6", slate: "#64748b",
-    }[color] || "#10b981";
+    emerald: "#059669",   // green plant — ATK
+    sky: "#0aabf0",       // sky blue   — Fotocopy
+    sun: "#eab308",       // yellow     — Laminating
+    gold: "#d69e27",      // gold       — Banner
+    bronze: "#9a6a3a",    // turunan gold tua — Listrik
+    amber: "#f59e0b",     // turunan gold muda — Pulsa
+    rose: "#e11d48", violet: "#7c3aed", orange: "#ea580c", slate: "#64748b",
+  }[color] || "#059669";
   }
 
   function openRestockRequest() {
@@ -207,7 +214,7 @@
           </div>
           <div class="flex items-center gap-2">
             <div class="relative">
-              <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-400" data-icon="search" class="w-3.5 h-3.5"></span>
+              <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-400 w-3.5 h-3.5" data-icon="search"></span>
               <input class="input input-sm pl-8 w-[180px]" placeholder="Cari kode / nama…" data-search />
             </div>
             <span class="text-[10.5px] text-ink-400" data-count-label></span>
@@ -474,8 +481,13 @@
     });
   };
 
+  /* Ikon khas per unit usaha — supaya ATK, Fotocopy, Laminating, Banner,
+     Listrik, dan Pulsa langsung dikenali dari bentuk ikon, bukan warna saja. */
   function unitIcon(code) {
-    return { ATK: "pencil", FOTOCPY: "printer", LAMINATING: "layers", BANNER: "image", LISTRIK: "zap", PULSA: "smartphone" }[code] || "box";
+    return {
+      ATK: "atk", FOTOCPY: "fotocopy", LAMINATING: "laminating",
+      BANNER: "banner", LISTRIK: "listrik", PULSA: "pulsa",
+    }[code] || "box";
   }
   window.unitIcon = unitIcon;
 
@@ -496,13 +508,13 @@
       })}
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
         ${ui.kpi({ label: "Total Pelanggan", value: customers.length, icon: "users", tone: "blue", accent: "bg-sky-500" })}
-        ${ui.kpi({ label: "Pelanggan BON", value: customers.filter(c => c.type !== "umum").length, icon: "file-text", tone: "amber", accent: "bg-amber-500" })}
+        ${ui.kpi({ label: "Pelanggan BON", value: customers.filter(c => c.type !== "umum").length, icon: "file-text", tone: "sun", accent: "bg-sun-500" })}
         ${ui.kpi({ label: "Total Piutang", value: fmt.rp(totalPiutang), icon: "coins", tone: "rose", accent: "bg-rose-500" })}
-        ${ui.kpi({ label: "Pelanggan Pemdes", value: customers.filter(c => c.type === "pemdes").length, icon: "building", tone: "violet", accent: "bg-violet-500" })}
+        ${ui.kpi({ label: "Pelanggan Pemdes", value: customers.filter(c => c.type === "pemdes").length, icon: "building", tone: "sky", accent: "bg-sky-500" })}
       </div>
       ${ui.card({
         title: "Daftar Pelanggan", icon: "users", pad: false,
-        actions: `<div class="relative"><span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-400" data-icon="search" class="w-3.5 h-3.5"></span>
+        actions: `<div class="relative"><span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-400 w-3.5 h-3.5" data-icon="search"></span>
           <input class="input input-sm pl-8 w-[190px]" placeholder="Cari pelanggan…" data-search /></div>`,
         body: `<div data-table class="mt-1"></div>`,
       })}
@@ -522,7 +534,7 @@
           { label: "Alamat", cls: "hidden lg:table-cell", render: c => `<span class="text-[11.5px] text-ink-500 dark:text-ink-400 truncate block max-w-[280px]">${fmt.escape(c.address || "-")}</span>` },
           { label: "Telepon", cls: "hidden md:table-cell", render: c => `<span class="text-[11.5px] num">${fmt.escape(c.phone || "-")}</span>` },
           { label: "Transaksi", cls: "text-center hidden sm:table-cell", render: c => `<span class="num text-[11.5px]">${c.sale_count || 0}</span>` },
-          { label: "Piutang", cls: "text-right", render: c => c.piutang ? `<span class="num font-semibold text-[12px] text-amber-600 dark:text-amber-400">${fmt.rp(c.piutang)}</span>` : `<span class="text-[11px] text-ink-400">Lunas</span>` },
+          { label: "Piutang", cls: "text-right", render: c => c.piutang ? `<span class="num font-semibold text-[12px] text-sun-600 dark:text-sun-400">${fmt.rp(c.piutang)}</span>` : `<span class="text-[11px] text-ink-400">Lunas</span>` },
           { label: "", cls: "w-24 text-right", render: c => `<div class="flex justify-end gap-1">
             <button class="icon-btn !w-7 !h-7" data-edit="${c.id}"><span data-icon="edit" class="w-3.5 h-3.5"></span></button>
             <button class="icon-btn !w-7 !h-7 hover:!bg-rose-50 hover:!text-rose-600 dark:hover:!bg-rose-950/50" data-del="${c.id}"><span data-icon="trash" class="w-3.5 h-3.5"></span></button></div>` },
@@ -587,13 +599,13 @@
       })}
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
         ${ui.kpi({ label: "Total Pelanggan PLN", value: customers.length, icon: "users", tone: "blue", accent: "bg-sky-500" })}
-        ${ui.kpi({ label: "Bertarif R1", value: customers.filter(c => (c.tarif || "").startsWith("R1")).length, icon: "zap", tone: "amber", accent: "bg-amber-500" })}
-        ${ui.kpi({ label: "Bisnis / Instansi", value: customers.filter(c => /^[BU]/.test(c.tarif || "")).length, icon: "building", tone: "violet", accent: "bg-violet-500" })}
-        ${ui.kpi({ label: "Admin + Layanan", value: fmt.rp((S().admin_bank_listrik || 0) + (S().biaya_layanan_listrik || 0)), icon: "coins", tone: "green", accent: "bg-emerald-500", foot: "<span>dari Pengaturan</span>" })}
+        ${ui.kpi({ label: "Bertarif R1", value: customers.filter(c => (c.tarif || "").startsWith("R1")).length, icon: "zap", tone: "sun", accent: "bg-sun-500" })}
+        ${ui.kpi({ label: "Bisnis / Instansi", value: customers.filter(c => /^[BU]/.test(c.tarif || "")).length, icon: "building", tone: "sky", accent: "bg-sky-500" })}
+        ${ui.kpi({ label: "Admin + Layanan", value: fmt.rp((S().admin_bank_listrik || 0) + (S().biaya_layanan_listrik || 0)), icon: "coins", tone: "green", accent: "bg-brand-500", foot: "<span>dari Pengaturan</span>" })}
       </div>
       ${ui.card({
         title: "Daftar IDPEL", icon: "zap", pad: false,
-        actions: `<div class="relative"><span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-400" data-icon="search" class="w-3.5 h-3.5"></span>
+        actions: `<div class="relative"><span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-400 w-3.5 h-3.5" data-icon="search"></span>
           <input class="input input-sm pl-8 w-[200px]" placeholder="Cari IDPEL / nama…" data-search /></div>`,
         body: `<div data-table class="mt-1"></div>`,
       })}

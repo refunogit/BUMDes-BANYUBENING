@@ -38,14 +38,17 @@
   // ---------------------------------------------------------------- KPI
   function kpi(opts) {
     const tones = {
-      green: "bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400",
+      green: "bg-brand-50 text-brand-600 dark:bg-brand-950/60 dark:text-brand-400",
       blue: "bg-sky-50 text-sky-600 dark:bg-sky-950/60 dark:text-sky-400",
-      violet: "bg-violet-50 text-violet-600 dark:bg-violet-950/60 dark:text-violet-400",
+      violet: "bg-sky-100 text-sky-700 dark:bg-sky-950/60 dark:text-sky-300",
       rose: "bg-rose-50 text-rose-600 dark:bg-rose-950/60 dark:text-rose-400",
-      amber: "bg-amber-50 text-amber-600 dark:bg-amber-950/60 dark:text-amber-400",
+      amber: "bg-sun-50 text-sun-600 dark:bg-sun-950/60 dark:text-sun-400",
+      sky: "bg-sky-50 text-sky-600 dark:bg-sky-950/60 dark:text-sky-300",
+      gold: "bg-gold-50 text-gold-600 dark:bg-gold-950/60 dark:text-gold-300",
+      sun: "bg-sun-50 text-sun-600 dark:bg-sun-950/60 dark:text-sun-300",
       slate: "bg-ink-100 text-ink-600 dark:bg-ink-800 dark:text-ink-300",
     };
-    return `<div class="kpi group">
+    return `<div class="kpi group ${opts.cls || ""}">
       <div class="absolute inset-x-0 top-0 h-[3px] ${opts.accent || "bg-brand-500"}"></div>
       <div class="flex items-start justify-between gap-2">
         <div class="min-w-0">
@@ -172,7 +175,7 @@
         const h = (v / max) * (height - padT - padB);
         const x = padL + i * groupW + (groupW - series.length * (barW + gap)) / 2 + si * (barW + gap);
         bars += `<rect x="${x.toFixed(2)}" y="${(height - padB - h).toFixed(2)}" width="${barW}" height="${Math.max(0.3, h).toFixed(2)}" rx="0.7"
-          fill="${s.color || "#10b981"}" class="chart-bar" data-tip="${fmt.escape(s.label)} ${fmt.escape(lab)}: ${fmt.rp(v)}"><title>${fmt.escape(s.label)} ${fmt.escape(lab)}: ${fmt.rp(v)}</title></rect>`;
+          fill="${s.color || "#059669"}" class="chart-bar" data-tip="${fmt.escape(s.label)} ${fmt.escape(lab)}: ${fmt.rp(v)}"><title>${fmt.escape(s.label)} ${fmt.escape(lab)}: ${fmt.rp(v)}</title></rect>`;
       });
     });
     const gridLines = [0, 0.25, 0.5, 0.75, 1].map(f => {
@@ -340,7 +343,7 @@
     opts = opts || {};
     const cls = size || "w-10 h-10";
     const icon = opts.icon || "store";
-    return `<span class="inline-flex ${cls} rounded-xl bg-gradient-to-br from-brand-500 to-teal-700 text-white items-center justify-center shrink-0 shadow-sm" title="${opts.title || 'Logo belum diunggah'}" data-logo-placeholder>
+    return `<span class="inline-flex ${cls} rounded-xl bg-brand-ribbon text-white items-center justify-center shrink-0 shadow-sm" title="${opts.title || 'Logo belum diunggah'}" data-logo-placeholder>
       <span data-icon="${icon}" class="w-1/2 h-1/2"></span></span>`;
   }
 
@@ -355,7 +358,7 @@
 
   function avatar(name, size) {
     const initials = String(name || "?").split(" ").slice(0, 2).map(s => s[0]).join("").toUpperCase();
-    const colors = ["bg-brand-600", "bg-sky-600", "bg-violet-600", "bg-amber-600", "bg-rose-600", "bg-teal-600"];
+    const colors = ["bg-brand-600", "bg-sky-600", "bg-gold-600", "bg-sun-500", "bg-sky-800", "bg-brand-800"];
     const c = colors[initials.charCodeAt(0) % colors.length];
     return `<span class="inline-flex ${size || "w-7 h-7 text-[10px]"} rounded-full ${c} text-white font-bold items-center justify-center shrink-0">${initials}</span>`;
   }
@@ -374,8 +377,13 @@
     a.href = url; a.download = ""; document.body.appendChild(a); a.click(); a.remove();
   }
 
+  /* Unduh atau buka berkas hasil laporan. Tombol "buka" berguna untuk PDF
+     agar operator bisa langsung memeriksa/mencetak tanpa mengunduh dulu. */
   function fileLink(url, label, icon) {
-    return `<a href="${url}" download class="btn btn-sm" data-download><span data-icon="${icon || "download"}" class="w-3.5 h-3.5"></span>${label || "Unduh"}</a>`;
+    return `<span class="inline-flex items-center gap-1.5">
+      <a href="${url}" download class="btn btn-sm" data-download><span data-icon="${icon || "download"}" class="w-3.5 h-3.5"></span>${label || "Unduh"}</a>
+      <a href="${url}" target="_blank" rel="noopener" class="btn btn-sm !px-2" title="Buka di tab baru" aria-label="Buka berkas di tab baru"><span data-icon="external-link" class="w-3.5 h-3.5"></span></a>
+    </span>`;
   }
 
   /**

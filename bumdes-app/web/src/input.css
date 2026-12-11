@@ -53,8 +53,11 @@
          hover:bg-ink-50 hover:border-ink-300 active:scale-[.985]
          disabled:opacity-50 disabled:pointer-events-none whitespace-nowrap; }
   .dark .btn { @apply bg-ink-800 border-ink-700 text-ink-100 hover:bg-ink-700 hover:border-ink-600; }
-  .btn-primary { @apply bg-brand-600 text-white border-brand-600 hover:bg-brand-700 hover:border-brand-700 shadow-sm; }
-  .dark .btn-primary { @apply bg-brand-500 text-white border-brand-500 hover:bg-brand-400; }
+  /* Kontras teks putih di atas hijau: brand-600 (#059669) hanya 3.77:1,
+     jadi tombol memakai brand-700 (5.48:1) dan mode gelap brand-600.
+     Varian hover/aktif makin gelap supaya tetap terbaca. */
+  .btn-primary { @apply bg-brand-700 text-white border-brand-700 hover:bg-brand-800 hover:border-brand-800 shadow-sm; }
+  .dark .btn-primary { @apply bg-brand-600 text-white border-brand-600 hover:bg-brand-500 hover:border-brand-500; }
   .btn-dark { @apply bg-ink-900 text-white border-ink-900 hover:bg-ink-800; }
   .dark .btn-dark { @apply bg-white text-ink-900 border-white hover:bg-ink-100; }
   .btn-danger { @apply bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100; }
@@ -82,7 +85,7 @@
   .input-sm { @apply px-2.5 py-1.5 text-[12px] rounded-lg; }
   .field { @apply space-y-0; }
   .hint { @apply text-[10.5px] text-ink-400 mt-1 leading-snug; }
-  .check { @apply rounded border-ink-300 text-brand-600 focus:ring-brand-500; }
+  .check { @apply rounded border-ink-300 text-brand-600 focus:ring-brand-500; accent-color: theme("colors.brand.600"); }
 
   /* ---------- badges & pills ---------- */
   .badge { @apply inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10.5px] font-semibold
@@ -91,12 +94,16 @@
   .dark .badge-green { @apply bg-emerald-950/60 text-emerald-300 ring-emerald-900; }
   .badge-red { @apply bg-rose-50 text-rose-700 ring-rose-200; }
   .dark .badge-red { @apply bg-rose-950/60 text-rose-300 ring-rose-900; }
-  .badge-amber { @apply bg-amber-50 text-amber-700 ring-amber-200; }
-  .dark .badge-amber { @apply bg-amber-950/60 text-amber-300 ring-amber-900; }
+  .badge-amber, .badge-sun { @apply bg-sun-50 text-sun-700 ring-sun-200; }
+  .dark .badge-amber, .dark .badge-sun { @apply bg-sun-950/60 text-sun-300 ring-sun-900; }
   .badge-blue { @apply bg-sky-50 text-sky-700 ring-sky-200; }
   .dark .badge-blue { @apply bg-sky-950/60 text-sky-300 ring-sky-900; }
-  .badge-violet { @apply bg-violet-50 text-violet-700 ring-violet-200; }
-  .dark .badge-violet { @apply bg-violet-950/60 text-violet-300 ring-violet-900; }
+  .badge-violet { @apply bg-sky-100 text-sky-800 ring-sky-300; }
+  .dark .badge-violet { @apply bg-sky-900/60 text-sky-200 ring-sky-800; }
+  .badge-gold { @apply bg-gold-50 text-gold-700 ring-gold-200; }
+  .dark .badge-gold { @apply bg-gold-950/60 text-gold-300 ring-gold-900; }
+  .badge-sun { @apply bg-sun-50 text-sun-700 ring-sun-200; }
+  .dark .badge-sun { @apply bg-sun-950/60 text-sun-300 ring-sun-900; }
   .badge-gray { @apply bg-ink-100 text-ink-600 ring-ink-200; }
   .dark .badge-gray { @apply bg-ink-800 text-ink-300 ring-ink-700; }
   .pill { @apply inline-flex items-center gap-1.5 rounded-full border border-ink-200 bg-ink-50/80
@@ -127,21 +134,32 @@
   .nav-item { @apply w-full flex items-center gap-2.5 rounded-xl px-3 py-2 text-[12.5px] font-medium
               text-ink-600 transition hover:bg-ink-100 hover:text-ink-900; }
   .dark .nav-item { @apply text-ink-300 hover:bg-ink-800 hover:text-white; }
-  .nav-item.active { @apply bg-brand-600 text-white shadow-sm hover:bg-brand-700 hover:text-white; }
-  .dark .nav-item.active { @apply bg-brand-500 text-white hover:bg-brand-400; }
+  .nav-item.active {
+    @apply text-white shadow-sm hover:text-white;
+    background-image: linear-gradient(100deg, #047857 0%, #036b4a 45%, #086da5 100%);
+  }
+  .nav-item.active:hover { filter: brightness(1.06); }
+  .dark .nav-item.active {
+    background-image: linear-gradient(100deg, #047857 0%, #086da5 100%);
+  }
   .nav-group-btn { @apply nav-item justify-between; }
   .nav-sub { @apply space-y-0.5 pl-3 ml-4 border-l border-ink-200; }
   .dark .nav-sub { @apply border-ink-800; }
   .nav-subitem { @apply w-full flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[12px] text-ink-500
                    transition hover:bg-ink-100 hover:text-ink-900; }
   .dark .nav-subitem { @apply text-ink-400 hover:bg-ink-800 hover:text-white; }
-  .nav-subitem.active { @apply bg-brand-50 text-brand-700 font-semibold hover:bg-brand-50; }
-  .dark .nav-subitem.active { @apply bg-brand-950/60 text-brand-300; }
+  .nav-subitem.active {
+    @apply bg-brand-50 text-brand-800 font-semibold hover:bg-brand-50;
+    box-shadow: inset 2px 0 0 theme("colors.gold.400");
+  }
+  .dark .nav-subitem.active { @apply bg-brand-950/60 text-brand-200; }
   .nav-icon { @apply w-4 h-4 shrink-0 opacity-80; }
 
   /* ---------- KPI ---------- */
   .kpi { @apply card relative overflow-hidden p-4; }
   .kpi-ico { @apply w-9 h-9 rounded-xl flex items-center justify-center shrink-0; }
+  .kpi-money .kpi-value { @apply text-gold-700; }
+  .dark .kpi-money .kpi-value { @apply text-gold-300; }
   .kpi-label { @apply text-[11px] font-medium text-ink-500 uppercase tracking-wide; }
   .kpi-value { @apply text-[21px] font-bold tracking-tight text-ink-900 mt-1 num; }
   .dark .kpi-value { @apply text-white; }
@@ -152,8 +170,8 @@
   .dark .seg { @apply bg-ink-800; }
   .seg-btn { @apply px-3 py-1.5 rounded-lg text-[12px] font-medium text-ink-500 transition; }
   .dark .seg-btn { @apply text-ink-400; }
-  .seg-btn.active { @apply bg-white text-ink-900 shadow-sm; }
-  .dark .seg-btn.active { @apply bg-ink-700 text-white; }
+  .seg-btn.active { @apply bg-white text-brand-800 shadow-sm ring-1 ring-brand-100; }
+  .dark .seg-btn.active { @apply bg-ink-700 text-brand-200 ring-brand-900; }
   .tab { @apply px-3 py-1.5 rounded-lg text-[12px] font-medium text-ink-500 transition hover:bg-ink-100
          hover:text-ink-800; }
   .dark .tab { @apply text-ink-400 hover:bg-ink-800 hover:text-white; }
@@ -197,8 +215,9 @@
      (tanpa gambar/CDN), dipakai di latar panel login & header gelap. */
   .pattern-water {
     background-image:
-      radial-gradient(circle at 12% 18%, rgba(16, 185, 129, .10), transparent 38%),
-      radial-gradient(circle at 88% 12%, rgba(45, 212, 191, .09), transparent 34%),
+      radial-gradient(circle at 12% 18%, rgba(5, 150, 105, .11), transparent 38%),
+      radial-gradient(circle at 88% 12%, rgba(10, 171, 240, .10), transparent 34%),
+      radial-gradient(circle at 50% 100%, rgba(214, 158, 39, .07), transparent 45%),
       repeating-linear-gradient(115deg, rgba(255,255,255,.035) 0 2px, transparent 2px 26px),
       repeating-linear-gradient(245deg, rgba(255,255,255,.022) 0 2px, transparent 2px 34px);
   }

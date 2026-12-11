@@ -422,7 +422,7 @@
       window.modal({
         title: "Pembayaran QRIS GoPay", icon: "qr", size: "sm", footer: false,
         body: `<div class="text-center space-y-3">
-          <div class="inline-flex flex-col items-center rounded-2xl border-2 border-violet-200 bg-white p-3">
+          <div class="inline-flex flex-col items-center rounded-2xl border-2 border-sky-200 bg-white p-3">
             ${qr ? `<img src="${qr}" class="w-[240px] h-[240px] object-contain" />`
                   : `<div class="w-[240px] h-[240px] flex flex-col items-center justify-center text-ink-400">
                        <span data-icon="qr" class="w-12 h-12"></span>
@@ -484,27 +484,27 @@
             { label: "Mode Jurnal", value: String(checks.journal_mode || "?").toUpperCase(), ok: true },
           ].map(x => `<div class="rounded-xl border border-ink-200 dark:border-ink-800 px-3 py-2.5">
             <div class="text-[10px] uppercase tracking-wide font-medium text-ink-500">${x.label}</div>
-            <div class="text-[13px] font-bold num mt-0.5 ${x.ok ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}">${fmt.escape(x.value)}</div>
+            <div class="text-[13px] font-bold num mt-0.5 ${x.ok ? "text-brand-600 dark:text-brand-400" : "text-rose-600 dark:text-rose-400"}">${fmt.escape(x.value)}</div>
           </div>`).join("")}
         </div>
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-3">
           ${ui.statRow([
             { label: "Tabel", value: rep.tables || 0 },
             { label: "Indeks", value: rep.indexes || 0 },
-            { label: "Selisih Jurnal", value: fmt.rp(checks.journal_balance_diff || 0), cls: Math.abs(checks.journal_balance_diff || 0) < 0.5 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600" },
-            { label: "Status", value: okAll ? "SEHAT" : "PERIKSA", cls: okAll ? "text-emerald-600 dark:text-emerald-400" : "text-amber-600" },
+            { label: "Selisih Jurnal", value: fmt.rp(checks.journal_balance_diff || 0), cls: Math.abs(checks.journal_balance_diff || 0) < 0.5 ? "text-brand-600 dark:text-brand-400" : "text-rose-600" },
+            { label: "Status", value: okAll ? "SEHAT" : "PERIKSA", cls: okAll ? "text-brand-600 dark:text-brand-400" : "text-sun-600" },
           ])}
         </div>
         ${(rep.checks.abnormal_balances || []).length ? `
-        <div class="rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900 p-3 mb-3">
+        <div class="rounded-xl bg-sun-50 dark:bg-sun-950/30 border border-sun-200 dark:border-sun-900 p-3 mb-3">
           <div class="flex items-start gap-2">
-            <span data-icon="alert-triangle" class="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5"></span>
+            <span data-icon="alert-triangle" class="w-4 h-4 text-sun-600 dark:text-sun-400 shrink-0 mt-0.5"></span>
             <div class="min-w-0">
-              <div class="text-[11.5px] font-semibold text-amber-900 dark:text-amber-200">Akun bersaldo tidak wajar (negatif)</div>
-              <div class="text-[11px] text-amber-800 dark:text-amber-300 mt-0.5 leading-snug">
+              <div class="text-[11.5px] font-semibold text-sun-900 dark:text-sun-200">Akun bersaldo tidak wajar (negatif)</div>
+              <div class="text-[11px] text-sun-800 dark:text-sun-300 mt-0.5 leading-snug">
                 ${rep.checks.abnormal_balances.map(a => `${fmt.escape(a.code)} ${fmt.escape(a.name)} = ${fmt.rp(a.saldo)}`).join(" · ")}
               </div>
-              <div class="text-[10.5px] text-amber-700/80 dark:text-amber-400/80 mt-1">
+              <div class="text-[10.5px] text-sun-700/80 dark:text-sun-400/80 mt-1">
                 Akun aset seharusnya tidak negatif. Periksa modal awal atau jurnal terkait.
               </div>
             </div>
@@ -529,7 +529,7 @@
             ["Audit", "Login, login gagal, logout, backup, VACUUM tercatat", true],
             ["Cadangan harian", "Otomatis + verifikasi quick_check sebelum dianggap sah", true],
           ].map(([t, d, on]) => `<div class="flex items-start gap-2.5 rounded-lg px-2 py-1.5 hover:bg-ink-50 dark:hover:bg-ink-800/40">
-            <span data-icon="${on ? "check-circle" : "x-circle"}" class="w-3.5 h-3.5 shrink-0 mt-0.5 ${on ? "text-emerald-500" : "text-rose-500"}"></span>
+            <span data-icon="${on ? "check-circle" : "x-circle"}" class="w-3.5 h-3.5 shrink-0 mt-0.5 ${on ? "text-brand-500" : "text-rose-500"}"></span>
             <div class="min-w-0"><span class="text-[12px] font-semibold text-ink-800 dark:text-ink-100">${t}</span>
             <span class="text-[11.5px] text-ink-500 dark:text-ink-400"> — ${d}</span></div>
           </div>`).join("")}

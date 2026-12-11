@@ -68,6 +68,14 @@ Database & backup dibuat otomatis di subfolder `data\` di samping `.exe`.
 - **Pengaturan** — Profil & Logo, Template Struk/Invoice + tarif, Printer & QRIS, Akun & Password
   (termasuk backup database dan reset data demo).
 
+**Identitas visual.** Aplikasi memakai empat warna tetap — **hijau daun (green plant)**,
+**biru langit (sky blue)**, **emas (gold)**, dan **kuning (yellow)** — yang dirangkai
+menjadi pita gradien pada bilah atas dan layar muat. Setiap warna punya peran: hijau untuk
+aksi & navigasi, biru untuk informasi & QRIS, emas untuk nilai uang, kuning untuk penanda.
+Sebanyak **106 ikon** SVG buatan sendiri dipakai di seluruh layar, termasuk ikon khas per
+unit usaha (ATK, Fotocopy, Laminating, Banner, Listrik, Pulsa). Detail teknis dan aturan
+kontras ada di `docs/PANDUAN-TEKNIS.md` bab 11.
+
 ---
 
 ## 4. Siklus akuntansi otomatis
@@ -125,11 +133,16 @@ python -m compileall bumdes         # cek sintaks modul Python
 node scripts/test_api.js            # uji 51 endpoint API (server harus berjalan)
 node scripts/test_ui.js             # uji render 20 halaman (jsdom)
 node scripts/test_security.js       # uji 35 pemeriksaan keamanan & integritas data
+node scripts/test_tokens.js         # uji 37 pemeriksaan ikon, palet & kontras AA
 ```
 
 `test_security.js` membuktikan proteksi benar-benar aktif: database tidak dapat
 diunduh, API wajib sesi, CORS origin asing ditolak, CSP ketat, integritas SQLite,
 jurnal seimbang, tidak ada akun bersaldo negatif, dan query memakai indeks.
+
+`test_tokens.js` menjaga identitas visual: setiap `data-icon` yang dipakai wajib punya
+bentuk ikon (106 ikon), warna unit wajib berasal dari palet merek, kelas identitas harus
+benar-benar ter-generate ke CSS, dan 12 pasangan teks/latar wajib lolos kontras WCAG AA.
 
 ---
 

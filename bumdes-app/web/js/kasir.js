@@ -6,7 +6,16 @@
   const ui = window.ui;
   const S = () => window.app.settings || {};
 
-  const colorMap = { emerald: "#10b981", sky: "#0ea5e9", amber: "#f59e0b", violet: "#8b5cf6", rose: "#f43f5e", orange: "#f97316" };
+  /* Warna unit usaha — selaras palet merek (plant, sky, gold, yellow). */
+  const colorMap = {
+    emerald: "#059669",   // green plant — ATK
+    sky: "#0aabf0",       // sky blue   — Fotocopy
+    sun: "#eab308",       // yellow     — Laminating
+    gold: "#d69e27",      // gold       — Banner
+    bronze: "#9a6a3a",    // turunan gold tua — Listrik
+    amber: "#d69e27",     // turunan gold muda — Pulsa
+    rose: "#e11d48", violet: "#7c3aed", orange: "#ea580c", slate: "#64748b",
+  };
 
   P["/kasir"] = async function (params, ctx) {
     const root = ctx.root;
@@ -34,7 +43,7 @@
         <section class="card overflow-hidden">
           <div class="p-3.5 border-b border-ink-200/80 dark:border-ink-800 space-y-2.5">
             <div class="relative">
-              <span class="absolute left-3 top-1/2 -translate-y-1/2 text-ink-400" data-icon="search" class="w-4 h-4"></span>
+              <span class="absolute left-3 top-1/2 -translate-y-1/2 text-ink-400 w-4 h-4" data-icon="search"></span>
               <input class="input pl-9 pr-20 h-11 text-[13.5px]" placeholder="Cari produk / kode / scan barcode…" data-search autofocus />
               <kbd class="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] text-ink-400 border border-ink-200 dark:border-ink-700 rounded px-1.5 py-0.5">F12</kbd>
             </div>
@@ -94,7 +103,7 @@
           </div>
           <div class="px-4 pb-4 pt-2.5 space-y-2.5">
             <div class="grid grid-cols-3 gap-1.5" data-pay-tabs>
-              <button class="btn !py-2.5 !rounded-xl flex-col !gap-0.5 border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-900" data-pay="tunai">
+              <button class="btn !py-2.5 !rounded-xl flex-col !gap-0.5 border-brand-200 bg-brand-50 text-brand-700 hover:bg-brand-100 dark:bg-brand-950/50 dark:text-brand-300 dark:border-brand-900" data-pay="tunai">
                 <span data-icon="banknote" class="w-4 h-4"></span><span class="text-[10.5px] font-bold">TUNAI</span></button>
               <button class="btn !py-2.5 !rounded-xl flex-col !gap-0.5" data-pay="qris">
                 <span data-icon="qr" class="w-4 h-4"></span><span class="text-[10.5px] font-bold">QRIS</span></button>
@@ -144,7 +153,7 @@
       const icon = window.unitIcon(p.unit_code);
       return `<button class="group text-left rounded-xl border border-ink-200/80 dark:border-ink-800 bg-white dark:bg-ink-900 p-2.5 hover:border-brand-400 hover:shadow-card transition active:scale-[.98] ${low ? "ring-1 ring-rose-200 dark:ring-rose-900" : ""}" data-product="${p.id}">
         <div class="flex items-start justify-between gap-1.5">
-          <span class="w-9 h-9 rounded-lg flex items-center justify-center shrink-0" style="background:${colorMap[p.unit_color] || "#10b981"}1a;color:${colorMap[p.unit_color] || "#10b981"}">
+          <span class="w-9 h-9 rounded-lg flex items-center justify-center shrink-0" style="background:${colorMap[p.unit_color] || "#059669"}1f;color:${colorMap[p.unit_color] || "#059669"}">
             <span data-icon="${icon}" class="w-4 h-4"></span></span>
           ${p.code ? `<span class="font-mono text-[9px] font-bold text-ink-400 bg-ink-100 dark:bg-ink-800 px-1.5 py-0.5 rounded">${fmt.escape(p.code)}</span>` : ""}
         </div>
@@ -311,9 +320,9 @@
       root.querySelectorAll("[data-pay-tabs] [data-pay]").forEach(b => {
         const active = b.dataset.pay === p;
         b.className = "btn !py-2.5 !rounded-xl flex-col !gap-0.5 " + (active
-          ? b.dataset.pay === "tunai" ? "!border-emerald-500 !bg-emerald-500 !text-white"
-            : b.dataset.pay === "qris" ? "!border-violet-500 !bg-violet-500 !text-white"
-              : "!border-amber-500 !bg-amber-500 !text-white"
+          ? b.dataset.pay === "tunai" ? "!border-brand-500 !bg-brand-500 !text-white"
+            : b.dataset.pay === "qris" ? "!border-sky-500 !bg-sky-500 !text-white"
+              : "!border-sun-500 !bg-sun-500 !text-white"
           : "");
       });
       renderPayPanel();
@@ -327,7 +336,7 @@
         box.innerHTML = `<div class="rounded-xl bg-ink-50 dark:bg-ink-800/60 border border-ink-200 dark:border-ink-700 p-2.5 space-y-2">
           <div class="flex items-center justify-between">
             <label class="text-[11px] font-medium text-ink-500">Uang Diterima</label>
-            <span class="text-[10px] text-ink-400">Kembalian: <span class="font-bold num text-emerald-600 dark:text-emerald-400" data-change>Rp 0</span></span>
+            <span class="text-[10px] text-ink-400">Kembalian: <span class="font-bold num text-brand-600 dark:text-brand-400" data-change>Rp 0</span></span>
           </div>
           <input class="input text-right num font-bold text-[15px] h-10" data-paid placeholder="Rp 0" aria-label="Jumlah dibayar" value="${paidInput ? fmt.num(paidInput) : ""}" />
           <div class="flex flex-wrap gap-1">${suggestions.map(v => `<button class="btn btn-xs" data-suggest="${v}">${fmt.num(v)}</button>`).join("")}<button class="btn btn-xs" data-suggest="exact">Uang Pas</button></div>
@@ -348,12 +357,12 @@
         window.icons.hydrate(box);
       } else if (payment === "qris") {
         const qr = (window.app.media && window.app.media.qris) || "";
-        box.innerHTML = `<div class="rounded-xl border border-violet-200 dark:border-violet-900 bg-violet-50/60 dark:bg-violet-950/30 p-2.5 flex items-center gap-3">
+        box.innerHTML = `<div class="rounded-xl border border-sky-200 dark:border-sky-900 bg-sky-50/60 dark:bg-sky-950/30 p-2.5 flex items-center gap-3">
           ${qr
-            ? `<img src="${qr}" class="w-16 h-16 rounded-lg bg-white p-1 border border-violet-200 dark:border-violet-800" alt="QRIS" />`
-            : `<span class="w-16 h-16 rounded-lg bg-white border border-dashed border-violet-300 dark:border-violet-700 flex items-center justify-center text-violet-300 dark:text-violet-600"><span data-icon="qr" class="w-7 h-7"></span></span>`}
+            ? `<img src="${qr}" class="w-16 h-16 rounded-lg bg-white p-1 border border-sky-200 dark:border-sky-800" alt="QRIS" />`
+            : `<span class="w-16 h-16 rounded-lg bg-white border border-dashed border-sky-300 dark:border-sky-700 flex items-center justify-center text-sky-300 dark:text-sky-600"><span data-icon="qr" class="w-7 h-7"></span></span>`}
           <div class="min-w-0">
-            <div class="text-[11px] font-bold text-violet-700 dark:text-violet-300">QRIS GoPay Merchant</div>
+            <div class="text-[11px] font-bold text-sky-700 dark:text-sky-300">QRIS GoPay Merchant</div>
             <div class="text-[10px] text-ink-500 dark:text-ink-400 mt-0.5">Nominal: <span class="font-bold num text-ink-800 dark:text-white">${fmt.rp(t.total)}</span></div>
             <button class="link text-[10px] mt-0.5" data-qris-zoom>Perbesar QR</button>
           </div>
@@ -361,8 +370,8 @@
         box.querySelector("[data-qris-zoom]").onclick = () => showQris(t.total);
       } else {
         const cust = data.customers.find(c => String(c.id) === customerId);
-        box.innerHTML = `<div class="rounded-xl border border-amber-200 dark:border-amber-900 bg-amber-50/70 dark:bg-amber-950/30 p-2.5">
-          <div class="flex items-center gap-2 text-[11px] font-semibold text-amber-800 dark:text-amber-300"><span data-icon="file-text" class="w-3.5 h-3.5"></span> Bon / Piutang — ${cust ? fmt.escape(cust.name) : "pilih pelanggan"}</div>
+        box.innerHTML = `<div class="rounded-xl border border-sun-200 dark:border-sun-900 bg-sun-50/70 dark:bg-sun-950/30 p-2.5">
+          <div class="flex items-center gap-2 text-[11px] font-semibold text-sun-800 dark:text-sun-300"><span data-icon="file-text" class="w-3.5 h-3.5"></span> Bon / Piutang — ${cust ? fmt.escape(cust.name) : "pilih pelanggan"}</div>
           <div class="text-[10px] text-ink-500 dark:text-ink-400 mt-1">Tagihan masuk akun 1-110 Piutang Usaha dan direkap untuk invoice bulanan.</div>
           <div class="mt-1.5">${ui.input({ label: "Jatuh tempo", name: "due_date", type: "date", sm: true, value: defaultDue(), attrs: "data-due" })}</div>
         </div>`;
@@ -381,7 +390,7 @@
       window.modal({
         title: "Pembayaran QRIS GoPay", icon: "qr", size: "sm", footer: false,
         body: `<div class="text-center space-y-3">
-          <div class="inline-flex flex-col items-center rounded-2xl border-2 border-violet-200 dark:border-violet-800 bg-white p-3">
+          <div class="inline-flex flex-col items-center rounded-2xl border-2 border-sky-200 dark:border-sky-800 bg-white p-3">
             ${qr
               ? `<img src="${qr}" class="w-[240px] h-[240px] object-contain" alt="QRIS" />`
               : `<div class="w-[240px] h-[240px] flex flex-col items-center justify-center text-ink-400">
@@ -613,7 +622,7 @@
               <span class="text-[12px] font-medium">Termasuk jasa desain</span>
             </label>
           </div>
-          <div class="rounded-xl border-2 border-violet-200 dark:border-violet-900 bg-violet-50/60 dark:bg-violet-950/20 px-3 py-2.5 text-[11.5px]" data-b-summary></div>
+          <div class="rounded-xl border-2 border-sky-200 dark:border-sky-900 bg-sky-50/60 dark:bg-sky-950/20 px-3 py-2.5 text-[11.5px]" data-b-summary></div>
           <div class="text-[10px] text-ink-400">Rumus: (Panjang × Lebar dalam m² × tarif per m²) + jasa desain + (jumlah mata ayam × tarif).</div>
         </div>`,
         footer: `<button class="btn" data-close>Batal</button><button class="btn btn-primary" data-add-banner><span data-icon="cart" class="w-4 h-4"></span> Tambah ke Keranjang</button>`,
@@ -636,9 +645,9 @@
                   <div class="flex justify-between"><span class="text-ink-500">Cetak (${c.billing_area} m² × ${fmt.rp(c.rate_m2)})</span><span class="num">${fmt.rp(c.harga_cetak)}</span></div>
                   <div class="flex justify-between"><span class="text-ink-500">Jasa desain</span><span class="num">${fmt.rp(c.jasa_desain)}</span></div>
                   <div class="flex justify-between"><span class="text-ink-500">Mata ayam (${c.mata_ayam} × ${fmt.rp(c.rate_mata_ayam)})</span><span class="num">${fmt.rp(c.harga_mata_ayam)}</span></div>
-                  <div class="flex justify-between items-baseline pt-1 border-t border-violet-200 dark:border-violet-900">
-                    <span class="font-bold text-violet-700 dark:text-violet-300">TOTAL</span>
-                    <span class="text-[18px] font-bold num text-violet-700 dark:text-violet-300">${fmt.rp(c.total)}</span></div>
+                  <div class="flex justify-between items-baseline pt-1 border-t border-sky-200 dark:border-sky-900">
+                    <span class="font-bold text-sky-700 dark:text-sky-300">TOTAL</span>
+                    <span class="text-[18px] font-bold num text-sky-700 dark:text-sky-300">${fmt.rp(c.total)}</span></div>
                   <div class="text-[10px] text-ink-400">${fmt.escape(c.spec)}</div>
                 </div>`;
             } catch (e) { toast(e.message, "error"); }
@@ -742,11 +751,11 @@
       const m = window.modal({
         title: "Transaksi Berhasil", icon: "check-circle", size: "sm", footer: false,
         body: `<div class="text-center space-y-3">
-          <span class="inline-flex w-14 h-14 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-500 items-center justify-center"><span data-icon="check" class="w-7 h-7"></span></span>
+          <span class="inline-flex w-14 h-14 rounded-full bg-brand-50 dark:bg-brand-950/60 text-brand-500 items-center justify-center"><span data-icon="check" class="w-7 h-7"></span></span>
           <div><div class="text-[13px] font-semibold text-ink-900 dark:text-white">${fmt.escape(sale.number)}</div>
           <div class="text-[11px] text-ink-400">${fmt.dateTime(sale.date)} · ${fmt.escape(sale.cashier || "")}</div></div>
           <div class="text-3xl font-bold num text-ink-900 dark:text-white">${fmt.rp(sale.total)}</div>
-          ${sale.change ? `<div class="inline-flex items-center gap-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 px-3 py-1.5 text-[12px] text-emerald-700 dark:text-emerald-300">Kembalian <b class="num">${fmt.rp(sale.change)}</b></div>` : ""}
+          ${sale.change ? `<div class="inline-flex items-center gap-1.5 rounded-lg bg-brand-50 dark:bg-brand-950/50 px-3 py-1.5 text-[12px] text-brand-700 dark:text-brand-300">Kembalian <b class="num">${fmt.rp(sale.change)}</b></div>` : ""}
           <div class="text-[11px] text-ink-400">${sale.status_label || ""}</div>
           <div class="grid grid-cols-2 gap-2 pt-1">
             <button class="btn" data-preview><span data-icon="eye" class="w-4 h-4"></span> Lihat Struk</button>
@@ -778,8 +787,8 @@
           footer: shift ? `<button class="btn" data-close>Tutup</button><button class="btn btn-danger" data-close-shift>Tutup Shift</button>`
             : `<button class="btn" data-close>Tutup</button><button class="btn btn-primary" data-open-shift>Buka Shift</button>`,
           body: shift ? `<div class="space-y-3">
-              <div class="rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900 p-3">
-                <div class="flex items-center gap-2 text-[12px] font-semibold text-emerald-800 dark:text-emerald-300"><span class="dot bg-emerald-500 animate-pulse"></span> Shift sedang terbuka</div>
+              <div class="rounded-xl bg-brand-50 dark:bg-brand-950/40 border border-brand-200 dark:border-brand-900 p-3">
+                <div class="flex items-center gap-2 text-[12px] font-semibold text-brand-800 dark:text-brand-300"><span class="dot bg-brand-500 animate-pulse"></span> Shift sedang terbuka</div>
                 <div class="grid grid-cols-2 gap-2 mt-2 text-[11px]">
                   <div><span class="text-ink-400">Kasir:</span> ${fmt.escape(shift.user_name || "-")}</div>
                   <div><span class="text-ink-400">Dibuka:</span> ${fmt.dateTime(shift.opened_at)}</div>
@@ -847,8 +856,8 @@
     const [ch1, cm1] = (s.jam_tutup || "15:00").split(":").map(Number);
     const open = cur >= oh1 * 60 + om1 && cur <= ch1 * 60 + cm1;
     oh.innerHTML = open
-      ? `<span class="dot bg-emerald-500"></span><span class="text-[10.5px]">Jam operasional ${s.jam_buka}–${s.jam_tutup}</span>`
-      : `<span class="dot bg-amber-500"></span><span class="text-[10.5px] text-amber-700 dark:text-amber-400">Luar jam operasional</span>`;
+      ? `<span class="dot bg-brand-500"></span><span class="text-[10.5px]">Jam operasional ${s.jam_buka}–${s.jam_tutup}</span>`
+      : `<span class="dot bg-sun-500"></span><span class="text-[10.5px] text-sun-700 dark:text-sun-400">Luar jam operasional</span>`;
     window.icons.hydrate(root);
   };
 

@@ -495,12 +495,13 @@ ACCOUNTS = [
 
 UNITS = [
     # code, name, short, prefix, pad, no_code, revenue, cogs, icon, color, sort
-    ("ATK", "ATK & Alat Tulis", "ATK", "ATK", 3, 0, "4-100", "5-100", "pencil", "emerald", 1),
-    ("FOTOCPY", "Fotocopy & Printer", "Fotocopy", "PR", 3, 0, "4-110", "5-110", "printer", "sky", 2),
-    ("LAMINATING", "Laminating & Jilid/Bendel", "Laminating", "LB", 2, 0, "4-120", "5-120", "layers", "amber", 3),
-    ("BANNER", "Desain & Cetak Banner / Lainnya", "Banner", "CT", 3, 0, "4-130", "5-130", "image", "violet", 4),
-    ("LISTRIK", "Pembayaran Listrik PLN", "Listrik", "LST", 3, 1, "4-140", "5-140", "zap", "rose", 5),
-    ("PULSA", "Pulsa / Paket Data", "Pulsa", "PLS", 3, 1, "4-150", "5-140", "smartphone", "orange", 6),
+    # Warna mengikuti palet merek: green plant, sky blue, gold, yellow
+    ("ATK", "ATK & Alat Tulis", "ATK", "ATK", 3, 0, "4-100", "5-100", "atk", "emerald", 1),
+    ("FOTOCPY", "Fotocopy & Printer", "Fotocopy", "PR", 3, 0, "4-110", "5-110", "fotocopy", "sky", 2),
+    ("LAMINATING", "Laminating & Jilid/Bendel", "Laminating", "LB", 2, 0, "4-120", "5-120", "laminating", "sun", 3),
+    ("BANNER", "Desain & Cetak Banner / Lainnya", "Banner", "CT", 3, 0, "4-130", "5-130", "banner", "gold", 4),
+    ("LISTRIK", "Pembayaran Listrik PLN", "Listrik", "LST", 3, 1, "4-140", "5-140", "listrik", "bronze", 5),
+    ("PULSA", "Pulsa / Paket Data", "Pulsa", "PLS", 3, 1, "4-150", "5-140", "pulsa", "amber", 6),
 ]
 
 CATEGORIES = {

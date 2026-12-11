@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#0f766e" />
+  <meta name="theme-color" content="#059669" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#064e3b" media="(prefers-color-scheme: dark)" />
   <meta name="color-scheme" content="light dark" />
   <meta name="referrer" content="no-referrer" />
   <title>BUMDes Banyu Bening — Kasir & Akuntansi</title>
@@ -26,10 +27,10 @@
   </a>
   <div id="boot" class="fixed inset-0 z-[100] flex flex-col items-center justify-center gap-4 bg-ink-950 text-white">
     <div class="relative">
-      <div class="w-20 h-20 rounded-full bg-gradient-to-br from-brand-500 to-teal-700 shadow-pop ring-4 ring-brand-500/30 flex items-center justify-center" data-logo-slot>
+      <div class="w-20 h-20 rounded-full bg-brand-ribbon shadow-pop ring-4 ring-gold-400/25 flex items-center justify-center" data-logo-slot>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" class="w-10 h-10 text-white"><path d="M3 9l1.5-5h15L21 9"/><path d="M4 9v10a1 1 0 001 1h14a1 1 0 001-1V9"/><path d="M9 20v-6h6v6"/><path d="M3 9a3 3 0 006 0 3 3 0 006 0 3 3 0 006 0"/></svg>
       </div>
-      <span class="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-brand-500 border-4 border-ink-950 animate-pulse"></span>
+      <span class="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-gold-400 border-4 border-ink-950 animate-pulse"></span>
     </div>
     <div class="text-center">
       <div class="text-lg font-bold tracking-tight">BUMDes Banyu Bening</div>
@@ -44,19 +45,20 @@
   <!-- ================= LOGIN ================= -->
   <section id="login-screen" class="hidden min-h-screen grid lg:grid-cols-[1.05fr_1fr]">
     <div class="relative hidden lg:flex flex-col justify-between overflow-hidden bg-ink-950 text-white p-10 pattern-water">
-      <div class="absolute -top-40 -left-24 w-[560px] h-[560px] rounded-full bg-brand-600/25 blur-3xl"></div>
-      <div class="absolute -bottom-48 right-0 w-[520px] h-[520px] rounded-full bg-teal-500/15 blur-3xl"></div>
+      <div class="absolute -top-40 -left-24 w-[560px] h-[560px] rounded-full bg-sky-500/20 blur-3xl"></div>
+      <div class="absolute -bottom-48 right-0 w-[520px] h-[520px] rounded-full bg-brand-500/20 blur-3xl"></div>
+      <div class="absolute top-1/3 right-10 w-[320px] h-[320px] rounded-full bg-gold-500/10 blur-3xl"></div>
       <div class="relative flex items-center gap-3">
-        <span class="w-14 h-14 rounded-full bg-white/10 ring-2 ring-brand-400/40 flex items-center justify-center overflow-hidden" data-brand-logo-slot data-size="w-14 h-14">
+        <span class="w-14 h-14 rounded-full bg-white/10 ring-2 ring-gold-400/40 flex items-center justify-center overflow-hidden" data-brand-logo-slot data-size="w-14 h-14">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" class="w-7 h-7 text-brand-200"><path d="M3 9l1.5-5h15L21 9"/><path d="M4 9v10a1 1 0 001 1h14a1 1 0 001-1V9"/><path d="M9 20v-6h6v6"/><path d="M3 9a3 3 0 006 0 3 3 0 006 0 3 3 0 006 0"/></svg>
         </span>
         <div>
           <div class="text-[17px] font-bold leading-tight">BUMDes Banyu Bening</div>
-          <div class="text-[11.5px] text-brand-300">Unit Usaha Terpadu — Desa Plipir</div>
+          <div class="text-[11.5px] text-sky-300">Unit Usaha Terpadu — Desa Plipir</div>
         </div>
       </div>
       <div class="relative max-w-md">
-        <h1 class="text-4xl font-bold leading-[1.15] tracking-tight">Kelola kasir &amp; pembukuan desa<br /><span class="text-brand-400">tanpa internet.</span></h1>
+        <h1 class="text-4xl font-bold leading-[1.15] tracking-tight">Kelola kasir &amp; pembukuan desa<br /><span class="bg-gradient-to-r from-brand-300 via-sky-300 to-gold-300 bg-clip-text text-transparent">tanpa internet.</span></h1>
         <p class="text-[13px] text-ink-300 mt-4 leading-relaxed">Aplikasi desktop 100% offline untuk penjualan ATK, fotocopy, banner, pembayaran listrik PLN, pulsa, hingga laporan keuangan F4 siap cetak.</p>
         <div class="grid grid-cols-2 gap-2.5 mt-6">
           <div class="rounded-xl bg-white/5 border border-white/10 p-3"><div class="text-[11px] text-ink-400">Pembukuan</div><div class="text-[13px] font-semibold mt-0.5">Double-Entry Otomatis</div></div>
@@ -70,7 +72,7 @@
     <div class="flex items-center justify-center bg-white p-6 lg:p-10 dark:bg-ink-900">
       <div class="w-full max-w-[380px]">
         <div class="lg:hidden flex items-center gap-3 mb-8">
-          <span class="w-12 h-12 rounded-full bg-gradient-to-br from-brand-500 to-teal-700 flex items-center justify-center overflow-hidden" data-brand-logo-slot data-size="w-12 h-12">
+          <span class="w-12 h-12 rounded-full bg-brand-ribbon flex items-center justify-center overflow-hidden" data-brand-logo-slot data-size="w-12 h-12">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" class="w-6 h-6 text-white"><path d="M3 9l1.5-5h15L21 9"/><path d="M4 9v10a1 1 0 001 1h14a1 1 0 001-1V9"/><path d="M9 20v-6h6v6"/><path d="M3 9a3 3 0 006 0 3 3 0 006 0 3 3 0 006 0"/></svg>
           </span>
           <div><div class="font-bold">BUMDes Banyu Bening</div><div class="text-[11px] text-ink-500">Kasir &amp; Akuntansi</div></div>
@@ -101,7 +103,7 @@
           Username <span class="font-mono font-semibold">admin</span> • Password <span class="font-mono font-semibold">admin123</span>
         </div>
         <div class="mt-6 flex items-center justify-between text-[11px] text-ink-400">
-          <span class="inline-flex items-center gap-1.5"><span class="dot bg-emerald-500"></span> Mode Offline — data tersimpan lokal</span>
+          <span class="inline-flex items-center gap-1.5"><span class="dot bg-brand-500"></span> Mode Offline — data tersimpan lokal</span>
           <button class="link" data-toggle-theme>Ubah tema</button>
         </div>
       </div>
@@ -112,7 +114,7 @@
   <div id="app-shell" class="hidden h-screen flex overflow-hidden">
     <aside id="sidebar" class="sidebar" aria-label="Navigasi utama">
       <div class="flex items-center gap-2.5 px-4 pt-5 pb-4">
-        <span class="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-500 to-teal-700 shadow-sm flex items-center justify-center overflow-hidden shrink-0" data-brand-logo-slot data-size="w-10 h-10">
+        <span class="w-10 h-10 rounded-xl bg-brand-ribbon shadow-sm flex items-center justify-center overflow-hidden shrink-0" data-brand-logo-slot data-size="w-10 h-10">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5 text-white"><path d="M3 9l1.5-5h15L21 9"/><path d="M4 9v10a1 1 0 001 1h14a1 1 0 001-1V9"/><path d="M9 20v-6h6v6"/><path d="M3 9a3 3 0 006 0 3 3 0 006 0 3 3 0 006 0"/></svg>
         </span>
         <div class="min-w-0">
@@ -131,7 +133,7 @@
           <div class="text-[12px] font-bold text-ink-800 dark:text-ink-100 mt-1" data-op-hours>08:00 – 15:00 WIB</div>
           <div class="text-[10.5px] text-ink-500 dark:text-ink-400 mt-1.5 leading-snug">Tutup Buku Otomatis<br />Akhir Bulan 23:59 WIB</div>
           <div class="mt-2 h-1 rounded-full bg-ink-200 dark:bg-ink-700 overflow-hidden">
-            <div class="h-full bg-brand-500 rounded-full transition-all" data-op-bar style="width:0%"></div>
+            <div class="h-full bg-gradient-to-r from-brand-500 via-sky-500 to-gold-400 rounded-full transition-all" data-op-bar style="width:0%"></div>
           </div>
         </div>
         <button class="nav-item text-rose-600 hover:bg-rose-50 hover:text-rose-700 dark:text-rose-400 dark:hover:bg-rose-950/40 dark:hover:text-rose-300" data-logout>
@@ -141,7 +143,8 @@
     </aside>
 
     <div class="flex-1 flex flex-col min-w-0">
-      <header class="h-[62px] shrink-0 glass border-b border-ink-200/80 dark:border-ink-800 flex items-center gap-2 px-3 sm:px-4">
+      <header class="relative h-[62px] shrink-0 glass border-b border-ink-200/80 dark:border-ink-800 flex items-center gap-2 px-3 sm:px-4">
+        <span aria-hidden="true" class="pointer-events-none absolute inset-x-0 top-0 h-[3px] bg-brand-ribbon opacity-90"></span>
         <button class="icon-btn lg:hidden" data-sidebar-toggle><span data-icon="menu" class="w-5 h-5"></span></button>
         <div class="hidden md:flex flex-col min-w-0 mr-1">
           <div class="flex items-center gap-1.5 text-[13px] font-bold text-ink-900 dark:text-white leading-tight">
@@ -173,6 +176,9 @@
             <span data-icon="clock" class="w-3.5 h-3.5 text-ink-400"></span>
             <span class="num font-semibold" data-clock>—</span>
           </div>
+          <span class="hidden sm:inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-ink-200/80 dark:border-ink-700 bg-white/60 dark:bg-ink-800/60 text-[11px] font-semibold text-ink-500 dark:text-ink-300" data-conn-badge title="Status koneksi — aplikasi tetap berjalan tanpa internet">
+            <span data-conn-icon class="w-3.5 h-3.5"></span><span data-conn-text>Offline</span>
+          </span>
           <button class="icon-btn relative" data-notif-open title="Notifikasi">
             <span data-icon="bell" class="w-[18px] h-[18px]"></span>
             <span class="absolute top-1 right-1 min-w-[15px] h-[15px] px-1 rounded-full bg-rose-500 text-white text-[9px] font-bold flex items-center justify-center hidden" data-notif-badge>0</span>

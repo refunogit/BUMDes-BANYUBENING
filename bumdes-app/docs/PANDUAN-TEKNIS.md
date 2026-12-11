@@ -158,7 +158,7 @@ Cadangan Kas BUMDes (alokasi laba, bukan beban): `3-100 Laba Ditahan → 3-121 C
    tercetak tanpa gambar namun tetap rapi.
 
 
-## 9. Keamanan & keandalan data
+## 10. Keamanan & keandalan data
 
 ### Model ancaman
 Aplikasi berjalan lokal di komputer kasir, tetapi tetap membuka port HTTP
@@ -205,3 +205,43 @@ Saldo awal demo (modal Rp 38.500.000) sengaja dibuat cukup besar agar menutup
 seluruh transaksi enam bulan. Tanpa itu, akun Persediaan dan Kas QRIS akan
 bersaldo negatif — kondisi yang mustahil secara akuntansi.
 `db_health` akan menandai setiap akun aset bersaldo negatif sebagai anomali.
+
+## 11. Identitas visual: palet & ikon
+
+### Palet warna
+Empat warna sesuai identitas BUMDes Banyu Bening, masing-masing punya **peran tetap**
+supaya tampilan konsisten dan tidak acak:
+
+| Token | Warna | Hex utama | Peran |
+|---|---|---|---|
+| `brand` | Green plant (daun) | `#047857` / `#059669` | Aksi utama, navigasi aktif, status lunas |
+| `sky` | Sky blue (air) | `#0aabf0` / `#086da5` | Informasi, QRIS, data sekunder, tautan |
+| `gold` | Gold (kemakmuran) | `#d69e27` / `#935c19` | Nilai uang, total, KPI keuangan, PADes |
+| `sun` | Yellow (penanda) | `#facc15` / `#a16207` | Perhatian, stok menipis, status menunggu |
+| `ink` | Netral kebiruan | `#101c2b` … `#f7f9fb` | Teks & permukaan |
+
+Kombinasi identitas dipakai sebagai **pita gradien** (`bg-brand-ribbon`):
+hijau → sky → gold, terlihat di bilah atas, layar muat, dan tempat logo.
+
+**Aturan kontras (WCAG AA):** teks putih di atas `brand-600` hanya 3.77:1, jadi tombol
+utama memakai `brand-700` (5.48:1). Navigasi aktif memakai gradien `#047857 → #086da5`
+(≥5.48:1). Semua pasangan teks/latar diuji; lihat `## 4. Pengujian`.
+
+### Ikon
+- Berkas tunggal `web/js/icons.js`; set stroke 1.7 px milik sendiri (bukan pustaka luar).
+- Total **106 ikon**, dipakai di seluruh layar; `svg(nama)` selalu mengembalikan ikon
+  yang ada — nama tak dikenal jatuh ke `info`, sehingga tak pernah muncul kotak kosong.
+- **Ikon unit usaha** khas, dipetakan dari kode unit: `ATK → atk` (pensil),
+  `FOTOCPY → fotocopy` (mesin kopi), `LAMINATING → laminating` (lembaran),
+  `BANNER → banner`, `LISTRIK → listrik` (petir), `PULSA → pulsa` (telepon).
+- Warna unit di `units.color` memakai token palet: `emerald`, `sky`, `sun`, `gold`,
+  `bronze`, `amber` — tidak ada warna di luar palet merek.
+- Logo BUMDes/PLN/QRIS **tidak dibawa** dalam aplikasi; seluruhnya diunggah pengguna.
+  Bila belum ada, ditampilkan monogram pita identitas, bukan logo buatan.
+
+### Memeriksa ikon
+```bash
+node -e "const s=require('fs').readFileSync('web/js/icons.js','utf8');
+const b=s.slice(s.indexOf('const P ='),s.indexOf('const ALIASES'));
+console.log('ikon:',[...b.matchAll(/^\s{4}\"?([a-z0-9-]+)\"?:/gm)].length)"
+```
