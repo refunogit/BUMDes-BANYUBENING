@@ -1,0 +1,482 @@
+/* pages4.js — pengaturan: profil, template struk/invoice, printer & QRIS, akun */
+(function () {
+  "use strict";
+  window.PAGES = window.PAGES || {};
+  const P = window.PAGES;
+  const ui = window.ui;
+  const S = () => window.app.settings || {};
+
+  function settingsLayout(root, title, sub, activeTab, bodyHTML) {
+    const tabs = [
+      { id: "profil", label: "Profil & Logo BUMDes", icon: "store", route: "#/pengaturan/profil" },
+      { id: "template", label: "Template Struk 58mm & Invoice", icon: "file-text", route: "#/pengaturan/template" },
+      { id: "printer", label: "Printer Thermal & QRIS", icon: "printer", route: "#/pengaturan/printer" },
+      { id: "akun", label: "Akun & Password", icon: "lock", route: "#/pengaturan/akun" },
+    ];
+    return `<div class="animate-slide-up space-y-4">
+      ${ui.pageHeader({ title: title || "Pengaturan", icon: "settings", breadcrumb: "Pengaturan", sub: sub })}
+      <div class="grid grid-cols-1 lg:grid-cols-[248px_1fr] gap-3 items-start">
+        <div class="card p-2 lg:sticky lg:top-3">
+          ${tabs.map(t => `<button class="nav-subitem w-full !px-3 !py-2.5 ${activeTab === t.id ? "active" : ""}" data-ptab="${t.route}">
+            <span data-icon="${t.icon}" class="w-4 h-4"></span><span>${t.label}</span></button>`).join("")}
+          <div class="mt-2 pt-2 border-t border-ink-200 dark:border-ink-800 px-2 pb-1">
+            <div class="text-[9.5px] uppercase font-semibold text-ink-400 mb-1.5">Aplikasi</div>
+            <div class="text-[10.5px] text-ink-500 space-y-0.5">
+              <div>Versi 1.0.0 · Offline</div>
+              <div>Database lokal SQLite</div>
+            </div>
+          </div>
+        </div>
+        <div class="space-y-3">${bodyHTML}</div>
+      </div>
+    </div>`;
+  }
+
+  function bindPTabs(root) {
+    root.querySelectorAll("[data-ptab]").forEach(b => b.onclick = () => go(b.dataset.ptab));
+  }
+
+  async function saveSettings(patch, opts) {
+    opts = opts || {};
+    const res = await apiCall("settings_update", { settings: patch });
+    window.app.settings = res.settings;
+    window.app.media = res.media || window.app.media;
+    if (window.applyBrandingSafe) window.applyBrandingSafe();
+    if (!opts.silent) toast("Pengaturan disimpan", "success");
+    return res;
+  }
+
+  // =====================================================================
+  // PROFIL & LOGO
+  // =====================================================================
+  P["/pengaturan/profil"] = async function (params, ctx) {
+    const root = ctx.root;
+    const s = S();
+    const media = window.app.media || {};
+    root.innerHTML = settingsLayout(root, "Profil & Logo BUMDes", "Identitas yang dipakai pada kop laporan, struk, invoice, dan slip gaji.", "profil", `
+      ${ui.card({
+        title: "Logo & Identitas Visual", icon: "image", body: `<div class="flex flex-wrap items-start gap-5">
+          <div class="text-center">
+            <div class="w-24 h-24 rounded-2xl overflow-hidden border border-ink-200 dark:border-ink-700 bg-white p-1 shadow-sm">
+              <img src="${media.logo || "assets/logo.png"}" class="w-full h-full object-contain" data-logo-preview />
+            </div>
+            <label class="btn btn-xs mt-2 cursor-pointer"><span data-icon="upload" class="w-3 h-3"></span> Ganti Logo
+              <input type="file" accept="image/*" class="hidden" data-upload="logo" /></label>
+            <div class="hint mt-1">PNG transparan<br/>disarankan</div>
+          </div>
+          <div class="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-3 min-w-[260px]">
+            ${ui.input({ label: "Nama BUMDes", value: s.nama_bumdes, attrs: "data-f=nama_bumdes" })}
+            ${ui.input({ label: "Subjudul / Unit Usaha", value: s.subjudul_bumdes, attrs: "data-f=subjudul_bumdes" })}
+            ${ui.input({ label: "Badan Hukum", value: s.badan_hukum, attrs: "data-f=badan_hukum" })}
+            ${ui.input({ label: "Nomor Telepon", value: s.telp_bumdes, attrs: "data-f=telp_bumdes" })}
+            ${ui.input({ label: "Email", value: s.email_bumdes, attrs: "data-f=email_bumdes" })}
+            ${ui.input({ label: "Website", value: s.website_bumdes, attrs: "data-f=website_bumdes" })}
+          </div>
+        </div>` })}
+      ${ui.card({
+        title: "Alamat Kantor", icon: "store", body: `<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="sm:col-span-2">${ui.input({ label: "Alamat Jalan", value: s.alamat_bumdes, attrs: "data-f=alamat_bumdes" })}</div>
+          ${ui.input({ label: "Desa", value: s.desa, attrs: "data-f=desa" })}
+          ${ui.input({ label: "Kecamatan", value: s.kecamatan, attrs: "data-f=kecamatan" })}
+          ${ui.input({ label: "Kabupaten", value: s.kabupaten, attrs: "data-f=kabupaten" })}
+          ${ui.input({ label: "Provinsi / Kode Pos", value: s.provinsi + " / " + s.kode_pos, attrs: "data-provinsi-kodepos", readonly: true, hint: "Diatur otomatis (Prov. " + fmt.escape(s.provinsi) + " · " + fmt.escape(s.kode_pos) + ")" })}
+        </div>` })}
+      ${ui.card({
+        title: "Pejabat Penandatangan", icon: "users", sub: "Dipakai pada tanda tangan laporan F4 & slip gaji",
+        body: `<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          ${ui.input({ label: "Nama Ketua", value: s.nama_ketua, attrs: "data-f=nama_ketua" })}
+          ${ui.input({ label: "Jabatan", value: s.jabatan_ketua, attrs: "data-f=jabatan_ketua" })}
+          ${ui.input({ label: "Nama Bendahara", value: s.nama_bendahara, attrs: "data-f=nama_bendahara" })}
+          ${ui.input({ label: "Jabatan", value: s.jabatan_bendahara, attrs: "data-f=jabatan_bendahara" })}
+        </div>` })}
+      ${ui.card({
+        title: "Jam Operasional & Tutup Buku", icon: "clock",
+        body: `<div class="grid grid-cols-2 sm:grid-cols-4 gap-3 items-end">
+          ${ui.input({ label: "Jam Buka", type: "time", value: s.jam_buka, attrs: "data-f=jam_buka" })}
+          ${ui.input({ label: "Jam Tutup", type: "time", value: s.jam_tutup, attrs: "data-f=jam_tutup" })}
+          <div>${ui.input({ label: "Zona Waktu", type: "select", value: s.zona_waktu, options: [{ value: "WIB", label: "WIB" }], attrs: "data-f=zona_waktu" })}</div>
+          <div class="pb-1">${ui.input({ label: "Tutup Buku Otomatis", type: "checkbox", value: !!s.auto_close, attrs: "data-f=auto_close" })}</div>
+        </div>
+        <div class="mt-3 rounded-xl bg-sky-50 dark:bg-sky-950/30 border border-sky-200 dark:border-sky-900 px-3 py-2 text-[11px] text-sky-800 dark:text-sky-300">
+          Tutup buku bulanan otomatis dijalankan setiap akhir bulan 23:59; tutup buku tahunan (pajak & bagi hasil) setiap akhir Desember pada 00:00 setelah tahunan.
+        </div>` })}
+      <div class="flex justify-end gap-2">
+        <button class="btn btn-primary" data-save><span data-icon="save" class="w-4 h-4"></span> Simpan Profil</button>
+      </div>
+    `);
+    window.icons.hydrate(root);
+    bindPTabs(root);
+    root.querySelector("[data-save]").onclick = async () => {
+      const patch = {};
+      root.querySelectorAll("[data-f]").forEach(inp => {
+        const key = inp.dataset.f;
+        let val = inp.type === "checkbox" ? inp.checked : inp.value;
+        if (key === "auto_close") val = val ? 1 : 0;
+        patch[key] = val;
+      });
+      try { await saveSettings(patch); window.refreshHeaderData(); }
+      catch (e) { toast(e.message, "error"); }
+    };
+    root.querySelectorAll("[data-upload]").forEach(inp => inp.onchange = async () => {
+      const file = inp.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async () => {
+        try {
+          const res = await apiCall("upload_asset", { kind: inp.dataset.upload, data: reader.result });
+          window.app.settings = res.settings; window.app.media = res.media;
+          root.querySelector("[data-logo-preview]").src = res.media.logo + "?t=" + Date.now();
+          document.querySelectorAll("[data-brand-logo]").forEach(img => img.src = res.media.logo);
+          toast("Logo diperbarui", "success");
+        } catch (e) { toast(e.message, "error"); }
+      };
+      reader.readAsDataURL(file);
+    });
+  };
+
+  // =====================================================================
+  // TEMPLATE STRUK & INVOICE
+  // =====================================================================
+  P["/pengaturan/template"] = async function (params, ctx) {
+    const root = ctx.root;
+    const s = S();
+    root.innerHTML = settingsLayout(root, "Template Struk 58mm & Invoice", "Atur teks footer struk, kebijakan retur, syarat invoice, tarif unit, dan pajak & bagi hasil.", "template", `
+      <div class="grid grid-cols-1 xl:grid-cols-2 gap-3">
+        ${ui.card({
+          title: "Struk Thermal 58mm", icon: "printer", sub: "Lebar 32 karakter · RongTa / WOYA",
+          body: `<div class="space-y-3">
+            ${ui.input({ label: "Kebijakan Retur (kolom kiri struk)", type: "textarea", value: s.kebijakan_retur, attrs: "data-f=kebijakan_retur" })}
+            ${ui.input({ label: "Footer Struk Retail", type: "textarea", value: s.footer_struk, attrs: "data-f=footer_struk" })}
+            ${ui.input({ label: "Footer Struk Listrik PLN", type: "textarea", value: s.footer_struk_pln, attrs: "data-f=footer_struk_pln" })}
+            <div class="flex items-center justify-between">
+              ${ui.input({ label: "Cetak logo pada struk", type: "checkbox", value: !!s.show_logo_struk, attrs: "data-f=show_logo_struk" })}
+              ${ui.input({ label: "Cetak otomatis setelah transaksi", type: "checkbox", value: !!s.printer_auto, attrs: "data-f=printer_auto" })}
+            </div>
+          </div>` })}
+        ${ui.card({
+          title: "Pratinjau Struk", icon: "eye", body: `<div class="flex justify-center">
+            <div class="w-[260px] rounded-xl border border-ink-200 dark:border-ink-700 bg-white p-4 font-mono text-[9.5px] leading-[1.7] text-black shadow-inner">
+              <div class="text-center font-bold text-[11px]">${fmt.escape(s.nama_bumdes)}</div>
+              <div class="text-center text-[8px]">${fmt.escape(s.alamat_bumdes)}</div>
+              <div class="text-center text-[8px]">Telp. ${fmt.escape(s.telp_bumdes)}</div>
+              <div class="border-t border-dashed border-black my-1.5"></div>
+              <div class="flex justify-between"><span>No. Nota</span><span>TRX-00124</span></div>
+              <div class="flex justify-between"><span>Kasir</span><span>Admin</span></div>
+              <div class="flex justify-between"><span>Pelanggan</span><span>Umum</span></div>
+              <div class="border-t border-dashed border-black my-1.5"></div>
+              <div>Buku Tulis 38 Lbr</div>
+              <div class="flex justify-between"><span>Rp 5.000 x 2 pcs</span><span>Rp 10.000</span></div>
+              <div>Fotocopy A4</div>
+              <div class="flex justify-between"><span>Rp 300 x 10 lbr</span><span>Rp 3.000</span></div>
+              <div class="border-t border-dashed border-black my-1.5"></div>
+              <div class="flex justify-between font-bold text-[11px]"><span>TOTAL</span><span>Rp 13.000</span></div>
+              <div class="flex justify-between"><span>TUNAI</span><span>Rp 20.000</span></div>
+              <div class="flex justify-between"><span>KEMBALI</span><span>Rp 7.000</span></div>
+              <div class="border-t border-dashed border-black my-1.5"></div>
+              <div class="text-[8px] whitespace-pre-line">${fmt.escape(s.kebijakan_retur || "")}</div>
+              <div class="border-t border-dashed border-black my-1.5"></div>
+              <div class="text-center text-[8px] whitespace-pre-line">${fmt.escape(s.footer_struk || "")}</div>
+            </div></div>` })}
+        ${ui.card({
+          title: "Invoice Pemdes (F4)", icon: "file-text", sub: "215 × 330 mm — syarat, rekening, catatan default",
+          body: `<div class="space-y-3">
+            ${ui.input({ label: "Rekening Pembayaran", type: "textarea", value: s.invoice_rekening, attrs: "data-f=invoice_rekening" })}
+            ${ui.input({ label: "Syarat & Ketentuan", type: "textarea", value: s.invoice_terms, attrs: "data-f=invoice_terms" })}
+            ${ui.input({ label: "Catatan Default", type: "textarea", value: s.invoice_notes, attrs: "data-f=invoice_notes" })}
+          </div>` })}
+        ${ui.card({
+          title: "Tarif Unit Usaha & Layanan", icon: "tag", sub: "Dipakai otomatis oleh kalkulator kasir",
+          body: `<div class="grid grid-cols-2 gap-3">
+            ${ui.moneyInput({ label: "Tarif banner per m²", value: s.tarif_banner_m2, attrs: "data-f=tarif_banner_m2" })}
+            ${ui.moneyInput({ label: "Jasa desain banner", value: s.tarif_banner_desain, attrs: "data-f=tarif_banner_desain" })}
+            ${ui.moneyInput({ label: "Mata ayam per pcs", value: s.tarif_banner_mataayam, attrs: "data-f=tarif_banner_mataayam" })}
+            ${ui.moneyInput({ label: "Fotocopy per lembar", value: s.tarif_fotocopy, attrs: "data-f=tarif_fotocopy" })}
+            ${ui.moneyInput({ label: "Admin bank PLN", value: s.admin_bank_listrik, attrs: "data-f=admin_bank_listrik" })}
+            ${ui.moneyInput({ label: "Biaya layanan PLN", value: s.biaya_layanan_listrik, attrs: "data-f=biaya_layanan_listrik" })}
+            ${ui.moneyInput({ label: "Margin pulsa", value: s.margin_pulsa, attrs: "data-f=margin_pulsa" })}
+            ${ui.moneyInput({ label: "Gaji pokok default", value: s.slip_gaji_pokok, attrs: "data-f=slip_gaji_pokok" })}
+          </div>` })}
+        ${ui.card({
+          title: "Pajak & Bagi Hasil Desa", icon: "shield", sub: "Parameter tutup buku akhir tahun (Desember 00:00)",
+          body: `<div class="grid grid-cols-2 gap-3">
+            ${ui.input({ label: "PPh Final UMKM (%)", type: "number", value: s.pph_rate, attrs: 'data-f=pph_rate step="0.01" min="0"' })}
+            ${ui.input({ label: "Mode Bagi Hasil (PADes)", type: "select", value: s.pades_mode, options: [{ value: "persen", label: "Persentase omzet" }, { value: "nominal", label: "Nominal tetap" }, { value: "kas", label: "Kas terealisasi" }], attrs: "data-f=pades_mode" })}
+            ${ui.input({ label: "PADes (%)", type: "number", value: s.pades_rate, attrs: 'data-f=pades_rate step="0.1" min="0"' })}
+            ${ui.moneyInput({ label: "PADes nominal tetap", value: s.pades_nominal, attrs: "data-f=pades_nominal" })}
+            ${ui.input({ label: "Cadangan Kas BUMDes (%)", type: "number", value: s.kas_bumdes_rate, attrs: 'data-f=kas_bumdes_rate step="0.1" min="0"' })}
+            <div class="flex items-end text-[10.5px] text-ink-400 leading-snug">Cadangan kas adalah alokasi laba (bukan beban), masuk ke akun 3-121.</div>
+          </div>` })}
+      </div>
+      <div class="flex justify-end gap-2">
+        <button class="btn btn-primary" data-save><span data-icon="save" class="w-4 h-4"></span> Simpan Template & Tarif</button>
+      </div>
+    `);
+    window.icons.hydrate(root);
+    bindPTabs(root);
+    root.querySelector("[data-save]").onclick = async () => {
+      const patch = {};
+      root.querySelectorAll("[data-f]").forEach(inp => {
+        const key = inp.dataset.f;
+        if (inp.type === "checkbox") patch[key] = inp.checked ? 1 : 0;
+        else if (inp.dataset.money !== undefined) patch[key] = fmt.parse(inp.value);
+        else if (["pph_rate", "pades_rate", "kas_bumdes_rate"].includes(key)) patch[key] = parseFloat(String(inp.value).replace(",", ".")) || 0;
+        else patch[key] = inp.value;
+      });
+      try { await saveSettings(patch); refreshHeaderSafe(); }
+      catch (e) { toast(e.message, "error"); }
+    };
+    ui.hydrateMoney(root);
+  };
+
+  // =====================================================================
+  // PRINTER & QRIS
+  // =====================================================================
+  P["/pengaturan/printer"] = async function (params, ctx) {
+    const root = ctx.root;
+    const s = S();
+    const media = window.app.media || {};
+    let printers = [];
+    try { printers = (await apiCall("printers", {})).printers || []; } catch (e) {}
+
+    root.innerHTML = settingsLayout(root, "Printer Thermal & QRIS GoPay", "Konfigurasi printer struk 58mm (RongTa / WOYA) dan QRIS GoPay Merchant.", "printer", `
+      ${ui.card({
+        title: "Printer Thermal 58mm", icon: "printer", sub: "Windows Print Spooler + perintah raw ESC/POS",
+        body: `<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="label">Printer Terdeteksi</label>
+            <select class="input select" data-printer-select>
+              <option value="">— Gunakan printer default Windows —</option>
+              ${printers.map(p => `<option value="${fmt.escape(p.name)}" ${p.name === s.printer_name ? "selected" : ""}>${fmt.escape(p.name)}${p.default ? " (default)" : ""}</option>`).join("")}
+              ${printers.some(p => p.name === s.printer_name) || !s.printer_name ? "" : `<option value="${fmt.escape(s.printer_name)}" selected>${fmt.escape(s.printer_name)} (tersimpan)</option>`}
+            </select>
+            <div class="hint">${printers.length ? printers.map(p => `${fmt.escape(p.name)}${p.driver ? " · " + fmt.escape(p.driver) : ""}`).slice(0, 2).join("<br/>") : "Tidak ada printer terdeteksi (mode simulasi)"}</div>
+          </div>
+          <div class="space-y-2.5">
+            ${ui.input({ label: "Lebar cetak (karakter)", type: "number", value: s.printer_width || 32, attrs: 'data-f=printer_width min="24" max="48"' })}
+            ${ui.input({ label: "Cetak struk otomatis setiap transaksi", type: "checkbox", value: !!s.printer_auto, attrs: "data-f=printer_auto" })}
+          </div>
+        </div>
+        <div class="flex flex-wrap gap-2 mt-4">
+          <button class="btn btn-sm" data-test-print><span data-icon="printer" class="w-3.5 h-3.5"></span> Uji Cetak</button>
+          <button class="btn btn-sm" data-refresh-printers><span data-icon="refresh" class="w-3.5 h-3.5"></span> Deteksi Ulang</button>
+          <button class="btn btn-sm" data-jobs><span data-icon="list" class="w-3.5 h-3.5"></span> Riwayat Cetak</button>
+        </div>
+        <div class="mt-3 rounded-xl bg-ink-50 dark:bg-ink-800/60 border border-ink-200 dark:border-ink-700 p-3 text-[11px] text-ink-500 dark:text-ink-400 space-y-1">
+          <div class="font-semibold text-ink-700 dark:text-ink-200 flex items-center gap-1.5"><span data-icon="info" class="w-3.5 h-3.5"></span> Catatan driver</div>
+          <div>• Pasang <b>RongTaDriverInstall V2.64</b> lalu pilih port USB001 / sesuai perangkat.</div>
+          <div>• Struk dirender sebagai bitmap 384 dot (48mm) agar kolom kiri/kanan dan logo rapi, lalu dikirim sebagai perintah ESC/POS <span class="font-mono">GS v 0</span>.</div>
+          <div>• Tersedia mode simulasi (file .bin) bila aplikasi dijalankan di luar Windows.</div>
+        </div>` })}
+      ${ui.card({
+        title: "QRIS GoPay Merchant", icon: "qr", sub: "Pembayaran non-tunai masuk ke akun 1-101 Kas Bank / Saldo QRIS",
+        body: `<div class="flex flex-wrap gap-5">
+          <div class="text-center">
+            <div class="w-[168px] h-[168px] rounded-xl border border-ink-200 dark:border-ink-700 bg-white p-2">
+              <img src="${media.qris || "assets/qris-sample.png"}" class="w-full h-full object-contain" data-qris-preview />
+            </div>
+            <label class="btn btn-xs mt-2 cursor-pointer"><span data-icon="upload" class="w-3 h-3"></span> Unggah Gambar QRIS
+              <input type="file" accept="image/*" class="hidden" data-upload="qris" /></label>
+          </div>
+          <div class="flex-1 min-w-[240px] space-y-3">
+            ${ui.input({ label: "Nama Merchant", value: s.qris_merchant, attrs: "data-f=qris_merchant" })}
+            ${ui.input({ label: "NMID / ID Merchant", value: s.qris_nmid, attrs: "data-f=qris_nmid" })}
+            ${ui.input({ label: "QRIS aktif (tampil di pop-up kasir)", type: "checkbox", value: !!s.qris_enabled, attrs: "data-f=qris_enabled" })}
+            <button class="btn btn-sm" data-test-qris><span data-icon="eye" class="w-3.5 h-3.5"></span> Pratinjau Pop-up QRIS</button>
+          </div>
+        </div>` })}
+      <div class="flex justify-end gap-2">
+        <button class="btn btn-primary" data-save><span data-icon="save" class="w-4 h-4"></span> Simpan Pengaturan</button>
+      </div>
+    `);
+    window.icons.hydrate(root);
+    bindPTabs(root);
+    root.querySelector("[data-save]").onclick = async () => {
+      const patch = {};
+      const sel = root.querySelector("[data-printer-select]");
+      patch.printer_name = sel.value;
+      root.querySelectorAll("[data-f]").forEach(inp => {
+        const key = inp.dataset.f;
+        if (inp.type === "checkbox") patch[key] = inp.checked ? 1 : 0;
+        else if (inp.type === "number") patch[key] = Number(inp.value) || 0;
+        else patch[key] = inp.value;
+      });
+      try { await saveSettings(patch); refreshHeaderSafe(); }
+      catch (e) { toast(e.message, "error"); }
+    };
+    root.querySelector("[data-test-print]").onclick = async (e) => {
+      const btn = e.currentTarget;
+      btn.disabled = true;
+      try {
+        const res = await apiCall("receipt_test", { printer: root.querySelector("[data-printer-select]").value });
+        toast(res.mode === "file" ? `Simulasi cetak OK (${res.bytes} byte) — file .bin dibuat` : `Struk uji terkirim ke ${res.printer}`, "success");
+      } catch (err) { toast(err.message, "error"); }
+      finally { btn.disabled = false; }
+    };
+    root.querySelector("[data-refresh-printers]").onclick = () => reRender(route);
+    root.querySelector("[data-jobs]").onclick = async () => {
+      const { jobs } = await apiCall("print_jobs", {});
+      window.modal({
+        title: "Riwayat Cetak", icon: "printer", size: "lg", footer: false,
+        body: ui.table({
+          compact: true,
+          columns: [
+            { label: "Waktu", render: j => `<span class="text-[11px]">${fmt.dateTime(j.created_at)}</span>` },
+            { label: "Judul", render: j => `<div class="text-[11.5px] font-medium">${fmt.escape(j.title)}</div><div class="text-[10px] text-ink-400">${fmt.escape(j.printer || "-")}</div>` },
+            { label: "Jenis", render: j => ui.badge(j.kind, "gray") },
+            { label: "Status", render: j => ui.badge(j.status, j.status === "TERKIRIM" ? "green" : "amber") },
+            { label: "", cls: "w-12", render: j => `<button class="icon-btn !w-7 !h-7" data-job="${j.id}"><span data-icon="eye" class="w-3.5 h-3.5"></span></button>` },
+          ],
+          rows: jobs,
+          emptyOpts: { icon: "printer", title: "Belum ada riwayat cetak" },
+        }),
+        onMount: ({ wrap }) => {
+          wrap.querySelectorAll("[data-job]").forEach(b => b.onclick = () => {
+            const job = jobs.find(x => x.id === Number(b.dataset.job));
+            if (job) window.modal({ title: job.title, icon: "receipt", size: "sm", footer: false, body: `<pre class="text-[10px] font-mono whitespace-pre-wrap bg-ink-50 dark:bg-ink-800 p-3 rounded-xl text-ink-700 dark:text-ink-200">${fmt.escape(job.content)}</pre>` });
+          });
+        },
+      });
+    };
+    root.querySelector("[data-test-qris]").onclick = () => {
+      const qr = (window.app.media && window.app.media.qris) || "assets/qris-sample.png";
+      window.modal({
+        title: "Pembayaran QRIS GoPay", icon: "qr", size: "sm", footer: false,
+        body: `<div class="text-center space-y-3">
+          <div class="inline-flex flex-col items-center rounded-2xl border-2 border-violet-200 bg-white p-3">
+            <img src="${qr}" class="w-[240px] h-[240px] object-contain" />
+            <div class="mt-2 text-[10px] font-bold text-ink-700">QRIS · ${fmt.escape(s.qris_merchant || "")}</div>
+            <div class="text-[9px] text-ink-400 font-mono">${fmt.escape(s.qris_nmid || "")}</div>
+          </div>
+          <div class="text-3xl font-bold num text-ink-900 dark:text-white">${fmt.rp(17500)}</div>
+          <button class="btn btn-primary w-full" data-close>Pembayaran Diterima</button></div>`,
+        onMount: ({ wrap, close }) => { wrap.querySelectorAll("[data-close]").forEach(b => b.onclick = close); },
+      });
+    };
+    root.querySelectorAll("[data-upload]").forEach(inp => inp.onchange = async () => {
+      const file = inp.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async () => {
+        try {
+          const res = await apiCall("upload_asset", { kind: inp.dataset.upload, data: reader.result });
+          window.app.media = res.media;
+          root.querySelector("[data-qris-preview]").src = res.media.qris + "?t=" + Date.now();
+          toast("Gambar QRIS diperbarui", "success");
+        } catch (e) { toast(e.message, "error"); }
+      };
+      reader.readAsDataURL(file);
+    });
+  };
+
+  // =====================================================================
+  // AKUN & PASSWORD
+  // =====================================================================
+  P["/pengaturan/akun"] = async function (params, ctx) {
+    const root = ctx.root;
+    const [{ users }, logs] = await Promise.all([apiCall("users", {}), apiCall("audit_log", {})]);
+    root.innerHTML = settingsLayout(root, "Akun & Password", "Role tunggal (Admin + Kasir) dengan akses penuh untuk operasional harian, CRUD, pengaturan, dan pelaporan.", "akun", `
+      <div class="grid grid-cols-1 xl:grid-cols-2 gap-3">
+        ${ui.card({
+          title: "Daftar Akun", icon: "users", pad: false,
+          actions: `<button class="btn btn-xs btn-primary" data-add-user><span data-icon="plus" class="w-3 h-3"></span> Akun</button>`,
+          body: `<div class="mt-1">${ui.table({
+            compact: true,
+            columns: [
+              { label: "Pengguna", render: u => `<div class="flex items-center gap-2">${ui.avatar(u.name, "w-7 h-7 text-[9px]")}<div><div class="text-[11.5px] font-semibold">${fmt.escape(u.name)}</div><div class="text-[10px] text-ink-400 font-mono">${fmt.escape(u.username)}</div></div></div>` },
+              { label: "Role", render: u => ui.badge((u.role || "admin").toUpperCase(), "green") },
+              { label: "Login Terakhir", render: u => `<span class="text-[10.5px] text-ink-500">${u.last_login ? fmt.dateTime(u.last_login) : "—"}</span>`, cls: "hidden sm:table-cell" },
+              { label: "", cls: "w-20 text-right", render: u => `<div class="flex justify-end gap-1">
+                <button class="icon-btn !w-7 !h-7" data-edit-user="${u.id}"><span data-icon="edit" class="w-3.5 h-3.5"></span></button>
+                ${u.id !== window.app.user.id ? `<button class="icon-btn !w-7 !h-7 hover:!bg-rose-50 hover:!text-rose-600" data-del-user="${u.id}"><span data-icon="trash" class="w-3.5 h-3.5"></span></button>` : ""}</div>` },
+            ],
+            rows: users,
+          })}</div>` })}
+        <div class="space-y-3">
+          ${ui.card({
+            title: "Ubah Password Saya", icon: "lock",
+            body: `<div class="space-y-3">
+              ${ui.input({ label: "Password Lama", type: "password", attrs: "data-old-pass" })}
+              ${ui.input({ label: "Password Baru", type: "password", attrs: "data-new-pass", hint: "minimal 6 karakter" })}
+              ${ui.input({ label: "Ulangi Password Baru", type: "password", attrs: "data-new-pass2" })}
+              <button class="btn btn-primary w-full" data-change-pass><span data-icon="save" class="w-4 h-4"></span> Simpan Password</button>
+            </div>` })}
+          ${ui.card({
+            title: "Backup Database", icon: "save", sub: "Salinan otomatis dibuat sekali sehari",
+            body: `<div class="flex flex-wrap gap-2">
+              <button class="btn btn-sm" data-backup-now><span data-icon="download" class="w-3.5 h-3.5"></span> Backup Sekarang</button>
+              <button class="btn btn-sm" data-reset-demo><span data-icon="rotate-ccw" class="w-3.5 h-3.5"></span> Reset Data Demo</button>
+            </div>
+            <div class="text-[10.5px] text-ink-400 mt-2 leading-relaxed">Reset demo akan menghapus SELURUH data dan membuat ulang contoh. Berguna sebelum serah terima produksi.</div>` })}
+        </div>
+      </div>
+      ${ui.card({
+        title: "Audit Log", icon: "history", pad: false, sub: `${logs.logs.length} aktivitas terakhir`,
+        body: `<div class="mt-1 max-h-[320px] overflow-y-auto">${ui.table({
+          compact: true,
+          columns: [
+            { label: "Waktu", render: l => `<span class="text-[10.5px] text-ink-500">${fmt.dateTime(l.ts)}</span>` },
+            { label: "Pengguna", render: l => `<span class="text-[11px] font-medium">${fmt.escape(l.username || "-")}</span>` },
+            { label: "Aksi", render: l => ui.badge(l.action, "gray") },
+            { label: "Detail", render: l => `<span class="text-[10.5px] text-ink-500 truncate block max-w-[420px]">${fmt.escape(l.detail || "")}</span>` },
+          ],
+          rows: logs.logs,
+        })}</div>` })}
+    `);
+    window.icons.hydrate(root);
+    bindPTabs(root);
+
+    root.querySelector("[data-change-pass]").onclick = async () => {
+      const oldPass = root.querySelector("[data-old-pass]").value;
+      const newPass = root.querySelector("[data-new-pass]").value;
+      const repeat = root.querySelector("[data-new-pass2]").value;
+      if (newPass !== repeat) return toast("Password baru tidak sama", "warn");
+      try {
+        await apiCall("change_password", { old_password: oldPass, new_password: newPass });
+        toast("Password berhasil diubah", "success");
+        root.querySelectorAll("[data-old-pass],[data-new-pass],[data-new-pass2]").forEach(i => i.value = "");
+      } catch (e) { toast(e.message, "error"); }
+    };
+
+    const userForm = (u) => {
+      u = u || {};
+      ui.formModal({
+        title: u.id ? "Ubah Akun" : "Tambah Akun", icon: "users",
+        body: `${ui.input({ label: "Nama Lengkap", name: "name", value: u.name, required: true })}
+          <div class="mt-3">${ui.input({ label: "Username", name: "username", value: u.username, required: true })}</div>
+          <div class="mt-3">${ui.input({ label: "Password " + (u.id ? "(kosongkan jika tetap)" : ""), name: "password", type: "password" })}</div>
+          <div class="mt-3">${ui.input({ label: "Role", name: "role", type: "select", options: [{ value: "admin", label: "Admin & Kasir (akses penuh)" }], value: u.role || "admin" })}</div>`,
+        okText: "Simpan",
+        onSubmit: async (d) => { d.id = u.id; await apiCall("user_save", { user: d }); toast("Akun tersimpan", "success"); reRender(route); },
+      });
+    };
+    root.querySelector("[data-add-user]").onclick = () => userForm();
+    root.querySelectorAll("[data-edit-user]").forEach(b => b.onclick = () => userForm(users.find(u => u.id === Number(b.dataset.editUser))));
+    root.querySelectorAll("[data-del-user]").forEach(b => b.onclick = async () => {
+      const ok = await confirmDialog({ title: "Hapus akun?", danger: true });
+      if (!ok) return;
+      try { await apiCall("user_delete", { id: Number(b.dataset.delUser) }); toast("Akun dihapus", "success"); reRender(route); }
+      catch (e) { toast(e.message, "error"); }
+    });
+    root.querySelector("[data-backup-now]").onclick = async () => {
+      try { const r = await apiCall("backup_now", {}); toast(`Backup dibuat: ${r.file}`, "success"); }
+      catch (e) { toast(e.message, "error"); }
+    };
+    root.querySelector("[data-reset-demo]").onclick = async () => {
+      const ok = await confirmDialog({
+        title: "Reset seluruh data?", danger: true, okText: "Lanjutkan",
+        message: "Semua transaksi, produk, dan pengaturan akan dihapus lalu dibuat ulang data contoh.",
+      });
+      if (!ok) return;
+      const ok2 = await confirmDialog({
+        title: "Konfirmasi terakhir", danger: true, okText: "Hapus & Reset",
+        message: "Ketik tombol di bawah untuk menghapus permanen. Aplikasi akan keluar dari sesi.",
+      });
+      if (!ok2) return;
+      try { await apiCall("demo_reset", { confirm: "RESET" }); toast("Database demo dibuat ulang. Silakan login ulang.", "success"); setTimeout(() => location.reload(), 1200); }
+      catch (e) { toast(e.message, "error"); }
+    };
+  };
+
+  function refreshHeaderSafe() { if (window.refreshHeaderData) window.refreshHeaderData(); }
+  window.refreshHeaderSafe = refreshHeaderSafe;
+})();

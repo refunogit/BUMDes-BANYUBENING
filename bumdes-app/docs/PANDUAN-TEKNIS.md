@@ -1,0 +1,143 @@
+# BUMDes Banyu Bening — Aplikasi Kasir & Akuntansi Offline
+
+Dokumentasi teknis ringkas untuk pengelolaan, pengujian, dan serah terima aplikasi.
+
+## 1. Arsitektur
+
+```
+┌──────────────────────────────┐        ┌───────────────────────────────┐
+│  Jendela desktop (PyWebView) │  HTTP  │  Server lokal (http.server)   │
+│  HTML + Tailwind (offline)   │◄──────►│  bumdes/server.py  :8765      │
+│  web/js/*.js                 │  JSON  │  bumdes/api.py  (70+ metode)  │
+└──────────────────────────────┘        └──────────────┬────────────────┘
+                                                       │
+                        ┌──────────────────────────────┼──────────────────┐
+                        │                              │                  │
+                  ┌─────▼─────┐   ┌────────────▼──┐  ┌─▼──────────┐  ┌────▼────────┐
+                  │  SQLite   │   │ PDF F4        │  │ Excel .xlsx│  │ ESC/POS 58mm│
+                  │ bumdes.db │   │ reportlab     │  │ openpyxl   │  │ Pillow+win32│
+                  └───────────┘   └───────────────┘  └────────────┘  └─────────────┘
+```
+
+Mode cadangan: bila `pywebview` tidak tersedia, aplikasi otomatis membuka browser
+lokal di `http://127.0.0.1:8765` dengan antarmuka yang sama.
+
+## 2. Modul Python
+
+| Modul | Tanggung jawab |
+|---|---|
+| `config.py` | Path data, pengaturan bawaan, baca/tulis `settings` (JSON). |
+| `db.py` | Pembungkus SQLite (`query`, `one`, `scalar`, transaksi). |
+| `schema.py` | Skema tabel + seed akun (COA) & unit usaha. |
+| `security.py` | Hash password (PBKDF2), token sesi. |
+| `ledger.py` | Jurnal double-entry, buku besar, neraca saldo, laporan. |
+| `catalog.py` | Produk, kategori, kode otomatis, tarif banner, PLN, pulsa. |
+| `sales.py` | Keranjang → penjualan, pembayaran, piutang, nomor nota. |
+| `cash.py` | Kas, pengeluaran, restok, utang dagang, deposit PPOB, shift. |
+| `invoice.py` | Invoice Pemdes: build dari BON, simpan, PDF F4. |
+| `payroll.py` | Slip gaji pengurus + jurnal beban gaji. |
+| `closing.py` | Tutup buku bulanan/tahunan, PPh Final, PADes, cadangan kas. |
+| `thermal.py` | Render struk bitmap 384 dot + perintah ESC/POS. |
+| `receipt.py` | Dokumen struk retail & PLN. |
+| `pdf_base.py` | Kop, font, tabel, kanvas bernomor halaman (F4). |
+| `pdf_reports.py` | 8 laporan F4: jurnal, buku besar, neraca saldo, laba rugi, neraca, arus kas, ekuitas, pajak. |
+| `pdf_invoice.py` | Invoice Pemdes F4. |
+| `excel_export.py` | Ekspor .xlsx dengan formula hidup. |
+| `api.py` | Lapisan JSON-RPC (metode publik). |
+| `server.py` | HTTP server + autentikasi token. |
+| `app.py` | Entry point: siapkan DB, jalankan server, worker tutup buku, buka PyWebView. |
+
+## 3. Frontend
+
+```
+web/
+├── index.html          # kerangka 3 zona (topbar | sidebar | viewport) + layar login
+├── assets/tailwind.css # hasil build Tailwind (lokal, tanpa CDN)
+├── fonts/inter-latin.woff2
+└── js/
+    ├── vendor.js   # fmt (rupiah/tanggal), toast, modal, api.post, localStorage
+    ├── icons.js    # 90+ ikon SVG inline
+    ├── ui.js       # table, kpi, card, formModal, barChart, donutChart, periodBar
+    ├── pages.js    # /dashboard /produk /kategori /pelanggan /pln
+    ├── pages2.js   # /riwayat /piutang /kas + editor invoice F4
+    ├── pages3.js   # /jurnal /neraca-saldo /laba-rugi /ekuitas /pajak /gaji
+    ├── pages4.js   # /pengaturan/{profil,template,printer,akun}
+    ├── kasir.js    # /kasir (POS) + pratinjau struk
+    └── app.js      # router hash, sidebar akordeon, topbar, tema, sesi
+```
+
+**Membangun ulang CSS** (hanya bila mengubah kelas Tailwind):
+
+```bash
+npx tailwindcss -c tailwind.config.js -i web/src/input.css -o web/assets/tailwind.css --minify
+```
+
+## 4. Pengujian
+
+| Skrip | Cakupan |
+|---|---|
+| `scripts/test_api.js` | 51 pemeriksaan endpoint: dashboard, POS, invoice, gaji, 8 laporan PDF+XLSX, struk. |
+| `scripts/test_ui.js` | Render 19 halaman via jsdom, deteksi error runtime & modal CRUD. |
+| `scripts/test_interact.js` | Interaksi: tambah produk, checkout, detail riwayat, editor invoice, form kas, buku besar. |
+| `scripts/test_flow.js` | Alur BON, QRIS, PLN, banner, shift, invoice → PDF. |
+
+Jalankan server lebih dahulu:
+
+```bash
+.venv/bin/python -m bumdes.app --port 8765 --no-webview --no-browser &
+node scripts/test_api.js
+node scripts/test_ui.js
+```
+
+Pemeriksaan sintaks: `python -m compileall bumdes` dan `node --check web/js/*.js`.
+
+## 5. Printer thermal
+
+- Default: printer Windows (driver RongTa V2.64), lebar **32 karakter** / 384 dot.
+- Struk dirender sebagai **bitmap 1-bit** agar logo dan kolom kiri/kanan presisi,
+  lalu dikirim ke spooler sebagai perintah `GS v 0` (raw ESC/POS).
+- Di Linux/macOS atau saat printer tidak tersedia, hasil disimpan ke `data/spool/*.bin`
+  (mode simulasi) dan tercatat pada riwayat cetak.
+- Uji dari **Pengaturan → Printer & QRIS → Uji Cetak**.
+
+## 6. Akuntansi otomatis
+
+| Transaksi | Debit | Kredit |
+|---|---|---|
+| Penjualan tunai | 1-100 Kas Tunai | 4-xxx, 5-xxx HPP |
+| Penjualan QRIS | 1-101 Kas Bank | 4-xxx, 5-xxx HPP |
+| Penjualan BON | 1-110 Piutang | 4-xxx, 5-xxx HPP |
+| Pelunasan piutang | 1-100/1-101 | 1-110 Piutang |
+| Belanja PPOB | 1-130 Deposit PPOB | 1-100 Kas Tunai |
+| Penjualan PLN/pulsa | 1-130 Deposit PPOB | 4-140 / 4-150 |
+| Gaji (buat) | 6-100 Beban Gaji | 2-130 Utang Gaji |
+| Gaji (bayar) | 2-130 Utang Gaji | 1-100 Kas Tunai |
+| Tutup tahun | 6-150 PPh, 6-160 PADes | 2-150 Utang PPh, 2-160 Utang PADes |
+
+Cadangan Kas BUMDes (alokasi laba, bukan beban): `3-100 Laba Ditahan → 3-121 Cadangan Kas`.
+
+## 7. Tutup buku
+
+- **Bulanan**: otomatis pada akhir bulan 23:59 WIB; bila aplikasi dibuka tanggal 1,
+  bulan sebelumnya tetap ditutup.
+- **Tahunan**: PPh Final UMKM 0,5 % omzet, PADes (persen / nominal / kas terealisasi),
+  cadangan kas BUMDes — semuanya membuat jurnal otomatis tanggal 31 Desember 23:59.
+- Worker latar belakang memeriksa setiap 60 detik; tombol manual tersedia di
+  **Pajak & Bagi Hasil Desa**.
+
+## 8. Keamanan & operasional
+
+- Login username + password (PBKDF2-SHA256, 120.000 iterasi); token sesi di memori API.
+- Role tunggal *Admin & Kasir* (akses penuh) sesuai kebutuhan operasional BUMDes.
+- Audit log mencatat setiap mutasi (`audit_log`).
+- Backup otomatis harian di `data/backup/`; backup manual + reset demo di Pengaturan.
+- Jam operasional 08:00–15:00 WIB: transaksi di luar jam tetap tersimpan dan diberi
+  label **Luar Jam Operasional** pada struk dan riwayat.
+
+## 9. Serah terima
+
+1. `pip install -r requirements.txt` (sekali, butuh internet saat instalasi).
+2. `python -m PyInstaller bumdes.spec --noconfirm --clean` → `dist/BUMDes Banyu Bening/`.
+3. Salin folder hasil build ke komputer kasir; jalankan `.exe`.
+4. Dari dalam aplikasi: *Pengaturan → Akun & Password* → **Reset Data Demo**, ganti password,
+   sesuaikan profil/logo, tarif unit, rekening invoice, printer, dan QRIS.

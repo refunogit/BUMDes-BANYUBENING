@@ -1,0 +1,24 @@
+const fs=require('fs'),path=require('path');
+const {JSDOM,VirtualConsole}=require('/home/user/BUMDes-BANYUBENING/bumdes-app/node_modules/jsdom');
+const webDir=path.join(__dirname,'..','web'); const read=p=>fs.readFileSync(path.join(webDir,p),'utf8');
+(async()=>{
+  const vc=new VirtualConsole(); vc.on('error',(...a)=>console.log('ERR',...a));
+  const dom=new JSDOM(read('index.html').replace(/<script[^>]*><\/script>/g,''),{url:'http://127.0.0.1:8765/',runScripts:'outside-only',pretendToBeVisual:true,virtualConsole:vc});
+  const {window}=dom;
+  window.fetch=async (u,o)=>{const r=await fetch('http://127.0.0.1:8765'+u,o);const t=await r.text();return{ok:r.ok,status:r.status,json:async()=>JSON.parse(t),text:async()=>t}};
+  ['js/vendor.js','js/icons.js','js/ui.js','js/pages.js','js/pages2.js','js/pages3.js','js/pages4.js','js/kasir.js','js/app.js'].forEach(f=>{try{window.eval(read(f))}catch(e){}});
+  window.document.getElementById('login-username').value='admin';
+  window.document.getElementById('login-password').value='admin123';
+  window.document.getElementById('login-form').dispatchEvent(new window.Event('submit'));
+  await new Promise(r=>setTimeout(r,2200));
+  const root=window.document.getElementById('page-root');
+  console.log('SVG chart:', root.querySelectorAll('svg').length);
+  console.log('KPI cards:', root.querySelectorAll('.kpi').length);
+  const labels=[...root.querySelectorAll('.kpi-label')].map(e=>e.textContent.trim());
+  console.log('KPI labels:', labels);
+  console.log('bar rectangles:', root.querySelectorAll('svg rect').length);
+  console.log('restock badge:', root.textContent.includes('Perlu Restok'));
+  console.log('today table rows:', root.querySelectorAll('tbody tr').length);
+  console.log('payBadge LUNAS:', root.textContent.match(/LUNAS[^A-Z]{0,12}/g)?.slice(0,4));
+  process.exit(0);
+})();
