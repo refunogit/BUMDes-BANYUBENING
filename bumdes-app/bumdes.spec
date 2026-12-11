@@ -14,9 +14,10 @@ import sys
 ROOT = Path(SPECPATH).resolve()
 APP_NAME = "BUMDes Banyu Bening"
 
+# Aplikasi tidak lagi membawa logo bawaan — logo diunggah pengguna dan
+# tersimpan di folder data/uploads/ di samping .exe.
 datas = [
     (str(ROOT / "web"), "web"),
-    (str(ROOT / "assets"), "assets"),
 ]
 # PyWebView butuh ikon & runtime WebView2 bila tersedia
 hiddenimports = [
@@ -54,7 +55,8 @@ exe = EXE(
     strip=False,
     upx=False,
     console=False,          # tanpa jendela konsol hitam
-    icon=str(ROOT / "assets" / "logo.ico") if (ROOT / "assets" / "logo.ico").exists() else None,
+    # Ikon .exe opsional: taruh logo.ico di folder ini bila ingin ikon kustom.
+    icon=str(ROOT / "logo.ico") if (ROOT / "logo.ico").exists() else None,
 )
 coll = COLLECT(
     exe,

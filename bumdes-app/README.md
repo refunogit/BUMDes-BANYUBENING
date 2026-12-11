@@ -7,7 +7,7 @@ tanpa langganan, dan tanpa layanan pihak ketiga.
 | | |
 |---|---|
 | Stack | Python 3.10–3.12 · PyWebView · HTML/Tailwind CSS lokal · SQLite |
-| Dokumen | PDF **F4 (215 × 330 mm)** ber-kop logo; Excel `.xlsx` dengan formula hidup |
+| Dokumen | PDF **F4 (215 × 330 mm)** ber-kop (logo diunggah sendiri); Excel `.xlsx` dengan formula hidup |
 | Struk | Thermal 58 mm **32 karakter** (RongTa/WOYA, driver V2.64, raw ESC/POS) |
 | Login | `admin` / `admin123` (role tunggal Admin + Kasir, akses penuh) |
 | Jam operasional | 08.00–15.00 WIB (transaksi luar jam tetap tercatat, berlabel *Luar Jam Operasional*) |
@@ -103,7 +103,14 @@ Rp 100.000* / *kas terealisasi*) · Cadangan Kas BUMDes (default **8 %**, alokas
 ## 6. Data, backup, dan serah terima
 
 - Database: `data/bumdes.db` (SQLite). Backup harian otomatis di `data/backup/`.
-- Unggahan logo/QRIS: `data/uploads/`.
+- Unggahan logo & QRIS: `data/uploads/`.
+
+> **Logo tidak dibundel.** Aplikasi sengaja tidak menyertakan logo apa pun.
+> Unggah **Logo BUMDes** dan **Logo PLN** sendiri lewat *Pengaturan → Profil & Logo*
+> (PNG/JPG/WEBP, maks. 4 MB — PNG transparan paling rapi). Selama belum diunggah,
+> struk, kop laporan F4, invoice, dan slip gaji tetap tercetak rapi tanpa gambar,
+> dan UI memakai placeholder ikon. Logo bisa dilepas kembali kapan saja dari halaman
+> yang sama.
 - Ekspor dokumen: `data/exports/` (tersedia juga tombol unduh di UI).
 
 **Sebelum dipakai produksi:** masuk *Pengaturan → Akun & Password* →

@@ -53,6 +53,7 @@ lokal di `http://127.0.0.1:8765` dengan antarmuka yang sama.
 web/
 ├── index.html          # kerangka 3 zona (topbar | sidebar | viewport) + layar login
 ├── assets/tailwind.css # hasil build Tailwind (lokal, tanpa CDN)
+├── assets/favicon.png  # favicon netral (bukan logo BUMDes)
 ├── fonts/inter-latin.woff2
 └── js/
     ├── vendor.js   # fmt (rupiah/tanggal), toast, modal, api.post, localStorage
@@ -96,6 +97,10 @@ Pemeriksaan sintaks: `python -m compileall bumdes` dan `node --check web/js/*.js
 - Default: printer Windows (driver RongTa V2.64), lebar **32 karakter** / 384 dot.
 - Struk dirender sebagai **bitmap 1-bit** agar logo dan kolom kiri/kanan presisi,
   lalu dikirim ke spooler sebagai perintah `GS v 0` (raw ESC/POS).
+- **Logo tidak dibundel.** Semua logo (BUMDes, PLN) diunggah pengguna lewat
+  *Pengaturan → Profil & Logo* dan disimpan di `data/uploads/`; nilai path-nya ada di
+  setelan `logo_path`, `logo_pln_path`, `invoice_logo_path`. Bila kosong, renderer
+  melewati blok logo (tata letak tetap rapi, tanpa gambar rusak).
 - Di Linux/macOS atau saat printer tidak tersedia, hasil disimpan ke `data/spool/*.bin`
   (mode simulasi) dan tercatat pada riwayat cetak.
 - Uji dari **Pengaturan → Printer & QRIS → Uji Cetak**.
@@ -140,4 +145,6 @@ Cadangan Kas BUMDes (alokasi laba, bukan beban): `3-100 Laba Ditahan → 3-121 C
 2. `python -m PyInstaller bumdes.spec --noconfirm --clean` → `dist/BUMDes Banyu Bening/`.
 3. Salin folder hasil build ke komputer kasir; jalankan `.exe`.
 4. Dari dalam aplikasi: *Pengaturan → Akun & Password* → **Reset Data Demo**, ganti password,
-   sesuaikan profil/logo, tarif unit, rekening invoice, printer, dan QRIS.
+   sesuaikan profil, **unggah logo BUMDes & logo PLN**, tarif unit, rekening invoice,
+   printer, dan QRIS. Aplikasi tidak membawa logo bawaan — tanpa unggahan, dokumen
+   tercetak tanpa gambar namun tetap rapi.

@@ -20,7 +20,9 @@
 <body class="min-h-screen">
   <div id="boot" class="fixed inset-0 z-[100] flex flex-col items-center justify-center gap-4 bg-ink-950 text-white">
     <div class="relative">
-      <img src="assets/logo.png" alt="BUMDes" class="w-20 h-20 rounded-full shadow-pop ring-4 ring-brand-500/30" />
+      <div class="w-20 h-20 rounded-full bg-gradient-to-br from-brand-500 to-teal-700 shadow-pop ring-4 ring-brand-500/30 flex items-center justify-center" data-logo-slot>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" class="w-10 h-10 text-white"><path d="M3 9l1.5-5h15L21 9"/><path d="M4 9v10a1 1 0 001 1h14a1 1 0 001-1V9"/><path d="M9 20v-6h6v6"/><path d="M3 9a3 3 0 006 0 3 3 0 006 0 3 3 0 006 0"/></svg>
+      </div>
       <span class="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-brand-500 border-4 border-ink-950 animate-pulse"></span>
     </div>
     <div class="text-center">
@@ -39,7 +41,9 @@
       <div class="absolute -top-40 -left-24 w-[560px] h-[560px] rounded-full bg-brand-600/25 blur-3xl"></div>
       <div class="absolute -bottom-48 right-0 w-[520px] h-[520px] rounded-full bg-teal-500/15 blur-3xl"></div>
       <div class="relative flex items-center gap-3">
-        <img src="assets/logo.png" class="w-14 h-14 rounded-full ring-2 ring-brand-400/40" alt="logo" />
+        <span class="w-14 h-14 rounded-full bg-white/10 ring-2 ring-brand-400/40 flex items-center justify-center overflow-hidden" data-brand-logo-slot data-size="w-14 h-14">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" class="w-7 h-7 text-brand-200"><path d="M3 9l1.5-5h15L21 9"/><path d="M4 9v10a1 1 0 001 1h14a1 1 0 001-1V9"/><path d="M9 20v-6h6v6"/><path d="M3 9a3 3 0 006 0 3 3 0 006 0 3 3 0 006 0"/></svg>
+        </span>
         <div>
           <div class="text-[17px] font-bold leading-tight">BUMDes Banyu Bening</div>
           <div class="text-[11.5px] text-brand-300">Unit Usaha Terpadu — Desa Plipir</div>
@@ -60,7 +64,9 @@
     <div class="flex items-center justify-center bg-white p-6 lg:p-10 dark:bg-ink-900">
       <div class="w-full max-w-[380px]">
         <div class="lg:hidden flex items-center gap-3 mb-8">
-          <img src="assets/logo.png" class="w-12 h-12 rounded-full" alt="logo" />
+          <span class="w-12 h-12 rounded-full bg-gradient-to-br from-brand-500 to-teal-700 flex items-center justify-center overflow-hidden" data-brand-logo-slot data-size="w-12 h-12">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" class="w-6 h-6 text-white"><path d="M3 9l1.5-5h15L21 9"/><path d="M4 9v10a1 1 0 001 1h14a1 1 0 001-1V9"/><path d="M9 20v-6h6v6"/><path d="M3 9a3 3 0 006 0 3 3 0 006 0 3 3 0 006 0"/></svg>
+          </span>
           <div><div class="font-bold">BUMDes Banyu Bening</div><div class="text-[11px] text-ink-500">Kasir &amp; Akuntansi</div></div>
         </div>
         <h2 class="text-2xl font-bold tracking-tight text-ink-900 dark:text-white">Selamat datang kembali</h2>
@@ -100,7 +106,9 @@
   <div id="app-shell" class="hidden h-screen flex overflow-hidden">
     <aside id="sidebar" class="sidebar">
       <div class="flex items-center gap-2.5 px-4 pt-5 pb-4">
-        <img src="assets/logo.png" class="w-10 h-10 rounded-xl shadow-sm" alt="logo" />
+        <span class="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-500 to-teal-700 shadow-sm flex items-center justify-center overflow-hidden shrink-0" data-brand-logo-slot data-size="w-10 h-10">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5 text-white"><path d="M3 9l1.5-5h15L21 9"/><path d="M4 9v10a1 1 0 001 1h14a1 1 0 001-1V9"/><path d="M9 20v-6h6v6"/><path d="M3 9a3 3 0 006 0 3 3 0 006 0 3 3 0 006 0"/></svg>
+        </span>
         <div class="min-w-0">
           <div class="text-[13.5px] font-bold text-ink-900 dark:text-white leading-tight truncate" data-brand-name>BUMDes Banyu Bening</div>
           <div class="text-[10.5px] text-ink-500 dark:text-ink-400 truncate" data-brand-sub>Unit Usaha Terpadu - Desa Plipir</div>

@@ -32,6 +32,59 @@
     </div>`;
   }
 
+  /** Kartu unggah logo: pratinjau + tombol unggah / hapus. */
+  function logoUploader(kind, title, hint, url, icon) {
+    return `<div class="rounded-xl border border-ink-200 dark:border-ink-700 p-3" data-logo-box="${kind}">
+      <div class="flex items-center gap-2 mb-2">
+        <span data-icon="${icon}" class="w-3.5 h-3.5 text-brand-600"></span>
+        <div class="text-[12px] font-semibold text-ink-800 dark:text-ink-100">${title}</div>
+      </div>
+      <div class="flex items-start gap-3">
+        <div class="w-[92px] h-[92px] shrink-0 rounded-xl border border-dashed border-ink-300 dark:border-ink-600 bg-ink-50 dark:bg-ink-800/60 flex items-center justify-center overflow-hidden" data-preview="${kind}">
+          ${url
+            ? `<img src="${url}?t=${Date.now()}" alt="${title}" class="max-w-full max-h-full object-contain" />`
+            : `<div class="text-center px-1.5"><span data-icon="${icon}" class="w-6 h-6 mx-auto text-ink-300 dark:text-ink-600"></span>
+                <div class="text-[9px] text-ink-400 mt-1 leading-tight">Belum diunggah</div></div>`}
+        </div>
+        <div class="flex-1 min-w-0 space-y-1.5">
+          <label class="btn btn-xs w-full cursor-pointer justify-center">
+            <span data-icon="upload" class="w-3 h-3"></span> ${url ? "Ganti" : "Unggah"} ${title}
+            <input type="file" accept="image/png,image/jpeg,image/webp" class="hidden" data-upload="${kind}" />
+          </label>
+          ${url ? `<button class="btn btn-xs w-full justify-center text-rose-600 dark:text-rose-400 hover:!bg-rose-50 dark:hover:!bg-rose-950/40" data-remove-logo="${kind}">
+            <span data-icon="trash" class="w-3 h-3"></span> Hapus</button>` : ""}
+          <div class="text-[9.5px] text-ink-400 leading-snug">${hint}</div>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  /** Baca berkas gambar sebagai data URL + validasi ukuran/tipe. */
+  function readImageFile(file) {
+    return new Promise((resolve, reject) => {
+      if (!file) return reject(new Error("Tidak ada berkas dipilih"));
+      if (!/^image\/(png|jpeg|webp|svg\+xml)$/.test(file.type)) {
+        return reject(new Error("Format harus PNG, JPG, atau WEBP"));
+      }
+      if (file.size > 4 * 1024 * 1024) return reject(new Error("Ukuran maksimal 4 MB"));
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = () => reject(new Error("Gagal membaca berkas"));
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function uploadLogo(kind, file, root) {
+    const data = await readImageFile(file);
+    const res = await apiCall("upload_asset", { kind, data });
+    window.app.settings = res.settings;
+    window.app.media = res.media;
+    if (window.applyLogoSlots) window.applyLogoSlots();
+    if (window.reRender) window.reRender(route);   // route = fungsi global (force reload)
+    toast(`${kind === "logo_pln" ? "Logo PLN" : "Logo BUMDes"} berhasil diunggah`, "success");
+    return res;
+  }
+
   function bindPTabs(root) {
     root.querySelectorAll("[data-ptab]").forEach(b => b.onclick = () => go(b.dataset.ptab));
   }
@@ -55,23 +108,33 @@
     const media = window.app.media || {};
     root.innerHTML = settingsLayout(root, "Profil & Logo BUMDes", "Identitas yang dipakai pada kop laporan, struk, invoice, dan slip gaji.", "profil", `
       ${ui.card({
-        title: "Logo & Identitas Visual", icon: "image", body: `<div class="flex flex-wrap items-start gap-5">
-          <div class="text-center">
-            <div class="w-24 h-24 rounded-2xl overflow-hidden border border-ink-200 dark:border-ink-700 bg-white p-1 shadow-sm">
-              <img src="${media.logo || "assets/logo.png"}" class="w-full h-full object-contain" data-logo-preview />
-            </div>
-            <label class="btn btn-xs mt-2 cursor-pointer"><span data-icon="upload" class="w-3 h-3"></span> Ganti Logo
-              <input type="file" accept="image/*" class="hidden" data-upload="logo" /></label>
-            <div class="hint mt-1">PNG transparan<br/>disarankan</div>
-          </div>
-          <div class="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-3 min-w-[260px]">
+        title: "Logo Dokumen & Struk", icon: "image",
+        sub: "Unggah sendiri logo BUMDes dan logo PLN — aplikasi tidak menyertakan logo bawaan.",
+        body: `<div class="grid grid-cols-1 sm:grid-cols-2 gap-4" data-logo-grid>
+          ${logoUploader("logo", "Logo BUMDes", "Kop laporan F4, invoice, slip gaji & struk retail", media.logo, "store")}
+          ${logoUploader("logo_pln", "Logo PLN", "Kanan atas struk pembayaran listrik PLN", media.logo_pln, "zap")}
+        </div>
+        <div class="mt-3 rounded-xl bg-sky-50 dark:bg-sky-950/30 border border-sky-200 dark:border-sky-900 px-3 py-2 text-[11px] text-sky-800 dark:text-sky-300 flex items-start gap-2">
+          <span data-icon="info" class="w-3.5 h-3.5 shrink-0 mt-px"></span>
+          <div>Format didukung: <b>PNG, JPG, WEBP</b> (maks. 4 MB). PNG dengan latar transparan paling rapi.
+          Bila logo belum diunggah, dokumen tetap tercetak rapi tanpa gambar.</div>
+        </div>
+        <div class="mt-3 flex flex-wrap items-center gap-4">
+          <label class="flex items-center gap-2 cursor-pointer select-none text-[12px] text-ink-700 dark:text-ink-200">
+            <input type="checkbox" class="check w-4 h-4 rounded" ${s.show_logo_struk ? "checked" : ""} data-f=show_logo_struk /> Cetak logo pada struk retail
+          </label>
+          <label class="flex items-center gap-2 cursor-pointer select-none text-[12px] text-ink-700 dark:text-ink-200">
+            <input type="checkbox" class="check w-4 h-4 rounded" ${s.show_logo_pln_struk ? "checked" : ""} data-f=show_logo_pln_struk /> Cetak logo PLN pada struk listrik
+          </label>
+        </div>` })}
+      ${ui.card({
+        title: "Identitas BUMDes", icon: "store", body: `<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             ${ui.input({ label: "Nama BUMDes", value: s.nama_bumdes, attrs: "data-f=nama_bumdes" })}
             ${ui.input({ label: "Subjudul / Unit Usaha", value: s.subjudul_bumdes, attrs: "data-f=subjudul_bumdes" })}
             ${ui.input({ label: "Badan Hukum", value: s.badan_hukum, attrs: "data-f=badan_hukum" })}
             ${ui.input({ label: "Nomor Telepon", value: s.telp_bumdes, attrs: "data-f=telp_bumdes" })}
             ${ui.input({ label: "Email", value: s.email_bumdes, attrs: "data-f=email_bumdes" })}
             ${ui.input({ label: "Website", value: s.website_bumdes, attrs: "data-f=website_bumdes" })}
-          </div>
         </div>` })}
       ${ui.card({
         title: "Alamat Kantor", icon: "store", body: `<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -117,20 +180,30 @@
       try { await saveSettings(patch); window.refreshHeaderData(); }
       catch (e) { toast(e.message, "error"); }
     };
+    // unggah logo (BUMDes / PLN)
     root.querySelectorAll("[data-upload]").forEach(inp => inp.onchange = async () => {
-      const file = inp.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = async () => {
-        try {
-          const res = await apiCall("upload_asset", { kind: inp.dataset.upload, data: reader.result });
-          window.app.settings = res.settings; window.app.media = res.media;
-          root.querySelector("[data-logo-preview]").src = res.media.logo + "?t=" + Date.now();
-          document.querySelectorAll("[data-brand-logo]").forEach(img => img.src = res.media.logo);
-          toast("Logo diperbarui", "success");
-        } catch (e) { toast(e.message, "error"); }
-      };
-      reader.readAsDataURL(file);
+      const kind = inp.dataset.upload;
+      inp.disabled = true;
+      try { await uploadLogo(kind, inp.files[0], root); }
+      catch (e) { toast(e.message, "error"); inp.disabled = false; inp.value = ""; }
+    });
+    // hapus logo (kembali ke placeholder)
+    root.querySelectorAll("[data-remove-logo]").forEach(btn => btn.onclick = async () => {
+      const kind = btn.dataset.removeLogo;
+      const label = kind === "logo_pln" ? "Logo PLN" : "Logo BUMDes";
+      const ok = await confirmDialog({
+        title: `Hapus ${label}?`, danger: true, okText: "Ya, hapus",
+        message: `${label} akan dilepas dari dokumen & struk. Anda dapat mengunggahnya kembali kapan saja.`,
+      });
+      if (!ok) return;
+      try {
+        await apiCall("settings_update", { settings: { [kind === "logo_pln" ? "logo_pln_path" : "logo_path"]: "" } });
+        const res = await apiCall("bootstrap", {});
+        window.app.settings = res.settings; window.app.media = res.media;
+        toast(`${label} dihapus`, "success");
+        // `route` adalah fungsi global window.route(force) untuk memuat ulang halaman
+        if (window.reRender) window.reRender(route); else window.route(true);
+      } catch (e) { toast(e.message, "error"); }
     });
   };
 
@@ -156,6 +229,9 @@
         ${ui.card({
           title: "Pratinjau Struk", icon: "eye", body: `<div class="flex justify-center">
             <div class="w-[260px] rounded-xl border border-ink-200 dark:border-ink-700 bg-white p-4 font-mono text-[9.5px] leading-[1.7] text-black shadow-inner">
+              ${(window.app.media && window.app.media.logo)
+                ? `<div class="flex justify-center mb-1"><img src="${window.app.media.logo}" class="h-10 object-contain" alt="logo" /></div>`
+                : `<div class="text-center text-[8px] text-ink-400 italic mb-1">(logo BUMDes belum diunggah)</div>`}
               <div class="text-center font-bold text-[11px]">${fmt.escape(s.nama_bumdes)}</div>
               <div class="text-center text-[8px]">${fmt.escape(s.alamat_bumdes)}</div>
               <div class="text-center text-[8px]">Telp. ${fmt.escape(s.telp_bumdes)}</div>
@@ -271,8 +347,11 @@
         title: "QRIS GoPay Merchant", icon: "qr", sub: "Pembayaran non-tunai masuk ke akun 1-101 Kas Bank / Saldo QRIS",
         body: `<div class="flex flex-wrap gap-5">
           <div class="text-center">
-            <div class="w-[168px] h-[168px] rounded-xl border border-ink-200 dark:border-ink-700 bg-white p-2">
-              <img src="${media.qris || "assets/qris-sample.png"}" class="w-full h-full object-contain" data-qris-preview />
+            <div class="w-[168px] h-[168px] rounded-xl border border-dashed border-ink-300 dark:border-ink-600 bg-white dark:bg-ink-800 p-2 flex items-center justify-center">
+              ${media.qris
+                ? `<img src="${media.qris}" class="w-full h-full object-contain" data-qris-preview />`
+                : `<div class="text-center text-ink-400"><span data-icon="qr" class="w-8 h-8 mx-auto"></span>
+                    <div class="text-[9.5px] mt-1 leading-tight">QRIS belum<br/>diunggah</div></div>`}
             </div>
             <label class="btn btn-xs mt-2 cursor-pointer"><span data-icon="upload" class="w-3 h-3"></span> Unggah Gambar QRIS
               <input type="file" accept="image/*" class="hidden" data-upload="qris" /></label>
@@ -338,12 +417,15 @@
       });
     };
     root.querySelector("[data-test-qris]").onclick = () => {
-      const qr = (window.app.media && window.app.media.qris) || "assets/qris-sample.png";
+      const qr = (window.app.media && window.app.media.qris) || "";
       window.modal({
         title: "Pembayaran QRIS GoPay", icon: "qr", size: "sm", footer: false,
         body: `<div class="text-center space-y-3">
           <div class="inline-flex flex-col items-center rounded-2xl border-2 border-violet-200 bg-white p-3">
-            <img src="${qr}" class="w-[240px] h-[240px] object-contain" />
+            ${qr ? `<img src="${qr}" class="w-[240px] h-[240px] object-contain" />`
+                  : `<div class="w-[240px] h-[240px] flex flex-col items-center justify-center text-ink-400">
+                       <span data-icon="qr" class="w-12 h-12"></span>
+                       <div class="text-[10px] mt-2 text-center px-4 leading-snug">Gambar QRIS belum diunggah.<br/>Unggah dahulu di kolom sebelah.</div></div>`}
             <div class="mt-2 text-[10px] font-bold text-ink-700">QRIS · ${fmt.escape(s.qris_merchant || "")}</div>
             <div class="text-[9px] text-ink-400 font-mono">${fmt.escape(s.qris_nmid || "")}</div>
           </div>

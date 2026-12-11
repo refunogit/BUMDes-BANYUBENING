@@ -17,10 +17,10 @@ def sale_receipt_doc(db, settings, sale_id: int):
     if not sale:
         raise ValueError("Transaksi tidak ditemukan")
     items = get_sale_items(db, sale_id)
+    # logo hanya dari unggahan pengguna; struk tetap rapi tanpa logo
     logo = settings.get("logo_path") or None
-    if not logo:
-        lp = os.path.join(os.path.dirname(os.path.dirname(__file__)), "web", "assets", "logo.png")
-        logo = lp if os.path.exists(lp) else None
+    if logo and not os.path.exists(logo):
+        logo = None
     pln_item = next((i for i in items if as_dict(i.get("meta")).get("idpel")), None)
     if pln_item is None:
         for it in items:

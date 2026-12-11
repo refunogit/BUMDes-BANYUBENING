@@ -50,7 +50,12 @@ DEFAULT_SETTINGS: dict = {
     "jabatan_bendahara": "Bendahara",
     "nama_sekretaris": "Rina Wulandari",
     "jabatan_sekretaris": "Sekretaris",
+    # Logo diunggah pengguna (tidak ada logo bawaan).
+    #   logo_path     → kop laporan/invoice/slip & struk retail
+    #   logo_pln_path → logo PLN pada struk pembayaran listrik
     "logo_path": "",
+    "logo_pln_path": "",
+    "invoice_logo_path": "",
     "stempel_path": "",
     # Jam operasional
     "jam_buka": "08:00",
@@ -62,6 +67,7 @@ DEFAULT_SETTINGS: dict = {
     "printer_width": 32,
     "printer_auto": 0,
     "show_logo_struk": 1,
+    "show_logo_pln_struk": 1,
     "footer_struk": "Terima kasih telah berbelanja.\nBarang yang sudah dibeli tidak dapat ditukar.",
     "footer_struk_pln": "Terima kasih. Simpan struk ini sebagai bukti pembayaran yang sah.",
     "kebijakan_retur": "Barang/ jasa yang sudah dibeli\ntidak dapat dikembalikan.",

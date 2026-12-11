@@ -132,17 +132,9 @@ def tanggal_short(value: str | None) -> str:
 
 
 def logo_path(settings: dict) -> str | None:
-    p = settings.get("logo_path")
-    if p and os.path.exists(p):
-        return p
-    if os.path.exists(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets", "logo.png")):
-        return os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets", "logo.png")
-    here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    fallback = os.path.join(here, "assets", "logo.png")
-    if os.path.exists(fallback):
-        return fallback
-    alt = os.path.join(here, "web", "assets", "logo.png")
-    return alt if os.path.exists(alt) else None
+    """Logo kop dokumen — hanya dari unggahan pengguna (tidak ada logo bawaan)."""
+    p = settings.get("logo_path") or ""
+    return p if p and os.path.exists(p) else None
 
 
 def _draw_kop(canvas, settings: dict, title: str | None = None):

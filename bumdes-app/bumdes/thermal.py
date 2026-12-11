@@ -54,8 +54,8 @@ def _flatten_logo(path: str | Path, width: int = 62, boost: bool = True) -> Imag
 
 
 def _default_logo() -> str | None:
-    lp = os.path.join(os.path.dirname(os.path.dirname(__file__)), "web", "assets", "logo.png")
-    return lp if os.path.exists(lp) else None
+    """Tidak ada logo bawaan — logo wajib diunggah pengguna lewat Pengaturan."""
+    return None
 
 
 def _fit(text: str, maxlen: int) -> str:
@@ -180,13 +180,15 @@ def render_receipt_image(doc: ReceiptDoc, logo_path: str | Path | None = None,
         return line_height(l.style)
     heights = [row_height(l) for l in doc.lines]
     logo_top = None
-    right_img = _flatten_logo(doc.logo_right, 54) if doc.logo_right else None
-    logo_img = _scaled_logo(logo_path, 150 if doc.logo_right else 170) if logo_path else None
+    right_img = _flatten_logo(doc.logo_right, 62) if doc.logo_right else None
+    # struk PLN: dua logo bersebelahan (BUMDes kiri, PLN kanan); 58 mm = 384 dot
+    logo_w = 152 if doc.logo_right else 150
+    logo_img = _scaled_logo(logo_path, logo_w) if logo_path else None
     logo_top = 0
     if logo_img:
-        logo_top = logo_img.height + 8
+        logo_top = max(logo_img.height, right_img.height if right_img else 0) + 16
     elif right_img:
-        logo_top = right_img.height + 8
+        logo_top = right_img.height + 16
     flogo = _scaled_logo(footer_logo, 110) if footer_logo else None
     footer_h = 0
     if doc.footer:
@@ -199,11 +201,18 @@ def render_receipt_image(doc: ReceiptDoc, logo_path: str | Path | None = None,
     draw = ImageDraw.Draw(canvas)
     y = 8
     if logo_img or right_img:
-        if logo_img:
+        if logo_img and right_img:
+            # dua logo bersebelahan di baris atas
+            gap = 20
+            block_w = logo_img.width + gap + right_img.width
+            x0 = (PRINT_WIDTH_DOTS - block_w) // 2
+            canvas.paste(logo_img, (x0, y + (logo_top - logo_img.height) // 2 - 4))
+            canvas.paste(right_img, (x0 + logo_img.width + gap,
+                                     y + (logo_top - right_img.height) // 2 - 4))
+        elif logo_img:
             canvas.paste(logo_img, ((PRINT_WIDTH_DOTS - logo_img.width) // 2, y))
-        if right_img:
-            # logo PLN di kanan atas, logo BUMDes tetap di tengah
-            canvas.paste(right_img, (PRINT_WIDTH_DOTS - right_img.width - 26, y + 6))
+        elif right_img:
+            canvas.paste(right_img, ((PRINT_WIDTH_DOTS - right_img.width) // 2, y))
         y += logo_top
     for line, h in zip(doc.lines, heights):
         font = {"normal": normal, "bold": bold, "big": big, "small": small,
@@ -211,21 +220,33 @@ def render_receipt_image(doc: ReceiptDoc, logo_path: str | Path | None = None,
         if line.style == "separator":
             draw.line([(0, y + h // 2), (PRINT_WIDTH_DOTS, y + h // 2)], fill=0, width=1)
         elif line.right_lines:
-            # dua kolom: teks kiri 17 char, kanan rata kanan
+            # dua kolom: kebijakan (kiri) berdampingan TOTAL/BAYAR/KEMBALI (kanan)
+            left_parts = (line.left or "").split("\n")
+            left_w = max([draw.textlength(p, font=small) for p in left_parts] + [0])
+            col_x = pad + left_w + 10            # awal kolom kanan
             yy = y
-            for part in (line.left or "").split("\n"):
+            for part in left_parts:
                 draw.text((pad, yy), part, font=small, fill=0)
                 yy += 22
             ry = y
             for entry in line.right_lines:
                 label, value, st_r = (entry if len(entry) == 3 else (entry[0], "", "small"))
-                f_r = big if st_r == "big" else (bold if st_r == "bold" else small)
+                f_l = bold if st_r == "bold" else small
+                f_r = bold if st_r == "bold" else small
                 vw = draw.textlength(value, font=f_r)
-                draw.text((PRINT_WIDTH_DOTS - pad - vw, ry - (6 if st_r != "small" else 0)), value, font=f_r, fill=0)
-                if label:
-                    lw = draw.textlength(label, font=small)
-                    draw.text((PRINT_WIDTH_DOTS - pad - vw - 6 - lw, ry), label, font=small, fill=0)
-                ry += 26
+                vx = max(col_x, PRINT_WIDTH_DOTS - pad - vw)
+                lw = draw.textlength(label, font=f_l) if label else 0
+                lx = vx - 9 - lw
+                if label and lx < col_x:
+                    # tidak muat sebaris: label di atas, nominal di bawah (rata kanan)
+                    draw.text((col_x, ry), label, font=f_l, fill=0)
+                    draw.text((PRINT_WIDTH_DOTS - pad - vw, ry + 13), value, font=f_r, fill=0)
+                    ry += 13
+                else:
+                    draw.text((vx, ry), value, font=f_r, fill=0)
+                    if label:
+                        draw.text((lx, ry), label, font=f_l, fill=0)
+                ry += 25
         elif line.right:
             tw = draw.textlength(line.left, font=font)
             draw.text((pad, y), line.left, font=font, fill=0)
@@ -334,7 +355,7 @@ def build_retail_receipt(settings: dict, sale: dict, items: list[dict],
     from .timeutil import fmt_dt_id, hari_tanggal, parse_dt
 
     doc = ReceiptDoc(kind="retail", title=f"Struk {sale['number']}")
-    doc.logo = logo_path or (_default_logo() if settings.get("show_logo_struk", 1) else None)
+    doc.logo = (logo_path or _default_logo()) if settings.get("show_logo_struk", 1) else None
     doc.add(settings.get("nama_bumdes", "BUMDes Banyu Bening"), style="big", center=True)
     doc.add(settings.get("alamat_bumdes", ""), style="small", center=True)
     doc.add(f"Telp. {settings.get('telp_bumdes','')}", style="small", center=True)
@@ -364,7 +385,7 @@ def build_retail_receipt(settings: dict, sale: dict, items: list[dict],
     pay_label = {"tunai": "TUNAI", "qris": "QRIS", "bon": "BON"}.get(sale["payment"], sale["payment"].upper())
     # kolom kiri (kebijakan retur) & kanan (TOTAL/BAYAR/KEMBALI) sesuai blueprint
     kebijakan = [ln.strip() for ln in (settings.get("kebijakan_retur") or "").split("\n") if ln.strip()]
-    kebijakan = [c for ln in kebijakan for c in textwrap.wrap(ln, 17)]
+    kebijakan = [c for ln in kebijakan for c in textwrap.wrap(ln, 15)]
     right = [("TOTAL", fmt_rp(sale["total"]), "bold")]
     if sale["payment"] == "tunai":
         right.append(("BAYAR", fmt_rp(sale.get("paid") or sale["total"]), "small"))
@@ -389,12 +410,11 @@ def build_pln_receipt(settings: dict, sale: dict, item: dict,
     calc = as_dict(item.get("meta"))
     meta = calc
     doc = ReceiptDoc(kind="pln", title=f"Struk PLN {sale['number']}")
-    doc.logo = logo_path
-    pln_p = pln_logo
-    if not pln_p:
-        cand = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets", "pln.png")
-        pln_p = cand if os.path.exists(cand) else None
-    doc.logo_right = pln_p
+    doc.logo = (logo_path or _default_logo()) if settings.get("show_logo_struk", 1) else None
+    pln_p = pln_logo or settings.get("logo_pln_path") or None
+    if pln_p and not os.path.exists(pln_p):
+        pln_p = None
+    doc.logo_right = pln_p if settings.get("show_logo_pln_struk", 1) else None
     # alamat & telp dipindah ke kanan logo mengikuti blueprint
     logo_top_height = 62
     doc.add(settings.get("nama_bumdes", "BUMDes Banyu Bening"), style="bold", center=True)

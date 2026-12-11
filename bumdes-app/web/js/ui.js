@@ -327,6 +327,24 @@
     </div>`;
   }
 
+  /** Placeholder logo BUMDes (dipakai bila pengguna belum mengunggah logo). */
+  function logoMark(size, opts) {
+    opts = opts || {};
+    const cls = size || "w-10 h-10";
+    const icon = opts.icon || "store";
+    return `<span class="inline-flex ${cls} rounded-xl bg-gradient-to-br from-brand-500 to-teal-700 text-white items-center justify-center shrink-0 shadow-sm" title="${opts.title || 'Logo belum diunggah'}" data-logo-placeholder>
+      <span data-icon="${icon}" class="w-1/2 h-1/2"></span></span>`;
+  }
+
+  /** Render logo unggahan atau placeholder: img bila ada, mark bila kosong. */
+  function logo(imgUrl, size, opts) {
+    opts = opts || {};
+    if (!imgUrl) return logoMark(size, opts);
+    const radius = opts.square ? "rounded-xl" : "rounded-full";
+    return `<img src="${imgUrl}" alt="${opts.alt || 'Logo'}" class="${size || 'w-10 h-10'} ${radius} object-contain ${opts.cls || ''}"
+      onerror="this.replaceWith(document.createRange().createContextualFragment(window.ui.logoMark('${size || 'w-10 h-10'}',{})))" />`;
+  }
+
   function avatar(name, size) {
     const initials = String(name || "?").split(" ").slice(0, 2).map(s => s[0]).join("").toUpperCase();
     const colors = ["bg-brand-600", "bg-sky-600", "bg-violet-600", "bg-amber-600", "bg-rose-600", "bg-teal-600"];
@@ -355,7 +373,7 @@
   window.ui = {
     card, pageHeader, kpi, badge, payBadge, empty, table, input, moneyInput, hydrateMoney,
     barChart, donutChart, formModal, collectForm, periodBar, computePreset, bindPeriodBar,
-    statRow, progress, skeletonPage, avatar, openFile, download, fileLink,
+    statRow, progress, skeletonPage, avatar, logoMark, logo, openFile, download, fileLink,
   };
 
   // global listeners for download links (file:// safe)

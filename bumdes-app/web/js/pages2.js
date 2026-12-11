@@ -539,7 +539,9 @@
       return `<div class="p-5 text-[6.5px] leading-[1.45] text-ink-900" style="font-family:Inter,sans-serif">
         <div class="flex items-start justify-between gap-2 pb-2 border-b-2 border-brand-700">
           <div class="flex items-start gap-2">
-            <img src="${(window.app.media && window.app.media.logo) || "assets/logo.png"}" class="w-9 h-9 rounded-full object-contain" />
+            ${(window.app.media && window.app.media.logo)
+              ? `<img src="${window.app.media.logo}" class="w-9 h-9 rounded-full object-contain" />`
+              : ui.logoMark("w-9 h-9")}
             <div><div class="text-[9px] font-extrabold leading-tight">${fmt.escape((s.nama_bumdes || "BUMDes Banyu Bening").toUpperCase())}</div>
               <div class="text-[5.5px] text-brand-700 font-semibold">${fmt.escape(s.subjudul_bumdes || "")}</div>
               <div class="text-[5.2px] text-ink-500">${fmt.escape(s.alamat_bumdes || "")}</div>

@@ -347,9 +347,11 @@
         });
         window.icons.hydrate(box);
       } else if (payment === "qris") {
-        const qr = window.app.media && window.app.media.qris || "/assets/qris-sample.png";
+        const qr = (window.app.media && window.app.media.qris) || "";
         box.innerHTML = `<div class="rounded-xl border border-violet-200 dark:border-violet-900 bg-violet-50/60 dark:bg-violet-950/30 p-2.5 flex items-center gap-3">
-          <img src="${qr}" class="w-16 h-16 rounded-lg bg-white p-1 border border-violet-200 dark:border-violet-800" alt="QRIS" />
+          ${qr
+            ? `<img src="${qr}" class="w-16 h-16 rounded-lg bg-white p-1 border border-violet-200 dark:border-violet-800" alt="QRIS" />`
+            : `<span class="w-16 h-16 rounded-lg bg-white border border-dashed border-violet-300 dark:border-violet-700 flex items-center justify-center text-violet-300 dark:text-violet-600"><span data-icon="qr" class="w-7 h-7"></span></span>`}
           <div class="min-w-0">
             <div class="text-[11px] font-bold text-violet-700 dark:text-violet-300">QRIS GoPay Merchant</div>
             <div class="text-[10px] text-ink-500 dark:text-ink-400 mt-0.5">Nominal: <span class="font-bold num text-ink-800 dark:text-white">${fmt.rp(t.total)}</span></div>
@@ -374,13 +376,18 @@
     }
 
     function showQris(total) {
-      const qr = window.app.media && window.app.media.qris || "/assets/qris-sample.png";
+      const qr = (window.app.media && window.app.media.qris) || "";
       const s = S();
       window.modal({
         title: "Pembayaran QRIS GoPay", icon: "qr", size: "sm", footer: false,
         body: `<div class="text-center space-y-3">
           <div class="inline-flex flex-col items-center rounded-2xl border-2 border-violet-200 dark:border-violet-800 bg-white p-3">
-            <img src="${qr}" class="w-[240px] h-[240px] object-contain" alt="QRIS" />
+            ${qr
+              ? `<img src="${qr}" class="w-[240px] h-[240px] object-contain" alt="QRIS" />`
+              : `<div class="w-[240px] h-[240px] flex flex-col items-center justify-center text-ink-400">
+                   <span data-icon="qr" class="w-14 h-14"></span>
+                   <div class="text-[10.5px] mt-2 text-center px-4 leading-snug">Gambar QRIS belum diunggah.<br/>Buka <b>Pengaturan → Printer & QRIS</b> untuk mengunggahnya.</div>
+                 </div>`}
             <div class="mt-2 text-[10px] font-bold text-ink-700">QRIS · ${fmt.escape(s.qris_merchant || "GoPay Merchant")}</div>
             <div class="text-[9px] text-ink-400 font-mono">${fmt.escape(s.qris_nmid || "")}</div>
           </div>

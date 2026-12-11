@@ -139,9 +139,36 @@
     document.querySelectorAll("[data-qris-label]").forEach(n => n.textContent = `QRIS GoPay: ${s.qris_enabled ? "Aktif" : "Nonaktif"}`);
     document.querySelectorAll("[data-qris-dot]").forEach(n => n.className = "dot " + (s.qris_enabled ? "bg-emerald-500" : "bg-ink-400"));
     document.querySelectorAll("[data-printer-dot]").forEach(n => n.className = "dot bg-emerald-500");
-    document.querySelectorAll("[data-brand-logo]").forEach(img => { if (state.media.logo) img.src = state.media.logo; });
+    applyLogoSlots();
     document.title = `${s.nama_bumdes || "BUMDes"} — Kasir & Akuntansi`;
   }
+
+  /** Isi setiap slot logo di shell dengan logo unggahan pengguna, atau placeholder ikon. */
+  function applyLogoSlots() {
+    const url = state.media && state.media.logo;
+    const slots = document.querySelectorAll("[data-brand-logo-slot], [data-logo-slot]");
+    slots.forEach(slot => {
+      if (url) {
+        if (slot.dataset.filled === url) return;
+        // simpan HTML placeholder asli sekali agar bisa dipulihkan tanpa reload
+        if (!slot.dataset.placeholder) slot.dataset.placeholder = slot.innerHTML;
+        const size = slot.dataset.size || "w-10 h-10";
+        const radius = slot.dataset.radius || "rounded-xl";
+        slot.innerHTML = `<img src="${url}" alt="Logo BUMDes" class="${size} ${radius} object-contain" />`;
+        slot.dataset.filled = url;
+        slot.classList.add("bg-transparent");
+        slot.classList.remove("bg-gradient-to-br", "from-brand-500", "to-teal-700", "bg-white/10");
+      } else if (slot.dataset.filled) {
+        // logo dilepas: pulihkan placeholder ikon tanpa memuat ulang halaman
+        slot.innerHTML = slot.dataset.placeholder || slot.innerHTML;
+        slot.dataset.filled = "";
+        slot.classList.remove("bg-transparent");
+        slot.classList.add("bg-gradient-to-br", "from-brand-500", "to-teal-700");
+        if (window.icons && window.icons.hydrate) window.icons.hydrate(slot);
+      }
+    });
+  }
+  window.applyLogoSlots = applyLogoSlots;
 
   function refreshHeader() {
     document.querySelectorAll("[data-cash-tunai]").forEach(n => n.textContent = fmt.rp(state.cash.kas_tunai || 0));

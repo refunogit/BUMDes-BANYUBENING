@@ -119,10 +119,16 @@ class API:
         return {"low_stock": low, "receivables": recv, "unpaid_invoices": unpaid_inv}
 
     def _media(self) -> dict:
+        s = self.settings()
+        def url(key):
+            v = s.get(key) or ""
+            return file_url(v) if v else ""
         return {
-            "logo": file_url(self.settings().get("logo_path")) if self.settings().get("logo_path") else "",
-            "stempel": file_url(self.settings().get("stempel_path")) if self.settings().get("stempel_path") else "",
-            "qris": file_url(self.settings().get("qris_path")) if self.settings().get("qris_path") else "/assets/qris-sample.png",
+            "logo": url("logo_path"),
+            "logo_pln": url("logo_pln_path"),
+            "invoice_logo": url("invoice_logo_path"),
+            "stempel": url("stempel_path"),
+            "qris": url("qris_path"),
         }
 
     def _low_stock(self):
@@ -332,7 +338,8 @@ class API:
             "admin_bank_listrik", "biaya_layanan_listrik", "margin_pulsa", "pph_rate",
             "pades_mode", "pades_rate", "pades_nominal", "kas_bumdes_rate", "invoice_terms",
             "invoice_rekening", "invoice_notes", "qris_enabled", "qris_merchant", "qris_nmid",
-            "slip_gaji_pokok", "theme", "auto_close", "show_logo_struk", "desa", "kecamatan",
+            "slip_gaji_pokok", "theme", "auto_close", "show_logo_struk", "show_logo_pln_struk",
+            "desa", "kecamatan",
             "kabupaten", "provinsi", "kode_pos", "zona_waktu", "seed_demo",
         }
         clean = {k: v for k, v in payload.items() if k in allowed}
@@ -363,12 +370,15 @@ class API:
         raw = base64.b64decode(b64)
         if len(raw) > 4 * 1024 * 1024:
             raise ApiError("Ukuran file maksimal 4MB")
-        name = {"logo": "logo", "qris": "qris", "stempel": "stempel", "product": f"produk-{now().strftime('%Y%m%d%H%M%S')}"}.get(kind, "asset")
+        name = {"logo": "logo", "logo_pln": "logo-pln", "invoice_logo": "logo-invoice",
+                "qris": "qris", "stempel": "stempel",
+                "product": f"produk-{now().strftime('%Y%m%d%H%M%S')}"}.get(kind, "asset")
         path = UPLOAD_DIR / f"{name}{ext}"
         path.write_bytes(raw)
         if kind == "product":
             return {"ok": True, "path": str(path), "url": file_url(path)}
-        key = {"logo": "logo_path", "qris": "qris_path", "stempel": "stempel_path"}.get(kind, "logo_path")
+        key = {"logo": "logo_path", "logo_pln": "logo_pln_path", "invoice_logo": "invoice_logo_path",
+               "qris": "qris_path", "stempel": "stempel_path"}.get(kind, "logo_path")
         save_settings(self.db, {key: str(path)})
         self.db.commit()
         return {"ok": True, "path": str(path), "url": file_url(path), "settings": self.settings(), "media": self._media()}
