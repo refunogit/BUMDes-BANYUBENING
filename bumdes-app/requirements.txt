@@ -1,0 +1,19 @@
+# BUMDes Banyu Bening — dependensi runtime
+# Aplikasi 100% offline: seluruh paket di bawah dipasang sekali saat instalasi,
+# setelah itu aplikasi berjalan tanpa koneksi internet.
+
+reportlab==5.1.3      # PDF F4 (laporan, invoice, slip gaji)
+openpyxl==3.1.5       # Excel (.xlsx) dengan formula hidup
+pillow==13.0.0        # render struk thermal bitmap & watermark
+qrcode==8.2           # QR code pada invoice
+tzdata==2026.6        # zona waktu Asia/Jakarta (WIB) tanpa Windows registry
+
+# Khusus Windows (jalur .exe):
+pywebview==5.3.2      # jendela aplikasi desktop (WebView2 / MSHTML)
+pywin32==308          # cetak raw ESC/POS via Windows Print Spooler
+
+# Opsional untuk membuat installer .exe:
+# pyinstaller==6.11.1
+
+# Catatan: numpy hanya dibutuhkan bila Pillow diinstal dari wheel yang
+# memerlukannya. Versi Python yang didukung: 3.10 – 3.12.

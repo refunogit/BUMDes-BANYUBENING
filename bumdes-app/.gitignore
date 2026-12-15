@@ -1,0 +1,23 @@
+# Data runtime & keluaran (jangan di-commit)
+data/*
+!data/README.md
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+
+# Node (hanya untuk membangun CSS & pengujian)
+node_modules/
+package-lock.json
+
+# PyInstaller
+build/
+dist/
+*.spec.bak
+
+# Sistem
+.DS_Store
+Thumbs.db
+*.log
