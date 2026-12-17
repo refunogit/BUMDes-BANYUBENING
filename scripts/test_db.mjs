@@ -9,7 +9,8 @@ const migrationDir = path.join(root, "supabase", "migrations");
 const migrations = [
   "20261217000100_p1_foundation.sql",
   "20261217000200_p1_rls.sql",
-  "20261217000300_p2_auth_devices.sql"
+  "20261217000300_p2_auth_devices.sql",
+  "20261217000400_p3_hot_exit.sql"
 ];
 
 const ids = {
@@ -23,7 +24,8 @@ const ids = {
   otherDevice: "30000000-0000-4000-8000-000000000004",
   unknownDevice: "30000000-0000-4000-8000-000000000099",
   product: "40000000-0000-4000-8000-000000000001",
-  otherProduct: "40000000-0000-4000-8000-000000000002"
+  otherProduct: "40000000-0000-4000-8000-000000000002",
+  draft: "50000000-0000-4000-8000-000000000001"
 };
 
 function sqlLiteral(value) {
@@ -229,7 +231,48 @@ try {
   const resetGuard = await db.query("select public.check_login_allowed('kasir@example.test') as result");
   assert.equal(resetGuard.rows[0].result.allowed, true);
 
+  // P3: autosave server, version counter, konflik, workspace, dan hapus setelah posting.
+  const firstDraft = await db.query(
+    `select public.save_draft($1, 'SALE', 'Transaksi kasir', '{"items":[],"qty":0}'::jsonb, 0, 1) as result`,
+    [ids.draft]
+  );
+  assert.equal(firstDraft.rows[0].result.status, "OK");
+  assert.equal(firstDraft.rows[0].result.draft.version, 1);
+
+  const secondDraft = await db.query(
+    `select public.save_draft($1, 'SALE', 'Transaksi kasir', '{"items":[{"qty":2}],"qty":2}'::jsonb, 1, 2) as result`,
+    [ids.draft]
+  );
+  assert.equal(secondDraft.rows[0].result.status, "OK");
+  assert.equal(secondDraft.rows[0].result.draft.version, 2);
+
+  const conflict = await db.query(
+    `select public.save_draft($1, 'SALE', 'Timpa diam-diam', '{"items":[],"qty":99}'::jsonb, 1, 3) as result`,
+    [ids.draft]
+  );
+  assert.equal(conflict.rows[0].result.status, "CONFLICT");
+  assert.equal(conflict.rows[0].result.draft.version, 2);
+  assert.equal(conflict.rows[0].result.draft.payload.qty, 2);
+
+  const workspace = await db.query(
+    `select public.save_workspace_state('pos', $1, '[{"id":"pos"}]'::jsonb, '{"field":"qty"}'::jsonb, '{"start":2}'::jsonb) as result`,
+    [ids.draft]
+  );
+  assert.equal(workspace.rows[0].result.status, "OK");
+
+  const earlyDelete = await db.query("select public.delete_draft_after_post($1) as result", [ids.draft]);
+  assert.equal(earlyDelete.rows[0].result.status, "POST_REQUIRED");
+
+  await db.exec("reset role");
+  await db.query("select app.finalize_draft($1, 'TRX-TEST-001')", [ids.draft]);
+  await asAuthenticated(db, ids.user, ids.device);
+  const deleted = await db.query("select public.delete_draft_after_post($1) as result", [ids.draft]);
+  assert.equal(deleted.rows[0].result.status, "OK");
+
   console.log("RLS OK: bootstrap, device aktif, device asing, isolasi tenant, revoke, dan anon");
+  console.log("P2 OK: batas atomik 3 perangkat, Kelola Perangkat, revoke real-time, jeda login");
+  console.log("P3 OK: draf version anti-overwrite, workspace, hapus hanya setelah posting");
+  console.log(`Schema OK: ${expectedTables.length} tabel wajib + RLS seluruh tabel publik`);
   console.log("P2 OK: batas atomik 3 perangkat, Kelola Perangkat, revoke real-time, jeda login");
   console.log(`Schema OK: ${expectedTables.length} tabel wajib + RLS seluruh tabel publik`);
 } finally {

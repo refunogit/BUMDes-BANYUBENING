@@ -7,7 +7,10 @@ ada fallback ke file teks. Implementasi memori hanya untuk pengujian.
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
+import base64
+import binascii
 import json
+import os
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -22,6 +25,7 @@ class CredentialStore(ABC):
     service_name = "BUMDesBanyuBening"
     session_key = "session"
     device_key = "device"
+    buffer_key_name = "hot-exit-key"
 
     @abstractmethod
     def _set(self, key: str, value: str) -> None:
@@ -64,6 +68,20 @@ class CredentialStore(ABC):
 
     def clear_device_id(self) -> None:
         self._delete(self.device_key)
+
+    def get_or_create_buffer_key(self) -> bytes:
+        raw = self._get(self.buffer_key_name)
+        if raw:
+            try:
+                key = base64.b64decode(raw.encode("ascii"), validate=True)
+            except (ValueError, binascii.Error) as exc:
+                raise CredentialStoreError("Kunci buffer Hot Exit tidak valid.") from exc
+            if len(key) != 32:
+                raise CredentialStoreError("Panjang kunci buffer Hot Exit tidak valid.")
+            return key
+        key = os.urandom(32)
+        self._set(self.buffer_key_name, base64.b64encode(key).decode("ascii"))
+        return key
 
 
 class WindowsCredentialStore(CredentialStore):
