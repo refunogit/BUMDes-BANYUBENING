@@ -186,7 +186,6 @@ Set-ExecutionPolicy -Scope Process Bypass
 python -m pip install --upgrade pip
 pip install -r requirements-dev.txt
 npm ci
-copy .env.example .env.local
 notepad .env.local
 ```
 
@@ -2231,34 +2230,18 @@ Baca AGENTS.md + docs/prd/PRD-MASTER.md. Kerjakan HANYA P1.
 
 ## 32. Catatan isi repositori saat ini
 
-Repositori ini juga masih memuat proyek lama **Automated Comic Translator** pada subfolder
-[`automated-comic-translator/`](./automated-comic-translator/). Folder tersebut dipertahankan dan tidak
-diubah oleh penyiapan dokumentasi BUMDes ini. Dokumentasi proyek lama tetap tersedia di
-[`automated-comic-translator/README.md`](./automated-comic-translator/README.md).
+Branch ini difokuskan pada aplikasi **BUMDes Banyu Bening**. Folder proyek lama
+`automated-comic-translator/` telah dihapus dari branch dan bukan bagian dari aplikasi POS/akuntansi.
+Jangan memakai salinan lama proyek tersebut sebagai dasar arsitektur, dependensi, atau panduan build.
 
-Proyek Automated Comic Translator **bukan bagian dari scope PRD BUMDes** dan tidak boleh dijadikan dasar
-arsitektur atau fitur aplikasi POS/akuntansi. Quick start historisnya adalah:
+Yang menjadi sumber kerja utama:
 
-```bash
-# Linux/macOS
-cd automated-comic-translator
-./install.sh
-./run.sh
-```
-
-```bat
-:: Windows Command Prompt
-cd automated-comic-translator
-install.bat
-run.bat
-```
-
-```powershell
-# Windows PowerShell
-cd automated-comic-translator
-powershell -ExecutionPolicy Bypass -File .\install.ps1
-powershell -ExecutionPolicy Bypass -File .\run.ps1
-```
+- `app/` — aplikasi desktop, UI, layanan bisnis, dan integrasi;
+- `supabase/migrations/` — skema, RLS, fungsi RPC, dan gate database;
+- `tests/` dan `scripts/` — pengujian serta alat bantu build;
+- `assets/logo/` — logo dan ikon Windows;
+- `docs/` — PRD, manual, UAT, dan status pengembangan;
+- `bumdes.spec`, `installer.iss`, dan `scripts/build_installer.ps1` — pembuatan aplikasi Windows.
 
 ---
 
