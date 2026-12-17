@@ -8,48 +8,168 @@
   <link rel="stylesheet" href="../static/app.css">
 </head>
 <body>
-  <main class="min-h-screen grid grid-cols-[240px_1fr]">
-    <aside class="bg-navy text-white px-5 py-6">
-      <div class="flex items-center gap-3">
-        <div class="h-10 w-10 rounded-lg bg-skybrand grid place-items-center font-bold">BB</div>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">BB</div>
         <div>
-          <p class="font-semibold">BUMDes</p>
-          <p class="text-xs text-sky-100">Banyu Bening</p>
+          <div class="brand-title">BUMDes</div>
+          <div class="brand-subtitle">Banyu Bening</div>
         </div>
       </div>
-      <div class="mt-8 border-l-[3px] border-skybrand bg-white/10 px-3 py-2 text-sm">Fondasi Sistem</div>
-      <p class="mt-6 text-xs leading-5 text-sky-100">Modul operasional diaktifkan bertahap setelah setiap gate QC lulus.</p>
+      <nav class="nav-list" aria-label="Navigasi utama">
+        <button class="nav-item active" data-page="dashboard"><span class="nav-icon">⌂</span>Dashboard</button>
+        <button class="nav-item" data-page="pos"><span class="nav-icon">▦</span>POS Kasir</button>
+        <button class="nav-item" data-page="receivables"><span class="nav-icon">◎</span>Piutang / Hutang</button>
+        <button class="nav-item" data-page="inventory"><span class="nav-icon">▤</span>Katalog &amp; Stok</button>
+        <button class="nav-item" data-page="reports"><span class="nav-icon">▥</span>Laporan</button>
+        <button class="nav-item" data-page="tax"><span class="nav-icon">◇</span>Pajak &amp; LPJ</button>
+        <button class="nav-item" data-page="drive"><span class="nav-icon">☁</span>Drive &amp; Rotasi</button>
+        <button class="nav-item" data-page="settings"><span class="nav-icon">⚙</span>Pengaturan</button>
+      </nav>
+      <div class="sidebar-note">
+        <strong>100% Online</strong><br>
+        Lokal hanya untuk draf Hot Exit. Simpan/posting resmi terkunci saat offline.
+      </div>
     </aside>
-    <section class="flex flex-col">
-      <header class="h-14 bg-navy text-white flex items-center justify-between px-6">
-        <span class="text-sm">POS Kasir &amp; Akuntansi</span>
-        <span class="rounded-full bg-white/10 px-3 py-1 text-xs">Peran: Kasir</span>
-      </header>
-      <div class="flex-1 p-8">
-        <p class="text-xs font-semibold uppercase tracking-wide text-sky-700">Tahap P1</p>
-        <h1 class="mt-2 text-2xl font-semibold">Fondasi online, skema, dan RLS</h1>
-        <p class="mt-2 max-w-2xl text-sm leading-6 text-slate-600">
-          Layar ini hanya penanda scaffold. Transaksi resmi belum diaktifkan dan aplikasi tidak akan
-          menyimpan data bisnis sampai seluruh modul pada tahap terkait selesai diuji.
-        </p>
-        <div class="mt-6 rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
-          <div class="flex items-center gap-3">
-            <span id="status-dot" class="status-dot" aria-hidden="true"></span>
-            <h2 class="font-semibold">Status konfigurasi</h2>
-          </div>
-          <dl class="mt-4 grid grid-cols-[180px_1fr] gap-y-3 text-sm">
-            <dt class="text-slate-500">Lingkungan</dt><dd id="environment">memeriksa…</dd>
-            <dt class="text-slate-500">Supabase</dt><dd id="supabase-url">memeriksa…</dd>
-            <dt class="text-slate-500">Konfigurasi</dt><dd id="configured">memeriksa…</dd>
-            <dt class="text-slate-500">Arsitektur</dt><dd>100% online; lokal hanya draf Hot Exit</dd>
-          </dl>
+
+    <section class="main-column">
+      <header class="topbar">
+        <div class="topbar-left">
+          <span id="connection-dot" class="status-dot" aria-hidden="true"></span>
+          <span id="connection-label" class="connection">Online</span>
+          <span>·</span>
+          <span class="connection">Kasir: <span id="cashier-name">Kasir Utama</span></span>
         </div>
+        <div class="topbar-right">
+          <button id="theme-toggle" class="icon-button" title="Tema terang/gelap" aria-label="Ganti tema">◐</button>
+          <button id="bell-button" class="icon-button" aria-label="Notifikasi">
+            ♪
+            <span id="bell-badge" class="badge" hidden></span>
+          </button>
+          <button id="profile-button" class="profile-button">Kasir ▾</button>
+        </div>
+
+        <div id="notification-banner" class="notification-banner" hidden>
+          <strong id="banner-title">Notifikasi</strong>
+          <p id="banner-body"></p>
+          <div class="countdown" aria-hidden="true"><span id="banner-countdown"></span></div>
+        </div>
+
+        <div id="notification-panel" class="popover" hidden>
+          <div class="popover-header">
+            <strong>Notifikasi</strong>
+            <button id="mark-all-read" class="link-button">Tandai semua dibaca</button>
+          </div>
+          <div id="notification-list" class="notification-list">
+            <div class="empty">Belum ada notifikasi.</div>
+          </div>
+        </div>
+
+        <div id="profile-panel" class="popover profile-panel" hidden>
+          <div class="profile-summary">
+            <strong id="profile-name">Kasir Utama</strong>
+            <span id="profile-email">kasir@example.test · Peran Kasir</span>
+            <div id="profile-sync" class="card-subtitle">Draf tersinkron</div>
+          </div>
+          <div class="profile-menu">
+            <button id="open-devices">Kelola Perangkat</button>
+            <button id="lock-screen">Kunci Layar</button>
+            <button id="logout-button" class="danger">Logout</button>
+          </div>
+        </div>
+      </header>
+
+      <div id="offline-banner" class="offline-banner" hidden>
+        <div><strong>Mode offline.</strong> <span id="offline-message">Simpan/posting dikunci; ketikan aman di draf lokal.</span></div>
+        <button id="retry-connection" class="button ghost">Coba pulih</button>
       </div>
-      <footer class="border-t border-slate-200 bg-white px-6 py-3 text-xs text-slate-500">
-        Jam 00:00–23:59 · Tutup Buku Akhir Bulan 23:59
+
+      <main class="content">
+        <section id="dashboard-page" class="page">
+          <div class="page-heading">
+            <div>
+              <h1>Dashboard <span id="dirty-dot" class="dirty-dot" hidden title="Ada perubahan draf belum final"></span></h1>
+              <p>Ringkasan kas, pendapatan, dan transaksi BUMDes Banyu Bening.</p>
+            </div>
+            <div class="button-row">
+              <button class="button hold" data-requires-online>Hold F3</button>
+              <button class="button success" data-requires-online>Transaksi Baru F2</button>
+            </div>
+          </div>
+          <div id="primary-cards" class="kpi-grid"></div>
+          <div class="dashboard-grid">
+            <section class="card">
+              <h2>Pendapatan 6 Bulan</h2>
+              <div class="card-subtitle">Label langsung · sumbu bulan dinamis</div>
+              <div id="revenue-chart" class="chart" aria-label="Grafik pendapatan enam bulan"></div>
+            </section>
+            <section class="card">
+              <h2>Transaksi Terakhir</h2>
+              <div class="card-subtitle">Nota resmi terbaru</div>
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th>Nota</th><th>Status</th><th>Total</th></tr></thead>
+                  <tbody id="recent-sales"><tr><td colspan="3" class="empty">Belum ada transaksi.</td></tr></tbody>
+                </table>
+              </div>
+            </section>
+          </div>
+          <div id="secondary-cards" class="secondary-grid"></div>
+        </section>
+
+        <section id="generic-page" class="page" hidden>
+          <div class="page-heading">
+            <div>
+              <h1 id="generic-title">Modul</h1>
+              <p id="generic-description">Modul siap dihubungkan ke layanan online.</p>
+            </div>
+          </div>
+          <div class="card">
+            <div class="empty">Pilih submenu modul untuk melanjutkan.</div>
+          </div>
+        </section>
+      </main>
+
+      <footer class="footer">
+        <span>Jam 00:00–23:59 · Tutup Buku Akhir Bulan 23:59</span>
+        <span>v4.0 · © 2026 BUMDes Banyu Bening</span>
       </footer>
     </section>
-  </main>
+  </div>
+
+  <div id="lock-overlay" class="lock-overlay" hidden>
+    <div class="lock-card">
+      <div class="lock-logo">BB</div>
+      <h2>Layar Terkunci</h2>
+      <p id="lock-reason">Sesi tetap aktif. Masukkan password atau PIN untuk melanjutkan.</p>
+      <input id="unlock-password" class="input" type="password" autocomplete="current-password" placeholder="Password / PIN">
+      <button id="unlock-button" class="button primary">Buka Kunci</button>
+      <div id="unlock-error" class="error-text" role="alert"></div>
+    </div>
+  </div>
+
+  <div id="logout-modal" class="modal-backdrop" hidden>
+    <div class="modal">
+      <h2>Konfirmasi Logout</h2>
+      <p id="logout-message">Draf belum dapat dikirim. Simpan draf lokal dan akhiri sesi hanya pada perangkat ini?</p>
+      <div class="modal-actions">
+        <button id="cancel-logout" class="button">Batal</button>
+        <button id="confirm-logout" class="button danger">Simpan Lokal &amp; Logout</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="devices-modal" class="modal-backdrop" hidden>
+    <div class="modal wide">
+      <h2>Kelola Perangkat</h2>
+      <p>Maksimal 3 perangkat aktif per toko. Mencabut perangkat lain tidak mengganggu sesi ini.</p>
+      <div id="device-list" class="device-list"><div class="empty">Memuat perangkat…</div></div>
+      <div class="modal-actions"><button id="close-devices" class="button">Tutup</button></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" hidden role="status"></div>
   <script src="../static/app.js"></script>
 </body>
 </html>

@@ -7,7 +7,7 @@ Terakhir diperbarui: 17 Desember 2026
 | P1 — Scaffold, skema Supabase, RLS, klien | SELESAI (fondasi) | `pytest`: 15 lulus; `npm run test:db`: migration dan RLS lulus |
 | P2 — Auth, Credential Manager, batas 3 perangkat | SELESAI (fondasi) | `pytest`: 28 lulus; `npm run test:db`: batas 3 perangkat, revoke, jeda login lulus |
 | P3 — Hot Exit dan workspace | SELESAI (fondasi) | `pytest`: 39 lulus; `npm run test:db`: version conflict, workspace, hapus setelah posting lulus |
-| P4 — Onboarding, COA, saldo awal | BELUM | — |
+| P4 — Onboarding, COA, saldo awal | SELESAI (fondasi) | `pytest`: 45 lulus; `npm run test:db`: COA default, saldo awal subledger, jurnal balance lulus |
 | P5 — Mesin jurnal server | BELUM | — |
 | P6 — POS, kalkulator, diskon, hold | BELUM | — |
 | P7 — Pembayaran, pembulatan, margin | BELUM | — |

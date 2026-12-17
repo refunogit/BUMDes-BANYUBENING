@@ -16,7 +16,7 @@ def test_desktop_api_does_not_expose_secret() -> None:
 
     status = DesktopApi(settings).get_status()
 
-    assert status["phase"] == "P1"
+    assert status["phase"] == "P19"
     assert status["configured"] is True
     assert status["online_required"] is True
     assert "secret-anon-key" not in json.dumps(status)
