@@ -29,13 +29,23 @@ Prinsip: **100% online**; lokal hanya buffer draf Hot Exit terenkripsi.
 
 ## 2. Masuk dan perangkat
 
-- Masuk dengan Google atau email/password. Password minimal 10 karakter, satu huruf besar, dan satu angka.
-- Satu toko hanya memiliki satu akun login, yaitu **Kasir**.
+- **Masuk dengan Google** adalah satu tombol untuk Daftar dan Masuk. Email baru membuat profil toko dan
+  satu akun **Kasir**; email lama melanjutkan profil yang sama.
+- Setelah Google, perangkat baru berada dalam **Pending Verification**. Pilih **email** atau **WhatsApp**,
+  klik **Kirim Kode OTP**, lalu masukkan enam angka. Untuk WhatsApp, tujuan harus nomor resmi yang sudah
+  diatur server; kolom boleh dikosongkan. Data kasir baru terbuka setelah OTP benar.
+- Kode berlaku 5 menit, sekali pakai, dan menjadi tidak aktif setelah tiga kali salah. Tombol kirim ulang
+  memiliki cooldown 60 detik. Tujuan pengiriman ditampilkan tersamar, misalnya `ka***@gmail.com`.
+- Perangkat trusted tidak meminta OTP setiap hari. OTP diminta lagi setelah logout manual, pencabutan
+  perangkat, sesi tidak sah, atau pada perangkat pertama kali.
+- **Ganti Akun** membuang sesi pending dan kembali ke halaman masuk tanpa membuka data kasir.
 - Maksimal **3 perangkat aktif**. Perangkat keempat harus membuka **Kelola Perangkat**, lalu mencabut salah
-  satu perangkat lama.
+  satu perangkat lama dan menyelesaikan OTP.
 - Mencabut perangkat langsung memutus sesi perangkat tersebut. Perangkat yang sedang dipakai tidak perlu
   dicabut untuk memasukkan perangkat baru jika slot masih tersedia.
-- Token, refresh token, dan `device_id` disimpan di **Windows Credential Manager**, bukan berkas teks.
+- Password email minimal 10 karakter, satu huruf besar, dan satu angka. Token, refresh token, dan
+  `device_id` disimpan di **Windows Credential Manager**, bukan berkas teks. Sesi pending tidak disimpan
+  sebagai sesi aktif.
 
 ## 3. Shell dan dashboard
 
@@ -127,7 +137,10 @@ Prinsip: **100% online**; lokal hanya buffer draf Hot Exit terenkripsi.
 |---|---|
 | Banner offline muncul | Periksa jaringan. Jangan posting; lanjutkan ketikan di draf, lalu pulihkan koneksi. |
 | Login ditolak karena slot penuh | Buka Kelola Perangkat dan cabut perangkat lama. |
-| Perangkat tiba-tiba kembali ke Sign In | Perangkat mungkin dicabut atau sesi kedaluwarsa. |
+| OTP tidak diterima | Periksa tujuan tersamar, Spam/folder promosi, nomor WhatsApp, kuota penyedia, dan log Edge Function `mfa-otp`. |
+| OTP kedaluwarsa/tiga kali salah | Tunggu cooldown 60 detik dan minta kode baru; kode lama tidak dapat dipakai. |
+| Perangkat tiba-tiba kembali ke Sign In | Perangkat mungkin dicabut atau sesi kedaluwarsa; masuk lagi dengan OTP. |
+| Setiap hari diminta OTP | Periksa apakah perangkat dicabut atau logout manual. Perangkat trusted yang masih aktif seharusnya tidak diminta OTP harian. |
 | Printer thermal tidak mencetak | Periksa daya, port/driver, lebar 58 mm/32 kolom, lalu gunakan Tes Printer dan Retry antrean. |
 | LPJ belum terbit | Jalankan catch-up tutup buku dan pastikan Drive terhubung serta terverifikasi. |
 | SmartScreen memperingatkan installer | Verifikasi sumber resmi, lalu ikuti panduan SmartScreen di atas. |

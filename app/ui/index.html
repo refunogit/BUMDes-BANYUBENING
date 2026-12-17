@@ -139,6 +139,73 @@
     </section>
   </div>
 
+  <div id="auth-overlay" class="lock-overlay auth-overlay" hidden>
+    <div class="lock-card auth-card">
+      <img class="lock-logo" src="../static/logo.png" alt="Logo BUMDes Banyu Bening">
+      <h2 id="auth-title">Masuk ke BUMDes</h2>
+      <p>Satu akun Kasir untuk satu toko. Login Google dilanjutkan verifikasi OTP.</p>
+      <button id="google-signin" class="button primary">Masuk dengan Google</button>
+      <div class="auth-divider"><span>atau gunakan email</span></div>
+      <div id="signin-fields" class="auth-form">
+        <input id="signin-email" class="input" type="email" autocomplete="username" placeholder="Email">
+        <input id="signin-password" class="input" type="password" autocomplete="current-password" placeholder="Password">
+        <button id="signin-button" class="button">Masuk dengan Email</button>
+        <button id="forgot-password" class="link-button" type="button">Lupa password?</button>
+        <button id="show-signup" class="link-button" type="button">Belum punya akun? Daftar</button>
+      </div>
+      <div id="signup-fields" class="auth-form" hidden>
+        <input id="signup-store" class="input" placeholder="Nama toko/BUMDes">
+        <input id="signup-name" class="input" placeholder="Nama Kasir">
+        <input id="signup-email" class="input" type="email" autocomplete="username" placeholder="Email">
+        <input id="signup-password" class="input" type="password" autocomplete="new-password" placeholder="Password (min. 10, huruf besar, angka)">
+        <input id="signup-confirmation" class="input" type="password" autocomplete="new-password" placeholder="Ulangi password">
+        <button id="signup-button" class="button success">Daftar &amp; Kirim Verifikasi</button>
+        <button id="show-signin" class="link-button" type="button">Sudah punya akun? Masuk</button>
+      </div>
+      <div id="auth-error" class="error-text" role="alert"></div>
+    </div>
+  </div>
+
+  <div id="device-limit-overlay" class="lock-overlay device-limit-overlay" hidden>
+    <div class="lock-card device-limit-card">
+      <img class="lock-logo" src="../static/logo.png" alt="Logo BUMDes Banyu Bening">
+      <h2>Slot Perangkat Penuh</h2>
+      <p id="device-limit-message">Batas tiga perangkat aktif tercapai. Cabut satu perangkat lama, lalu coba lagi.</p>
+      <div id="device-limit-list" class="device-list"></div>
+      <div class="device-limit-actions">
+        <button id="device-limit-manage" class="button primary" type="button">Kelola Perangkat</button>
+        <button id="device-limit-retry" class="button success" type="button">Coba Lagi</button>
+        <button id="device-limit-cancel" class="link-button" type="button">Ganti Akun</button>
+      </div>
+      <div id="device-limit-error" class="error-text" role="alert"></div>
+    </div>
+  </div>
+
+  <div id="mfa-overlay" class="lock-overlay mfa-overlay" hidden>
+    <div class="lock-card auth-card">
+      <img class="lock-logo" src="../static/logo.png" alt="Logo BUMDes Banyu Bening">
+      <h2>Masukkan Kode OTP</h2>
+      <p>Langkah kedua untuk memastikan benar-benar Anda yang membuka kasir.</p>
+      <div class="auth-form">
+        <select id="mfa-channel" class="input" aria-label="Jalur pengiriman OTP">
+          <option value="email">Kirim ke Gmail/email</option>
+          <option value="whatsapp">Kirim ke WhatsApp</option>
+        </select>
+        <input id="mfa-phone" class="input" type="tel" placeholder="Nomor resmi toko; kosongkan jika diatur server" hidden>
+        <button id="mfa-send" class="button primary">Kirim Kode OTP</button>
+      </div>
+      <div id="mfa-verify-area" class="auth-form" hidden>
+        <p id="mfa-destination" class="card-subtitle" aria-live="polite"></p>
+        <input id="mfa-code" class="input otp-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6 digit kode">
+        <div id="mfa-expiry" class="card-subtitle" role="timer" aria-live="polite">Kode berlaku 05:00</div>
+        <button id="mfa-verify" class="button success">Verifikasi &amp; Buka Kasir</button>
+        <button id="mfa-resend" class="link-button" type="button" disabled>Kirim ulang (60)</button>
+      </div>
+      <button id="mfa-cancel" class="link-button" type="button">Ganti Akun</button>
+      <div id="mfa-error" class="error-text" role="alert"></div>
+    </div>
+  </div>
+
   <div id="lock-overlay" class="lock-overlay" hidden>
     <div class="lock-card">
       <img class="lock-logo" src="../static/logo.png" alt="Logo BUMDes Banyu Bening">
@@ -161,7 +228,7 @@
     </div>
   </div>
 
-  <div id="devices-modal" class="modal-backdrop" hidden>
+  <div id="devices-modal" class="modal-backdrop devices-modal" hidden>
     <div class="modal wide">
       <h2>Kelola Perangkat</h2>
       <p>Maksimal 3 perangkat aktif per toko. Mencabut perangkat lain tidak mengganggu sesi ini.</p>

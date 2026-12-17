@@ -11,6 +11,7 @@ from uuid import UUID
 
 class AuthStatus(str, Enum):
     AUTHENTICATED = "AUTHENTICATED"
+    PENDING_VERIFICATION = "PENDING_VERIFICATION"
     EMAIL_VERIFICATION_REQUIRED = "EMAIL_VERIFICATION_REQUIRED"
     DEVICE_LIMIT = "DEVICE_LIMIT"
     DEVICE_INVALID = "DEVICE_INVALID"
@@ -56,6 +57,17 @@ class DeviceInfo:
     last_seen_at: str = ""
     is_current: bool = False
 
+    def to_dict(self) -> dict[str, Any]:
+        """Payload JSON untuk pywebview; UUID tidak dapat diserialisasi apa adanya."""
+
+        return {
+            "id": str(self.id),
+            "computer_name": self.computer_name,
+            "device_label": self.device_label,
+            "last_seen_at": self.last_seen_at,
+            "is_current": self.is_current,
+        }
+
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> "DeviceInfo":
         return cls(
@@ -89,7 +101,12 @@ class AuthResult:
     message: str
     session: Session | None = None
     devices: tuple[DeviceInfo, ...] = field(default_factory=tuple)
+    otp_status: str = ""
 
     @property
     def authenticated(self) -> bool:
         return self.status is AuthStatus.AUTHENTICATED and self.session is not None
+
+    @property
+    def pending_verification(self) -> bool:
+        return self.status is AuthStatus.PENDING_VERIFICATION

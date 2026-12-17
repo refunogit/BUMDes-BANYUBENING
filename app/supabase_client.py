@@ -184,6 +184,25 @@ class SupabaseGateway:
         )
         return self._decode_response(response)
 
+    def functions_invoke(
+        self,
+        function_name: str,
+        payload: Mapping[str, Any] | None = None,
+        *,
+        context: RequestContext | None = None,
+    ) -> Any:
+        """Panggil Edge Function resmi; service-role key tidak pernah berada di klien."""
+
+        safe_name = function_name.strip().strip("/")
+        if not safe_name or "/" in safe_name:
+            raise ValueError("Nama Edge Function tidak valid.")
+        response = self._client.post(
+            f"{self._settings.supabase_url.rstrip('/')}/functions/v1/{safe_name}",
+            json=dict(payload or {}),
+            headers=self._headers(context or RequestContext()),
+        )
+        return self._decode_response(response)
+
     def health(self, context: RequestContext | None = None) -> dict[str, str]:
         """Memanggil fungsi database `app_health` tanpa membuka data tenant."""
 

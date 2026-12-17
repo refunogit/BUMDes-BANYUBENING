@@ -35,12 +35,18 @@ Selalu jalankan pytest + uji RLS sebelum menyatakan selesai; laporkan hasil apa 
 4. Auth: Sign In (Google + email/password + reset email + error netral + jeda bertahap); Sign Up (Google
    satu langkah atau nama toko/email/password min 10/konfirmasi/verifikasi email) membuat toko + AKUN
    TUNGGAL (Kasir); Google OAuth browser OS PKCE+state loopback ditutup setelah; satu consent identitas+
-   drive.file.
-5. Maks 3 perangkat per toko (akun sama); cek server ATOMIK (advisory lock/FOR UPDATE) setelah login;
-   ke-4 → Kelola Perangkat; cabut → slot bebas; dicabut → sesi invalid real-time.
-6. RLS: setiap request wajib akun (toko) + device_id terdaftar aktif; perangkat tak tercatat DITOLAK
-   meski token bocor.
-7. Token/refresh/device di Credential Manager (bukan file teks); auto-resume setelah mati listrik.
+   drive.file. P21: satu tombol Google untuk Sign Up/Sign In; sesi tetap Pending Verification sampai OTP
+   email/WhatsApp sah.
+5. Maks 3 perangkat verified+trusted per toko (akun sama); cek server ATOMIK (advisory lock/FOR UPDATE)
+   setelah login dan setelah OTP; ke-4 → Kelola Perangkat; cabut → slot bebas; dicabut → sesi invalid
+   real-time + wajib OTP.
+6. RLS: setiap request wajib akun (toko) + device_id terdaftar verified+trusted + session_id Auth yang
+   terikat di mfa_session_id; perangkat pending atau tak tercatat DITOLAK meski token bocor/device_id
+   disalin. OTP 6 angka acak, TTL 3–5 menit, hanya HMAC hash disimpan, sekali pakai, 3 salah invalidasi,
+   resend cooldown 60 detik; validasi hanya di Edge Function/server.
+7. Token/refresh/device di Credential Manager (bukan file teks); sesi pending tidak disimpan; sesi
+   verified auto-resume setelah mati listrik. Trusted device tidak OTP harian; OTP wajib pada perangkat
+   pertama, logout manual, dan setelah revoke.
 8. Panel profil: status sync/Drive, lepas slot, Kunci Layar (tanpa putus sesi), Logout (flush draf dulu;
    sesi hanya perangkat ini; bersihkan token+memori; kembali Sign In). Idle-lock 15 default min 1.
 9. Password min 10 + 1 huruf besar + 1 angka; reset via email (bukan pertanyaan keamanan/Recovery Key).
@@ -85,7 +91,7 @@ Selalu jalankan pytest + uji RLS sebelum menyatakan selesai; laporkan hasil apa 
     `Kasir: <nama>`; struk `Ksr : <nama>` (sesuai gambar contoh).
 18. Jangan CDN/font remote; aset lokal; printer ganda thermal + F4 silent; antrean persist retry.
 19. Mode latihan = flag per toko + alur Bersihkan Data Latihan (purge server) sebelum go-live.
-20. Gate QC PRD §16 (Q1–Q12) + gate bisnis wajib lulus sebelum lanjut/operasional; jangan loncat tahap.
+20. Gate QC PRD §16 (Q1–Q13) + gate bisnis wajib lulus sebelum lanjut/operasional; jangan loncat tahap.
 21. Perubahan aturan hanya oleh pengguna via update PRD; AI tidak mengarang aturan.
 22. Kuota gratis: jaga DB kecil (dokumen Drive, kompaksi first-open, pagination); pantau usage; jangan
     simpan blob di Postgres.

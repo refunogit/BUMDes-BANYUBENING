@@ -1,4 +1,4 @@
-# UAT P20 — QC Q1–Q12 dan Gate Bisnis
+# UAT P20 — QC Q1–Q13 dan Gate Bisnis
 
 Tanggal: 17 Desember 2026  
 Lingkungan otomatis: Python 3.11, pytest, PGlite seluruh migrasi, Tailwind build, Node `--check`.  
@@ -19,7 +19,7 @@ python -m py_compile bumdes.spec
 | ID | Skenario wajib | Bukti otomatis / lokasi uji | Hasil |
 |---|---|---|---|
 | Q1 | Mati listrik, form/kalkulator kosong, restore halaman/nilai/kursor | `tests/test_hot_exit.py`, `tests/test_pos.py` | Lulus |
-| Q2 | Dua perangkat identik; login ke-4 ditolak; cabut lalu pengganti masuk | `scripts/test_db.mjs` P2; `tests/test_auth.py`; `tests/test_shell.py` | Lulus |
+| Q2 | Dua perangkat identik; login ke-4 ditolak; cabut lalu pengganti wajib OTP dan masuk | `scripts/test_db.mjs` P2; `tests/test_auth.py`; `tests/test_shell.py` | Lulus |
 | Q3 | Jaringan putus: banner, simpan terkunci, draf lokal aman | `tests/test_shell.py`; UI `offline`/`online` di `app.js` | Lulus |
 | Q4 | First-open 2028, verifikasi rekap 2027 dulu, hapus non-aset ≤2026, aset permanen utuh | `scripts/test_db.mjs` P16; `tests/test_rotation.py` | Lulus |
 | Q5 | Cleaner otomatis/manual; sampah hilang, draf aktif/token/device aman | `tests/test_maintenance.py`; `scripts/test_db.mjs` P17 | Lulus |
@@ -30,6 +30,7 @@ python -m py_compile bumdes.spec
 | Q10 | Token bocor + device tak terdaftar ditolak RLS | `scripts/test_db.mjs` RLS/P2 | Lulus |
 | Q11 | Arsip terverifikasi → hapus detail → `year_summaries`; rantai saldo | `scripts/test_db.mjs` P16; `tests/test_rotation.py` | Lulus |
 | Q12 | Diskon manual nominal/% per item/transaksi, net omzet, teraudit | `scripts/test_pos.py`; `scripts/test_db.mjs` P7 | Lulus |
+| Q13 | Google satu tombol; pending ditolak RLS; OTP TTL/single-use/3 salah/cooldown; trusted device; batas tiga | `scripts/test_db.mjs` P21; `tests/test_auth.py`; `tests/test_mfa_contract.py`; `UAT-P21-MFA-OTP.md` | Otomatis lulus; UAT cloud wajib |
 
 ## Gate bisnis
 
@@ -38,7 +39,7 @@ python -m py_compile bumdes.spec
 - Pajak 0,5% dan contoh tier 1%/10%/0: `scripts/test_db.mjs` P14.
 - LPJ tepat 28 halaman: `tests/test_reports.py` dan `scripts/test_db.mjs` P14.
 - Struk 58 mm/32 kolom/token 20 digit/DUPLIKAT: `tests/test_printing.py`; P8.
-- Batas tiga perangkat: `scripts/test_db.mjs` P2/P20.
+- Batas tiga perangkat verified+trusted: `scripts/test_db.mjs` P2/P20/P21.
 - RLS seluruh tabel publik: `get_security_status` → `tables_without_rls = []`.
 - Kompaksi hanya setelah arsip terverifikasi: `complete_year_compaction` menolak arsip tanpa checksum,
   ukuran, kategori `ARSIP`, dan `verified_at`.
@@ -50,7 +51,8 @@ python -m py_compile bumdes.spec
 - [ ] Data latihan di-purge.
 - [ ] Saldo awal dan subledger balance.
 - [ ] Profil dan logo permanen tersedia.
-- [ ] Supabase Auth, RLS, dan tiga perangkat diuji pada project produksi.
+- [ ] Supabase Auth, RLS, tiga perangkat, Google + OTP MFA, dan Edge Function diuji pada project
+      produksi; bukti tambahan ada di `docs/uat/UAT-P21-MFA-OTP.md`.
 - [ ] Google Drive OAuth `drive.file`, rotasi, dan kompaksi diuji dengan akun produksi.
 - [ ] Printer thermal 58 mm dan printer F4 diuji di PC bersih.
 - [ ] Cleaner, Bell, Hot Exit, pajak, dan tier dikonfirmasi.

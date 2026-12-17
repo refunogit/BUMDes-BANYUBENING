@@ -69,3 +69,28 @@ def test_http_error_is_explicit(settings: Settings) -> None:
 def test_missing_configuration_fails_fast() -> None:
     with pytest.raises(SupabaseError, match="belum dikonfigurasi"):
         SupabaseGateway(Settings(environment="test", supabase_url="", supabase_anon_key=""))
+
+
+def test_functions_invoke_uses_edge_function_path_and_auth_context(settings: Settings) -> None:
+    captured: dict[str, httpx.Request] = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        captured["request"] = request
+        return httpx.Response(200, json={"status": "OK"})
+
+    with SupabaseGateway(settings, transport=httpx.MockTransport(handler)) as gateway:
+        context = RequestContext(
+            access_token="access-token",
+            device_id=UUID("30000000-0000-4000-8000-000000000001"),
+        )
+        result = gateway.functions_invoke(
+            "mfa-otp",
+            {"action": "send"},
+            context=context,
+        )
+
+    request = captured["request"]
+    assert result == {"status": "OK"}
+    assert request.url.path == "/functions/v1/mfa-otp"
+    assert request.headers["authorization"] == "Bearer access-token"
+    assert request.headers["x-device-id"] == str(context.device_id)

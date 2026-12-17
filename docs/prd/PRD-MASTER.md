@@ -9,6 +9,7 @@
 | Arsitektur | 100% ONLINE: Supabase (Postgres+Auth+RLS+Edge) sumber kebenaran tunggal; Google Drive (drive.file) brankas dokumen; lokal HANYA buffer draf tipis Hot Exit |
 | Peran | TUNGGAL Kasir (satu akun per toko, kewenangan penuh tanpa batas); di struk berlabel Ksr |
 | Sumber kebenaran | Dokumen ini. Mockup/gambar = arah visual; bila berbeda, DOKUMEN MENANG |
+| Tambahan resmi | P21 Google Sign Up/Sign In + OTP MFA dan trusted device, atas permintaan pemilik |
 
 ## 0. Riwayat keputusan terkunci (seluruh Q&A)
 | Topik | Keputusan final |
@@ -80,14 +81,23 @@ surcharge MDR ke pelanggan, integrasi API PPOB, role/sub-akun selain Kasir tungg
 - Sign Up: Google satu langkah ATAU form nama toko, email, password min 10, konfirmasi, verifikasi email;
   membuat toko + AKUN TUNGGAL (Kasir). Pengguna email/password tetap diberi tombol hubungkan Drive.
 - Google OAuth: browser bawaan OS; PKCE + state acak anti-pembajakan; loopback redirect lokal sementara
-  ditutup segera setelah otorisasi; satu consent = identitas + drive.file.
+  ditutup segera setelah otorisasi; satu consent = identitas + drive.file. Satu tombol "Masuk dengan
+  Google" menangani Sign Up (profil baru) dan Sign In (profil lama) secara otomatis.
+- P21 OTP MFA: setelah OAuth/identity berhasil, sesi tetap Pending Verification; data kasir/transaksi
+  DITOLAK server sampai OTP sah. Edge Function membuat 6 angka acak, TTL 300 detik (kebijakan 3–5 menit),
+  hanya HMAC-SHA-256 hash yang disimpan, dikirim via email (Resend/Brevo) atau WhatsApp
+  (Fonnte/Wablas/Cloud API). Kode sekali pakai; 3 salah menginvalidasi; resend cooldown 60 detik.
 - Sesi: token sesi, refresh token Google, device_id → Windows Credential Manager (bukan file teks).
-  Setelah mati listrik, resume langsung ke halaman input terakhir tanpa tertahan Sign In.
-- Batas 3 perangkat per toko: device_id unik + nama komputer; setelah login server cek jumlah perangkat
-  aktif dalam transaksi terkunci (advisory lock/FOR UPDATE). Slot <3 → daftarkan+izinkan; slot =3 →
-  Kelola Perangkat (daftar 3 + waktu aktif terakhir) untuk cabut; dicabut → sesi invalid real-time.
-- RLS: setiap request wajib identitas akun (toko) + device_id terdaftar aktif; perangkat tak tercatat
-  DITOLAK meski token bocor / aplikasi disalin ilegal.
+  Sesi Pending Verification tidak disimpan sebagai sesi aktif. Setelah mati listrik, resume langsung ke
+  halaman input terakhir tanpa tertahan Sign In hanya jika sesi dan trusted device masih sah.
+- Batas 3 perangkat verified+trusted per toko: device_id unik + nama komputer; setelah login dan OTP
+  server cek jumlah perangkat dalam transaksi terkunci (advisory lock/FOR UPDATE). Slot <3 → pending lalu
+  OTP; slot =3 → Kelola Perangkat (daftar 3 + waktu aktif terakhir) untuk cabut; dicabut → sesi invalid
+  real-time + wajib OTP. Trusted device tidak OTP harian; wajib OTP pada perangkat pertama, logout manual,
+  dan setelah revoke.
+- RLS: setiap request wajib identitas akun (toko) + device_id terdaftar verified+trusted + session_id
+  Auth yang terikat di mfa_session_id; perangkat pending/tak tercatat DITOLAK meski token bocor,
+  device_id disalin, atau aplikasi disalin ilegal. OTP dan verifikasi juga diikat ke sesi yang sama.
 - Panel profil (bukan halaman penuh): status koneksi & sync draf; status Drive; lepas slot perangkat;
   Kunci Layar (jeda tanpa putus sesi); Logout.
 - Logout: flush draf terakhir ke Supabase dulu (bila offline: konfirmasi simpan-draf-lokal); akhiri sesi
@@ -241,7 +251,9 @@ Kasir (nominal/% per item & per transaksi) mengurangi omzet net; CUKUP TERAUDIT;
 BR-40 jadwal/prosedur server zona WIB; catch-up timestamp nyata. BR-41 draf version counter; konflik →
 prompt pilih/merge. BR-42 peran TUNGGAL Kasir (satu akun per toko, kewenangan penuh; label struk Ksr;
 tanpa role/sub-akun lain). BR-43 approval berpassword HANYA aksi destruktif (void besar, hapus master,
-buka periode, override stok negatif).
+buka periode, override stok negatif). BR-44 Google Sign Up/Sign In memakai satu tombol; sesi pending
+terkunci sampai OTP; OTP 6 angka acak TTL 3–5 menit, HMAC hash, sekali pakai, 3 salah invalidasi, resend
+60 detik; hanya perangkat verified+trusted yang dihitung aktif (maksimal 3).
 
 ## 12. NFR
 Online inti; posting butuh jaringan; startup <5s; ketikan→buffer ≤10ms; debounce remote 1–2s; banner
@@ -291,9 +303,10 @@ P6 POS + kalkulator + diskon manual + hold; P7 bayar lunas/sebagian/hutang + pem
 tersatu + cicilan + invoice F4; P12 laporan 8 + Excel + unggah Drive; P13 tutup buku + grace + catch-up;
 P14 pajak + bagi hasil + LPJ + Drive; P15 aset + payroll; P16 Drive rotasi first-open + verifikasi + kompaksi;
 P17 cache cleaner; P18 Bell Badge + log sync; P19 UI shell + dashboard cards + offline banner + Kunci Layar +
-panel logout + Kelola Perangkat; P20 hardening + installer + manual + UAT online.
-Gate QC §16 (Q1–Q12) + gate bisnis (balance, rantai, pajak, tier, LPJ, struk 32 kolom, printer ganda,
-installer PC bersih) wajib lulus sebelum lanjut/operasional.
+panel logout + Kelola Perangkat; P20 hardening + installer + manual + UAT online; P21 Google + OTP MFA,
+trusted device, Edge Function, dan panduan penyedia email/WhatsApp.
+Gate QC §16 (Q1–Q13) + gate bisnis (balance, rantai, pajak, tier, LPJ, struk 32 kolom, printer ganda,
+installer PC bersih, OTP MFA/trusted device) wajib lulus sebelum lanjut/operasional.
 
 ## 16. Daftar uji QC & keandalan (wajib lulus)
 Q1 Mati listrik tanpa UPS: setengah form/kalkulator kolom wajib kosong → putus paksa → buka ulang mendarat
@@ -314,6 +327,9 @@ Q11 Kompaksi: tahun ≤ current−2 diarsip Drive terverifikasi → baris Postgr
    tersambung; laporan tahun lama baca-saja arsip; rantai saldo tetap benar.
 Q12 Diskon manual Kasir: nominal/% per item & per transaksi mengurangi omzet net; teraudit; tanpa diskon
    otomatis; tanpa approval (approval hanya aksi destruktif lain).
+Q13 Google satu tombol membuat/melanjutkan profil; pending ditolak RLS; OTP TTL/single-use/3 salah/
+   cooldown 60 detik; trusted device tanpa OTP harian; logout/revoke wajib OTP; perangkat ke-4 ditolak
+   sampai pencabutan + OTP.
 
 ## 17. Go-live, sign-off, maintenance
 Go-live: data latihan di-purge; saldo awal subledger balance; profil+logo (Drive aset permanen); Drive
@@ -429,7 +445,8 @@ red; konfirmasi destruktif + approval password; diskon manual input Kasir; badge
 L01 Sign In: split 50:50; kiri form 440 (logo 40; heading 26; sub 13; tombol Google full-width; divider
   "atau"; email+password 44 radius 8 + toggle mata; "Lupa password?" sky; error netral inline 12 red; jeda
   bertahap banner; tautan Sign Up; footer v4.0 © 2026). Kanan gradasi sky→navy + 3 chip (100% Online, LPJ
-  Otomatis, Struk 58mm). Tanpa akun demo.
+  Otomatis, Struk 58mm). Tanpa akun demo. L01-A OTP: tujuan tersamar, countdown 5 menit, resend 60 detik,
+  input 6 angka, Ganti Akun, dan layar batas perangkat dengan Kelola Perangkat/Coba Lagi.
 L02 Sign Up: kiri form (nama toko, email, password min 10 + meter, konfirmasi, info verifikasi email;
   tombol Google satu langkah; tautan Sign In). Setelah daftar email → layar verifikasi.
 L03 Verifikasi/Reset: kartu center (status verifikasi / form reset email / form password baru min 10).

@@ -163,12 +163,31 @@ th, td { padding: 11px 12px; border-bottom: 1px solid var(--border); }
 .modal-backdrop {
   position: fixed; inset: 0; z-index: 50; background: rgba(15,23,42,.45); display: grid; place-items: center;
 }
+.devices-modal { z-index: 110; }
 .modal { width: 420px; background: var(--card); color: var(--ink); border-radius: 8px; padding: 20px; box-shadow: var(--shadow); }
 .modal.wide { width: 560px; }
 .modal h2 { margin: 0; font-size: 18px; }
 .modal p { color: var(--slate); line-height: 1.5; }
 .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
 .lock-overlay { position: fixed; inset: 0; z-index: 80; background: rgba(12,74,110,.94); backdrop-filter: blur(8px); display: grid; place-items: center; color: #fff; }
+.auth-overlay { z-index: 90; }
+.mfa-overlay { z-index: 95; }
+.device-limit-overlay { z-index: 96; }
+.auth-card { width: 440px; max-height: 92vh; overflow: auto; }
+.auth-form { display: grid; gap: 10px; margin-top: 12px; }
+.auth-form .button { width: 100%; margin-top: 0; }
+.auth-divider { display: flex; align-items: center; gap: 10px; margin: 16px 0 4px; color: #bae6fd; font-size: 12px; }
+.auth-divider::before, .auth-divider::after { content: ""; height: 1px; flex: 1; background: rgba(255,255,255,.2); }
+.otp-code { text-align: center; font-size: 24px; font-weight: 700; letter-spacing: 10px; font-variant-numeric: tabular-nums; }
+.auth-card .link-button { color: #bae6fd; margin-top: 10px; }
+.auth-card .card-subtitle { color: #e0f2fe; }
+.device-limit-card { width: 520px; text-align: left; }
+.device-limit-card .device-list { max-height: 250px; overflow: auto; }
+.device-limit-card .device-item { background: var(--card); color: var(--ink); }
+.device-limit-card .device-item small { color: var(--slate); }
+.device-limit-card .device-item .button { flex-shrink: 0; }
+.device-limit-actions { display: grid; gap: 8px; margin-top: 16px; }
+.device-limit-actions .button { width: 100%; margin-top: 0; }
 .lock-card { width: 380px; text-align: center; background: rgba(255,255,255,.09); border: 1px solid rgba(255,255,255,.18); border-radius: 12px; padding: 28px; }
 .lock-logo { width: 56px; height: 56px; margin: 0 auto 16px; border-radius: 12px; background: var(--sky); display: block; object-fit: cover; }
 .lock-card .input { margin-top: 14px; background: #fff; color: #0f172a; }

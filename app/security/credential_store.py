@@ -26,6 +26,7 @@ class CredentialStore(ABC):
     session_key = "session"
     device_key = "device"
     buffer_key_name = "hot-exit-key"
+    otp_required_key = "otp-required-device"
 
     @abstractmethod
     def _set(self, key: str, value: str) -> None:
@@ -68,6 +69,17 @@ class CredentialStore(ABC):
 
     def clear_device_id(self) -> None:
         self._delete(self.device_key)
+
+    def require_otp_on_next_login(self, device_id: UUID) -> None:
+        """Tandai logout manual/sesi dicabut agar login berikutnya wajib OTP."""
+
+        self._set(self.otp_required_key, str(device_id))
+
+    def is_otp_required(self, device_id: UUID) -> bool:
+        return self._get(self.otp_required_key) == str(device_id)
+
+    def clear_otp_requirement(self) -> None:
+        self._delete(self.otp_required_key)
 
     def get_or_create_buffer_key(self) -> bytes:
         raw = self._get(self.buffer_key_name)

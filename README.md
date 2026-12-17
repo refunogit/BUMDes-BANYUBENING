@@ -14,7 +14,7 @@ aturan AGENTS.md. Seluruh tujuan, batasan, modul, aturan bisnis, invarian, layar
 risiko, roadmap, dan gate QC dicakup. Jika terjadi perbedaan redaksional, **PRD-MASTER.md yang menang**;
 mockup dan gambar hanya menjadi arah visual.
 
-> **Status implementasi:** implementasi P1–P20 dan pengujian otomatis sudah tersedia, termasuk
+> **Status implementasi:** implementasi P1–P21 dan pengujian otomatis sudah tersedia, termasuk
 > installer, logo Windows, manual, hardening, dan matriks UAT. Aplikasi tetap berstatus **release
 > candidate** sampai UAT pada Supabase Cloud, Google Drive, printer, dan PC Windows bersih mendapat
 > sign-off. Baca panduan pemula di bawah sebelum melakukan instalasi atau go-live.
@@ -43,6 +43,7 @@ transaksi resmi. Jika internet mati, ketikan boleh disimpan sebagai **draf**. Dr
 | Belum ada file `.exe`, hanya ada source code | [Build aplikasi dan installer](#build-exe-dan-installer-untuk-developer) |
 | Supabase sudah siap dan aplikasi sudah terpasang | [Menghubungkan Supabase](#menghubungkan-supabase) |
 | Ingin memakai laporan yang masuk ke Google Drive | [Menghubungkan Google Drive](#menghubungkan-google-drive) |
+| Ingin masuk dengan Google dan kode OTP | [Masuk dengan Google + kode OTP](#masuk-dengan-google--kode-otp) |
 | Sudah selesai memasang dan menghubungkan | [Pemakaian pertama kali](#pemakaian-pertama-kali) |
 | Ingin menjual barang hari ini | [Cara mencatat penjualan](#cara-mencatat-penjualan) |
 | Ada pesan error | [Pemecahan masalah](#pemecahan-masalah-untuk-pemula) |
@@ -274,23 +275,23 @@ Jika diminta database password, masukkan password database yang dibuat pada lang
 Periksa lebih dahulu tanpa mengubah data:
 
 ```powershell
-supabase db push --dry-run --remote
+supabase db push --dry-run --linked
 ```
 
 Baca daftar migrasi yang akan dijalankan. Jika sudah benar dan proyek masih kosong/baru, jalankan:
 
 ```powershell
-supabase db push --remote
+supabase db push --linked
 ```
 
 Perintah ini membuat tabel, fungsi RPC, policy RLS, dan data awal skema yang dibutuhkan aplikasi.
-**Jangan menjalankan `supabase db reset --remote` pada database toko yang sudah berisi data.** Perintah
+**Jangan menjalankan `supabase db reset --linked` pada database toko yang sudah berisi data.** Perintah
 itu dapat menghapus seluruh isi database.
 
 Periksa keadaan migrasi kapan saja dengan:
 
 ```powershell
-supabase migration list --remote
+supabase migration list --linked
 ```
 
 #### 4. Mengambil URL dan anon public key
@@ -321,17 +322,26 @@ datanya tetap bergantung pada **RLS** dan policy akun+perangkat.
 4. Buka **Authentication → URL Configuration**.
 5. Atur **Site URL**. Untuk aplikasi desktop yang selalu kembali ke loopback lokal, dapat menggunakan
    alamat lokal yang valid, misalnya `http://127.0.0.1`.
-6. Tambahkan **Redirect URLs** berikut agar callback loopback aplikasi diterima:
+6. Periksa **Redirect URLs** untuk callback loopback aplikasi. Supabase Auth saat ini menerima alamat
+   IP loopback literal `127.0.0.1` dengan port berapa pun sesuai RFC 8252. Karena aplikasi memang
+   memakai `127.0.0.1`, pada versi tersebut **tidak perlu menambahkan wildcard**.
+
+   Jika versi/self-hosted Supabase Anda mewajibkan entri allowlist, gunakan pola berikut:
 
 ```text
-http://127.0.0.1:*/callback
+http://127.0.0.1:*/callback**
 ```
 
-Alur aplikasi memakai `127.0.0.1` dengan port sementara. Pola di atas mengizinkan port loopback yang
-berubah-ubah. Jangan menambahkan wildcard domain internet yang luas.
+   Dua bintang di belakang `callback` mencakup query `?state=...` yang memang dipakai aplikasi untuk
+   membawa state OAuth kembali. Jangan menambahkan wildcard domain internet yang luas.
 
-> Jika dashboard Supabase tidak menerima pola tersebut, gunakan build aplikasi yang memakai port
-> loopback tetap dan daftarkan URL callback persisnya. Jangan mematikan pemeriksaan redirect.
+> Jangan mengganti `127.0.0.1` menjadi `localhost`, karena aturan loopback dan host yang dipakai
+> aplikasi berbeda. Jika memakai port loopback tetap pada build khusus, daftarkan URL lengkap beserta
+> pola query state-nya. Jangan mematikan pemeriksaan redirect.
+
+Catatan untuk pengembang: GoTrue memakai parameter `state` tingkat atas untuk hubungan dengan provider.
+Aplikasi karena itu menaruh state miliknya di dalam query `redirect_to`; GoTrue mengembalikannya bersama
+`code`, lalu aplikasi membandingkan state secara aman. Jangan menghapus pemeriksaan ini.
 
 #### 6. Menyalakan provider Google
 
@@ -349,15 +359,284 @@ https://PROJECT-REF-ANDA.supabase.co/auth/v1/callback
 
 5. Pastikan callback tersebut juga ada di **Google Cloud → OAuth Client → Authorized redirect URIs**.
 6. Simpan perubahan di Supabase.
+7. Pastikan email akun sudah **terverifikasi**. Supabase otomatis menautkan identitas Google dengan
+   pengguna yang memiliki email terverifikasi sama. Dengan begitu, email yang dahulu mendaftar melalui
+   email/password melanjutkan toko yang sama, bukan membuat toko kedua. Jangan menonaktifkan konfirmasi
+   email sembarangan karena penautan otomatis bergantung pada email yang dapat dipercaya.
 
-#### 7. Memeriksa koneksi
+#### 7. Menyiapkan OTP MFA untuk Google dan perangkat baru
+
+Bagian ini **wajib** jika tombol **Masuk dengan Google** dan OTP akan dipakai. Lakukan setelah provider
+Google aktif dan sebelum aplikasi dipakai untuk transaksi nyata.
+
+##### 7.1 Pahami alur servernya
+
+```text
+Aplikasi desktop
+  │ 1. Masuk dengan Google (PKCE + state)
+  ▼
+Supabase Auth ── 2. identitas Google sah, tetapi perangkat masih PENDING
+  │
+  │ 3. panggil Edge Function "mfa-otp" dengan JWT + device_id
+  ▼
+Edge Function mfa-otp
+  ├─ membuat 6 angka acak
+  ├─ membuat HMAC-SHA-256 hash (kode asli tidak disimpan)
+  ├─ menyimpan hash + kedaluwarsa di auth_otp_challenges
+  └─ mengirim kode melalui email atau WhatsApp
+  │
+  │ 4. pengguna memasukkan kode
+  ▼
+Edge Function + Postgres memeriksa hash secara atomik
+  │
+  └─ benar → mfa_verified_at + trusted_at + mfa_session_id terisi → RLS membuka data toko
+```
+
+Yang menjadi penjaga adalah **RLS dan fungsi database**, bukan hanya tampilan aplikasi. Selama perangkat
+belum trusted, kueri transaksi/kasir ditolak walaupun seseorang membawa JWT yang sah.
+
+`mfa_session_id` adalah pengikat antara perangkat dan **sesi login Supabase yang sedang dipakai**. Sesi
+pending tidak dapat meminjam `device_id` perangkat trusted hanya dengan mengubah header permintaan.
+Setiap sesi baru harus menyelesaikan OTP; sesi yang sama tetap dapat dilanjutkan tanpa OTP harian.
+
+##### 7.2 Terapkan database dan Edge Function
+
+> **Jangan menjalankan `supabase db reset --linked` pada database yang sudah berisi data toko.**
+
+Dari folder repositori, dengan Supabase CLI yang sudah login dan terhubung ke proyek:
+
+```powershell
+# 1. Terapkan tabel auth_otp_challenges, fungsi verifikasi, dan RLS terbaru.
+supabase db push --linked
+
+# 2. Pasang Edge Function. JWT diverifikasi (lihat supabase/config.toml).
+supabase functions deploy mfa-otp --project-ref PROJECT-REF-ANDA
+```
+
+Untuk proyek yang memakai perintah `--project-ref`, samakan semua perintah berikut dengan proyek yang
+sama. Jangan memasang fungsi ini ke proyek latihan lalu mengira proyek produksi sudah terlindungi.
+
+##### 7.3 Buat rahasia OTP
+
+Semua nilai di bawah adalah **secret server**. Jangan menaruhnya di `.env.local` aplikasi, source code,
+Git, screenshot, atau chat. Aplikasi desktop hanya mendapat URL Supabase dan anon public key.
+
+Buat `OTP_PEPPER` minimal 32 karakter. Cara mudah di PowerShell dari folder yang memiliki Python:
+
+```powershell
+python -c "import secrets; print(secrets.token_hex(32))"
+```
+
+Simpan hasil acak tersebut pada pengelola rahasia. Jika pepper diganti, OTP lama menjadi tidak dapat
+diverifikasi; pengguna perlu meminta kode baru.
+
+Variabel yang selalu dipakai fungsi:
+
+| Nama | Wajib | Fungsi |
+|---|---|---|
+| `OTP_PEPPER` | Ya | Rahasia HMAC untuk mengacak kode sebelum disimpan. |
+| `OTP_EMAIL_PROVIDER` | Untuk email | `resend` atau `brevo`. |
+| `OTP_EMAIL_FROM` | Untuk email | Alamat pengirim yang sudah diverifikasi penyedia. |
+| `OTP_EMAIL_FROM_NAME` | Tidak | Nama pengirim; contoh `BUMDes Banyu Bening`. |
+| `OTP_WHATSAPP_PROVIDER` | Untuk WhatsApp | `fonnte`, `wablas`, atau `cloud`. |
+| `OTP_WHATSAPP_TO` | Untuk WhatsApp | Nomor WhatsApp resmi toko. Boleh ditulis `0812...`; fungsi mengubahnya ke `+62...`. |
+| `OTP_WHATSAPP_ALLOWED_NUMBERS` | Tidak | Pilihan tambahan berisi nomor resmi, dipisah koma. Jika hanya daftar ini yang diisi, nomor pertama menjadi tujuan saat kolom nomor dikosongkan. |
+
+`OTP_WHATSAPP_TO` adalah pengaman penting. Jangan mengizinkan sesi pending mengetik nomor tujuan bebas,
+karena orang yang mengambil alih sesi dapat mengirim OTP ke nomornya sendiri. Aplikasi hanya menerima
+nomor yang sama dengan `OTP_WHATSAPP_TO` atau yang tercantum di `OTP_WHATSAPP_ALLOWED_NUMBERS`.
+Jika kolom nomor pada layar dikosongkan, server memakai `OTP_WHATSAPP_TO`. Jika hanya
+`OTP_WHATSAPP_ALLOWED_NUMBERS` yang diisi, server memakai nomor pertama pada daftar itu.
+
+Isi secret berikut **hanya untuk penyedia yang dipilih**:
+
+| Penyedia | Secret tambahan |
+|---|---|
+| Resend | `RESEND_API_KEY` |
+| Brevo | `BREVO_API_KEY` |
+| Fonnte | `FONNTE_TOKEN` |
+| Wablas | `WABLAS_TOKEN` dan `WABLAS_URL` |
+| WhatsApp Cloud API | `WHATSAPP_CLOUD_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, dan `WHATSAPP_CLOUD_API_VERSION`; `WHATSAPP_CLOUD_TEMPLATE_NAME` dan `WHATSAPP_CLOUD_TEMPLATE_LANGUAGE` untuk template |
+
+`SUPABASE_URL`, `SUPABASE_ANON_KEY`, dan `SUPABASE_SERVICE_ROLE_KEY` disediakan lingkungan Supabase
+Edge Functions. **Service-role key hanya boleh berada di server**, karena melewatinya dari aplikasi akan
+merusak seluruh perlindungan RLS.
+
+##### 7.4 Pilih penyedia: biaya dan kemudahan
+
+Harga dan kuota berubah. Tabel ini adalah panduan memilih, **bukan janji harga**. Selalu periksa halaman
+harga resmi sebelum go-live.
+
+| Jalur/penyedia | Kemudahan | Gambaran biaya/kuota | Kapan dipilih |
+|---|---|---|---|
+| **Email — Resend** | API sederhana; cocok untuk mulai cepat. | Umumnya tersedia tingkatan gratis, lalu mengikuti paket/pemakaian. | Pilihan awal yang praktis untuk email OTP. |
+| **Email — Brevo** | API email transaksional dan dashboard pengiriman tersedia. | Umumnya ada kuota gratis dengan batas harian/bulanan; cek ketentuan terbaru. | Jika sudah memakai Brevo atau membutuhkan dashboard email. |
+| **WhatsApp — Fonnte** | Gateway pihak ketiga yang umumnya mudah dihubungkan. | Mengikuti paket/layanan; cek masa aktif dan batas perangkat. | Jika mengutamakan kemudahan dan sudah memahami ketentuan gateway. |
+| **WhatsApp — Wablas** | Gateway pihak ketiga dengan URL dan token per akun. | Mengikuti paket/layanan; cek biaya dan dukungan. | Jika infrastruktur WhatsApp toko sudah memakai Wablas. |
+| **WhatsApp — WhatsApp Cloud API** | Resmi dari Meta; paling sesuai untuk penggunaan bisnis yang tertata. | Mengikuti harga/template Meta dan negara tujuan; memerlukan penyiapan bisnis. | Jika mengutamakan jalur resmi dan siap mengurus template. |
+
+Tautan resmi untuk memeriksa fitur dan biaya:
+
+- Resend: <https://resend.com/pricing>
+- Brevo: <https://www.brevo.com/pricing/>
+- Fonnte: <https://fonnte.com/>
+- Wablas: <https://wablas.com/>
+- WhatsApp Cloud API: <https://developers.facebook.com/docs/whatsapp/>
+
+**Rekomendasi sederhana:** mulai dengan email melalui Resend atau Brevo. Tambahkan WhatsApp hanya jika
+petugas memang lebih mudah menerima OTP melalui WhatsApp. Jangan mengaktifkan dua jalur sekaligus tanpa
+menguji pengiriman dan biayanya.
+
+**Catatan kekuatan faktor:**
+
+- Jika OTP dikirim ke Gmail yang sama dengan akun Google, faktor kedua terutama membuktikan akses ke
+  kotak masuk yang sama pada saat itu. Ini tetap menahan token/perangkat yang belum verified, tetapi
+  bukan saluran yang sepenuhnya terpisah dari Google.
+- WhatsApp dapat menjadi saluran yang lebih terpisah **asalkan nomor tujuan memang dikuasai pemilik/toko**.
+  Tetapkan nomor resmi dalam prosedur toko dan jangan memakai nomor pinjaman saat verifikasi.
+- Untuk gateway WhatsApp pihak ketiga, periksa apakah layanan tersebut resmi/partner, bagaimana nomor
+  terhubung, dan risiko pembatasan nomor. Jangan memakai nomor pribadi penting tanpa memahami risikonya.
+
+##### 7.5 Contoh memasang Email OTP
+
+Pilih **salah satu** penyedia. Verifikasi alamat/domain pengirim di dashboard penyedia terlebih dahulu.
+
+**Resend:**
+
+```powershell
+supabase secrets set --project-ref PROJECT-REF-ANDA `
+  OTP_PEPPER="HASIL_ACAK_MINIMAL_32_KARAKTER" `
+  OTP_EMAIL_PROVIDER="resend" `
+  OTP_EMAIL_FROM="otp@domain-anda.example" `
+  OTP_EMAIL_FROM_NAME="BUMDes Banyu Bening" `
+  RESEND_API_KEY="API_KEY_RESEND"
+```
+
+**Brevo:**
+
+```powershell
+supabase secrets set --project-ref PROJECT-REF-ANDA `
+  OTP_PEPPER="HASIL_ACAK_MINIMAL_32_KARAKTER" `
+  OTP_EMAIL_PROVIDER="brevo" `
+  OTP_EMAIL_FROM="otp@domain-anda.example" `
+  OTP_EMAIL_FROM_NAME="BUMDes Banyu Bening" `
+  BREVO_API_KEY="API_KEY_BREVO"
+```
+
+Ganti seluruh contoh, termasuk `domain-anda.example`. Jangan menyalin tanda backtick (`` ` ``) bila
+perintah dijalankan satu per satu; tanda itu hanya penyambung baris PowerShell.
+
+##### 7.6 Contoh memasang WhatsApp OTP
+
+Nomor boleh ditulis `081234567890`; fungsi mengubahnya ke format internasional `+6281234567890`.
+Ganti contoh nomor dengan nomor resmi toko. Jika petugas memakai nomor cadangan, tambahkan:
+
+```powershell
+supabase secrets set --project-ref PROJECT-REF-ANDA `
+  OTP_WHATSAPP_ALLOWED_NUMBERS="+628111111111,+628222222222"
+```
+
+Perintah di atas adalah tambahan; secret provider dan `OTP_WHATSAPP_TO` yang sudah dipasang tetap harus
+ada. Jangan menaruh nomor nasabah sebagai tujuan OTP.
+
+**Fonnte:**
+
+```powershell
+supabase secrets set --project-ref PROJECT-REF-ANDA `
+  OTP_PEPPER="HASIL_ACAK_MINIMAL_32_KARAKTER" `
+  OTP_WHATSAPP_PROVIDER="fonnte" `
+  OTP_WHATSAPP_TO="081234567890" `
+  FONNTE_TOKEN="TOKEN_FONNTE"
+```
+
+**Wablas:**
+
+```powershell
+supabase secrets set --project-ref PROJECT-REF-ANDA `
+  OTP_PEPPER="HASIL_ACAK_MINIMAL_32_KARAKTER" `
+  OTP_WHATSAPP_PROVIDER="wablas" `
+  OTP_WHATSAPP_TO="081234567890" `
+  WABLAS_TOKEN="TOKEN_WABLAS" `
+  WABLAS_URL="https://ALAMAT-SERVER-WABLAS-ANDA"
+```
+
+**WhatsApp Cloud API:**
+
+```powershell
+supabase secrets set --project-ref PROJECT-REF-ANDA `
+  OTP_PEPPER="HASIL_ACAK_MINIMAL_32_KARAKTER" `
+  OTP_WHATSAPP_PROVIDER="cloud" `
+  OTP_WHATSAPP_TO="081234567890" `
+  WHATSAPP_CLOUD_TOKEN="TOKEN_META" `
+  WHATSAPP_PHONE_NUMBER_ID="PHONE_NUMBER_ID" `
+  WHATSAPP_CLOUD_API_VERSION="VERSI_GRAPH_API_YANG_MASIH_DIDUKUNG" `
+  WHATSAPP_CLOUD_TEMPLATE_NAME="nama_template_otp" `
+  WHATSAPP_CLOUD_TEMPLATE_LANGUAGE="id"
+```
+
+Template Meta harus disetujui dan memiliki satu parameter isi untuk kode. Jika
+`WHATSAPP_CLOUD_TEMPLATE_NAME` tidak diisi, fungsi memakai pesan teks biasa. Pesan teks bebas dapat
+gagal di luar jendela layanan WhatsApp; karena itu **template autentikasi yang disetujui lebih disarankan
+untuk produksi**. Isi `WHATSAPP_CLOUD_API_VERSION` dengan versi Graph API yang masih didukung Meta,
+misalnya format `v23.0` sesuai yang tersedia di dashboard Meta. Fungsi sengaja tidak memakai versi lama
+sebagai default agar konfigurasi kedaluwarsa terlihat dan dapat diperbaiki.
+
+Jika email dan WhatsApp akan tersedia bersamaan, masukkan variabel email dan WhatsApp dalam satu
+perintah `supabase secrets set`, atau jalankan beberapa perintah tanpa menghilangkan variabel sebelumnya.
+
+##### 7.7 Memeriksa nama secret dan mencoba OTP
+
+```powershell
+supabase secrets list --project-ref PROJECT-REF-ANDA
+```
+
+Daftar hanya menampilkan nama, bukan nilai. Periksa bahwa `OTP_PEPPER` dan variabel penyedia yang dipilih
+sudah ada. Kemudian:
+
+1. Tutup dan buka kembali aplikasi.
+2. Klik **Masuk dengan Google** dengan akun pengujian.
+3. Pilih email atau WhatsApp.
+4. Pastikan tujuan tampil tersamar.
+5. Pastikan kode datang, hitung mundur 05:00 berjalan, dan tombol kirim ulang menunggu 60 detik.
+6. Masukkan kode salah tiga kali pada percobaan terpisah dan pastikan kode dibatalkan.
+7. Minta kode baru, masukkan kode yang benar, dan pastikan Dashboard terbuka.
+8. Tutup aplikasi lalu buka lagi: perangkat trusted tidak boleh diminta OTP setiap hari.
+9. Uji **Logout**, lalu masuk lagi: OTP harus diminta.
+10. Uji pencabutan perangkat dan pastikan aksesnya terputus.
+11. Untuk pengujian teknis, gunakan JWT sesi pending bersama `device_id` perangkat trusted. Permintaan
+    data kasir harus tetap menghasilkan nol baris karena `mfa_session_id` tidak cocok. Jangan hanya
+    mengandalkan layar yang tertutup.
+
+Jika pengiriman gagal, lihat **Supabase → Edge Functions → mfa-otp → Logs**. Log tidak boleh memuat kode
+OTP atau isi secret. Pesan kegagalan untuk pengguna cukup berupa “kode belum dapat dikirim”; detail
+provider disimpan di log server yang aksesnya dibatasi.
+
+##### 7.8 Pengembangan lokal
+
+Untuk Supabase lokal:
+
+```powershell
+supabase start
+supabase db reset
+supabase functions serve mfa-otp --env-file .env.functions.local
+```
+
+Isi `.env.functions.local` dengan `OTP_PEPPER` dan variabel provider. Simpan file itu hanya di komputer
+pengembang, jangan commit, dan jangan gunakan data/nomor nasabah untuk pengujian. Google lokal tetap
+menggunakan Client ID/Secret dan callback `http://127.0.0.1:54321/auth/v1/callback` seperti langkah
+sebelumnya. Gunakan akun dan nomor pengujian yang memang milik tim.
+
+---
+
+#### 8. Memeriksa koneksi
 
 1. Pastikan semua file migrasi sudah diterapkan.
 2. Tutup dan buka kembali aplikasi.
 3. Pilih **Daftar/Sign Up** jika ini toko baru, atau **Masuk/Sign In** jika akun sudah ada.
 4. Gunakan email dan password. Password minimal 10 karakter, memiliki satu huruf besar dan satu angka.
 5. Jika diminta verifikasi, buka email, klik tautannya, lalu kembali ke aplikasi.
-6. Setelah masuk, aplikasi harus dapat membuat/memanggil data toko dan mendaftarkan perangkat.
+6. Setelah masuk, selesaikan OTP pada perangkat baru. Setelah verifikasi, aplikasi harus dapat
+   membuat/memanggil data toko dan mendaftarkan perangkat sebagai trusted.
 
 Pemeriksaan teknis tambahan untuk developer:
 
@@ -539,13 +818,114 @@ Hati-hati: aplikasi tidak dapat mengunggah atau memverifikasi arsip sampai izin 
 
 ---
 
+## Masuk dengan Google + kode OTP
+
+Bagian ini menjelaskan cara masuk dengan bahasa paling sederhana. **Satu tombol yang sama** dipakai untuk
+**Daftar (Sign Up)** dan **Masuk (Sign In)**. Tidak ada tombol “Daftar dengan Google” yang berbeda.
+
+### Bayangkan dua pintu
+
+- **Pintu pertama: Google.** Google memeriksa bahwa email itu memang milik Anda.
+- **Pintu kedua: OTP.** Aplikasi mengirim enam angka ke email atau WhatsApp Anda. Angka itu menjadi
+  bukti kedua sebelum data kasir dibuka.
+
+Walaupun Google sudah berhasil, aplikasi **belum boleh membuka data kasir**. Statusnya masih
+**Pending Verification** atau **Menunggu Verifikasi**. Ini disengaja. Token yang berhasil dicuri saja
+tidak cukup untuk membaca atau mengubah transaksi.
+
+### Cara masuk langkah demi langkah
+
+1. Buka aplikasi **BUMDes Banyu Bening**.
+2. Klik **Masuk dengan Google**.
+3. Browser akan terbuka. Pilih akun Google yang digunakan toko.
+4. Jika email itu **belum pernah terdaftar**, aplikasi otomatis membuat profil toko dan satu akun
+   **Kasir**. Ini adalah proses Sign Up.
+5. Jika email itu **sudah terdaftar**, aplikasi melanjutkan akun dan toko yang sama. Ini adalah proses
+   Sign In. Supabase menautkan identitas Google ke pengguna dengan email terverifikasi yang sama. Tidak
+   akan dibuat toko atau akun Kasir kedua.
+6. Kembali ke aplikasi. Layar **Masukkan Kode OTP** akan tampil. Pilih jalur:
+   - **Kirim ke Gmail/email**, atau
+   - **Kirim ke WhatsApp**. Nomor tujuan sudah ditentukan server. Kosongkan kolom nomor untuk memakai
+     nomor resmi utama, atau isi nomor resmi/cadangan yang memang didaftarkan pengelola.
+7. Klik **Kirim Kode OTP**.
+8. Tujuan akan ditampilkan dalam bentuk **tersamar**. Contohnya `ka***@gmail.com` atau
+   `+62******01`. Angka lengkap tidak perlu ditampilkan lagi di layar.
+9. Buka email atau WhatsApp. Cari pesan dari BUMDes Banyu Bening.
+10. Ketik **6 angka** pada kolom OTP, lalu klik **Verifikasi & Buka Kasir**.
+11. Jika benar, perangkat menjadi **terverifikasi dan dipercaya**. Barulah aplikasi kasir terbuka.
+
+> Jangan berikan kode OTP kepada siapa pun. Petugas BUMDes, Supabase, Google, maupun penyedia WhatsApp
+> tidak memerlukan kode Anda untuk memberi bantuan.
+
+### Arti hitung mundur di layar OTP
+
+| Tampilan/aturan | Artinya |
+|---|---|
+| **Kode berlaku 05:00** | Kode hanya berlaku **5 menit** (300 detik). Setelah nol, minta kode baru. |
+| **Kirim ulang (60)** | Tunggu 60 detik sebelum meminta kode baru. Ini mencegah tombol diklik terus-menerus. |
+| Salah tiga kali | Kode aktif langsung dibatalkan. Minta kode baru setelah jeda. |
+| Kode hanya sekali pakai | Setelah berhasil, kode yang sama tidak dapat dipakai lagi. |
+| Kode baru menggantikan kode lama | Jangan memakai kode dari pesan yang lebih lama. |
+| Tujuan tersamar | Anda dapat mengenali tujuan tanpa membuka seluruh email/nomor di layar. |
+
+Kode tidak disimpan sebagai enam angka biasa. Server hanya menyimpan **HMAC-SHA-256 hash** dengan
+rahasia `OTP_PEPPER`. Jika tabel OTP terbaca, angka aslinya tetap tidak langsung terlihat.
+
+### Kapan perlu OTP lagi?
+
+Perangkat yang sudah dipercaya **tidak perlu OTP setiap hari**. OTP diminta lagi hanya ketika:
+
+1. perangkat itu **pertama kali** digunakan untuk masuk;
+2. pengguna memilih **Logout** secara manual;
+3. perangkat dicabut melalui **Kelola Perangkat**;
+4. server menyatakan sesi/perangkat sudah tidak aktif atau perlu verifikasi ulang.
+
+Menutup aplikasi, mati listrik, atau membuka aplikasi keesokan pagi **tidak otomatis meminta OTP**
+selama sesi dan perangkat masih sah serta dipercaya. Jika sesi tidak dapat dipercaya, aplikasi tetap
+meminta OTP walaupun perangkat sama.
+
+### Jika muncul “Slot Perangkat Penuh”
+
+Batasnya adalah **tiga perangkat aktif**. Perangkat keempat tidak boleh membuka data kasir.
+
+1. Pada layar **Slot Perangkat Penuh**, klik **Kelola Perangkat**.
+2. Lihat tiga perangkat beserta nama komputer dan waktu aktif terakhir.
+3. Pastikan perangkat yang akan dicabut memang sudah tidak dipakai.
+4. Klik **Cabut** pada perangkat lama dan konfirmasi.
+5. Tutup daftar, lalu klik **Coba Lagi**.
+6. Kirim dan masukkan OTP pada perangkat baru.
+
+Jangan mencabut perangkat orang lain yang sedang bertransaksi. Pencabutan membuat sesi perangkat itu
+kehilangan akses. Data tokonya tetap ada.
+
+### Jika salah memilih akun: klik “Ganti Akun”
+
+Klik **Ganti Akun** pada layar OTP. Aplikasi akan membuang sesi yang masih Pending Verification, tidak
+membuka data kasir, lalu kembali ke halaman masuk. Setelah itu pilih akun Google yang benar. Untuk
+keamanan, login berikutnya tetap memerlukan OTP.
+
+### Pilihan email atau WhatsApp untuk petugas
+
+| Pilihan | Kelebihan | Hal yang perlu diperhatikan |
+|---|---|---|
+| **Email OTP** | Biasanya paling sederhana dan murah; alamat mengikuti email akun Google/Supabase. | Periksa Spam; pengirim dan domain harus sudah diverifikasi; kuota penyedia perlu dipantau. |
+| **WhatsApp OTP** | Mudah dibaca dari ponsel; cocok jika petugas lebih aktif memakai WhatsApp. | Memerlukan nomor yang valid, penyedia, kuota/biaya, dan kadang template persetujuan. |
+
+Perbandingan penyedia secara lengkap, termasuk biaya dan cara memasangnya, ada di bagian
+[Menyiapkan penyedia OTP](#7-menyiapkan-otp-mfa-untuk-google-dan-perangkat-baru).
+
+---
+
 ## Pemakaian pertama kali
 
 Lakukan langkah ini sebelum transaksi nyata.
 
 1. **Buka aplikasi.** Pastikan tulisan **Online** terlihat.
-2. **Daftar sebagai toko baru** atau **Masuk** jika akun sudah ada.
-3. Simpan email dan password di tempat aman. Satu toko hanya memiliki satu akun dengan peran **Kasir**.
+2. Klik **Masuk dengan Google** jika itu cara yang dipilih toko. Email baru otomatis membuat profil;
+   email lama melanjutkan profil. Jika toko memakai email/password, gunakan form yang tersedia.
+3. Selesaikan **verifikasi OTP** pada perangkat baru. Setelah itu perangkat dipercaya dan tidak perlu OTP
+   setiap hari. Simpan email, password (jika ada), dan nomor tujuan OTP di tempat aman. Satu toko hanya
+   memiliki satu akun dengan peran **Kasir**.
 4. Isi **profil toko**: nama, alamat, telepon, dan informasi lain yang diminta.
 5. **Pasang logo** pada **Pengaturan → Profil & Logo**. Logo menjadi aset tetap dan tidak ikut terhapus
    saat rotasi. Jika tidak punya logo, gunakan `assets/logo/bumdes-logo-512.png`.
@@ -602,7 +982,9 @@ Besok pembeli membayar Rp10.000:
 1. Nyalakan PC dan internet.
 2. Buka **BUMDes Banyu Bening**.
 3. Tunggu sampai status menunjukkan **Online**.
-4. Jika sesi masih ada, aplikasi dapat melanjutkan sesi. Jika diminta login, masuk seperti biasa.
+4. Jika sesi masih ada dan perangkat dipercaya, aplikasi dapat melanjutkan sesi tanpa OTP. Jika diminta
+   login, masuk seperti biasa dan selesaikan OTP bila diminta. OTP tetap wajib setelah logout manual atau
+   pencabutan perangkat.
 5. Buka **Dashboard** untuk melihat ringkasan.
 6. Siapkan uang kembalian di laci. Catat saldo awal kas bila diminta prosedur toko.
 
@@ -986,11 +1368,11 @@ Coba logout/login. Jika perangkat sudah dicabut, minta perangkat aktif lain memu
 ### Supabase: migrasi gagal atau tidak sinkron
 
 1. Jangan menghapus tabel secara manual.
-2. Jalankan `supabase migration list --remote`.
+2. Jalankan `supabase migration list --linked`.
 3. Baca pesan error pertama, bukan hanya baris terakhir.
 4. Jika proyek sudah memiliki skema buatan tangan, konsultasikan `supabase db pull` dengan pendamping
    teknis agar riwayat migrasi tidak bentrok.
-5. Jangan menjalankan `db reset --remote` pada data nyata.
+5. Jangan menjalankan `db reset --linked` pada data nyata.
 
 ### Google dan Drive
 
@@ -998,11 +1380,38 @@ Coba logout/login. Jika perangkat sudah dicabut, minta perangkat aktif lain memu
 |---|---|
 | `redirect_uri_mismatch` | Samakan callback di Google Cloud dengan callback yang ditampilkan Supabase, termasuk `http/https` dan port. |
 | `Access blocked` / aplikasi belum diverifikasi | Tambahkan akun ke Test users saat Testing, atau selesaikan verifikasi/publikasi Google. |
-| Browser kembali tetapi aplikasi tidak terhubung | Periksa Redirect URL `http://127.0.0.1:*/callback`, Client ID/Secret, dan status provider Supabase. |
+| Browser kembali tetapi aplikasi tidak terhubung | Pastikan aplikasi memakai callback `http://127.0.0.1:<port>/callback`, bukan `localhost`; periksa Client ID/Secret dan provider Supabase. Supabase modern menerima IP loopback literal dengan port dinamis. |
+| `State OAuth tidak cocok` / batas waktu otorisasi habis | Tutup alur lama, klik **Masuk dengan Google** sekali lagi, dan jangan memakai ulang URL callback. Pastikan hanya satu proses aplikasi yang menunggu login serta jam Windows benar. |
 | Izin Drive tidak muncul | Pastikan scope `drive.file` ditambahkan pada OAuth consent screen dan provider/alur login meminta scope tersebut. |
 | Drive dulu bisa, sekarang gagal | Buka izin akun Google, berikan ulang consent, dan periksa apakah aplikasi masih Testing. |
 | `storage quota` / kuota penuh | Periksa kuota Supabase dan Drive. Jangan menghapus file lama sebelum rekap/arsip terverifikasi. |
 | File tidak terlihat | Pastikan memakai akun Google yang sama dan lihat file buatan aplikasi, bukan mengira aplikasi dapat membaca seluruh Drive. |
+
+### OTP dan perangkat trusted
+
+| Pesan/gejala | Penyebab yang mungkin | Yang dilakukan |
+|---|---|---|
+| **Kode tidak muncul di email/WhatsApp** | Salah jalur, provider belum dikonfigurasi, domain pengirim belum diverifikasi, nomor salah, atau kuota habis. | Periksa tujuan tersamar, Spam/folder promosi, log Edge Function, dan dashboard provider. Jangan meminta kode berkali-kali saat cooldown. |
+| **Kode berlaku 00:00 / EXPIRED** | Sudah lewat 5 menit. | Klik **Kirim Ulang Kode** setelah cooldown dan gunakan pesan terbaru. |
+| **Tiga kali salah / INVALIDATED / TOO_MANY_ATTEMPTS** | Kode aktif sudah dibatalkan oleh sistem. | Minta kode baru setelah jeda 60 detik. Jangan mencoba kode lama. |
+| **Kirim ulang belum dapat diklik** | Cooldown 60 detik masih berjalan. | Tunggu angka hitung mundur sampai nol. Ini perlindungan, bukan kerusakan. |
+| **DELIVERY_FAILED / SERVER_NOT_CONFIGURED** | Secret provider/pepper/`OTP_WHATSAPP_TO` belum lengkap atau provider menolak permintaan. | Periksa `supabase secrets list`, deploy ulang fungsi setelah perbaikan, dan baca log `mfa-otp`. Jangan menaruh secret di aplikasi. |
+| **INVALID_DESTINATION / DESTINATION_NOT_ALLOWED** | Nomor WhatsApp tidak valid atau berbeda dari nomor resmi server. | Kosongkan kolom untuk memakai `OTP_WHATSAPP_TO`, atau masukkan nomor yang terdaftar di `OTP_WHATSAPP_ALLOWED_NUMBERS`. Jangan memakai nomor bebas. |
+| **AUTH_REQUIRED / 401** | JWT tidak ada, kedaluwarsa, atau fungsi tidak menerima token. | Kembali ke Sign In, periksa URL/anon key proyek yang sama, dan pastikan `verify_jwt = true` serta fungsi terpasang. |
+| **AUTH_SESSION_REQUIRED** | JWT tidak memiliki klaim `session_id` yang dikenali. | Masuk kembali. Jika berulang, perbarui Supabase Auth/CLI proyek dan pastikan fungsi terpasang dari versi P21 terbaru. Jangan menonaktifkan pengikat sesi. |
+| **DEVICE_MISMATCH** | `device_id` pada body tidak sama dengan header. | Gunakan aplikasi resmi dan jangan mengubah request. Jika tetap terjadi, hapus identitas perangkat hanya melalui prosedur pemulihan resmi, bukan mengedit database. |
+| **Slot Perangkat Penuh / DEVICE_LIMIT** | Sudah ada tiga perangkat verified+trusted. | Buka **Kelola Perangkat**, cabut perangkat lama, lalu **Coba Lagi** dan selesaikan OTP. |
+| **Setiap hari diminta OTP** | Perangkat dicabut, logout manual dilakukan, sesi tidak sah, atau server menyatakan perangkat tidak trusted. | Periksa riwayat perangkat. Jika semua normal tetapi berulang, periksa waktu sistem Windows dan status `touch_my_device` di log/server. |
+| **Kode benar tetapi kasir tetap tertutup** | RLS masih menolak karena perangkat belum trusted/terdaftar, atau migrasi P21 belum diterapkan. | Periksa hasil registrasi perangkat, kolom `mfa_verified_at`/`trusted_at` melalui prosedur admin, dan pastikan migrasi terakhir sudah di-push. Jangan mengganti anon key dengan service-role key. |
+| **Nomor WhatsApp ditolak** | Format tidak valid, nomor tidak aktif di WhatsApp, atau bukan nomor resmi server. | Gunakan nomor resmi yang sudah diatur dan pastikan nomor dapat menerima pesan. Jika perlu nomor cadangan, daftarkan dahulu di `OTP_WHATSAPP_ALLOWED_NUMBERS`. |
+| **Cloud API menolak pesan teks** | Pesan dikirim di luar jendela layanan atau template belum disetujui. | Gunakan template autentikasi yang disetujui melalui `WHATSAPP_CLOUD_TEMPLATE_NAME`. |
+| **Semua perangkat hilang/dicuri dan tidak ada yang bisa mencabut** | Tidak ada sesi aktif untuk membuka Kelola Perangkat. | Hubungi pengelola/pendamping. Setelah identitas pemilik dipastikan, admin melakukan pemulihan dengan mencabut perangkat melalui prosedur server. Jangan mematikan RLS dan jangan membagikan service-role key. Setelah itu masuk dengan Google dan OTP. |
+
+Jika baru mengubah secret, deploy ulang Edge Function bila diperlukan dan ulangi satu pengujian. Jangan
+memeriksa keberhasilan hanya dari tampilan tombol; pastikan kode benar-benar diterima dan akses data baru
+terbuka setelah verifikasi.
+
+---
 
 ### Printer
 
@@ -1047,11 +1456,16 @@ sebelum backup dan persetujuan pengelola.
 Centang semua baris ini. Jika ada yang belum, jangan go-live.
 
 - [ ] Windows 64-bit dan WebView2 bekerja.
-- [ ] Supabase Cloud dibuat dan seluruh migrasi berhasil.
-- [ ] `.env.local` hanya berisi URL dan anon key, bukan service-role/Client Secret.
-- [ ] RLS tetap aktif dan pengujian akun+perangkat lulus.
-- [ ] Login email dan/atau Google berhasil.
-- [ ] Batas tiga perangkat sudah dicoba.
+- [ ] Supabase Cloud dibuat dan seluruh migrasi termasuk P21 MFA/OTP berhasil.
+- [ ] `.env.local` hanya berisi URL dan anon key, bukan service-role/Client Secret/OTP secret.
+- [ ] Edge Function `mfa-otp` sudah terpasang dengan JWT verification dan secret server lengkap.
+- [ ] RLS tetap aktif; akses pending ditolak walaupun JWT dipasangkan dengan `device_id` trusted.
+- [ ] Login email dan/atau Google berhasil; Google selalu dilanjutkan OTP pada perangkat baru.
+- [ ] Email OTP dan/atau WhatsApp OTP teruji; tujuan tersamar tampil benar. Nomor WhatsApp bebas ditolak
+      jika `OTP_WHATSAPP_TO`/`OTP_WHATSAPP_ALLOWED_NUMBERS` sudah dipasang.
+- [ ] TTL 5 menit, single-use, tiga kali salah, cooldown 60 detik, dan rate limit sudah diuji.
+- [ ] Batas tiga perangkat sudah dicoba; perangkat keempat ditolak lalu dapat masuk setelah revoke + OTP.
+- [ ] Perangkat trusted tidak meminta OTP setiap hari; logout manual/revoke wajib OTP lagi.
 - [ ] Profil toko dan logo sudah benar.
 - [ ] COA dan saldo awal seimbang.
 - [ ] Produk, jasa, satuan, dan stok sudah benar.
@@ -1071,9 +1485,10 @@ Centang semua baris ini. Jika ada yang belum, jangan go-live.
 ## Tautan dokumen penting
 
 - [Manual pengguna](docs/manual/MANUAL-PENGGUNA.md) — ringkasan operasional dan troubleshooting.
-- [UAT P20](docs/uat/UAT-P20.md) — matriks QC Q1–Q12 dan daftar sign-off produksi.
+- [UAT P20](docs/uat/UAT-P20.md) — matriks QC Q1–Q13 dan daftar sign-off produksi.
+- [UAT P21 MFA/OTP](docs/uat/UAT-P21-MFA-OTP.md) — verifikasi Google, OTP, trusted device, dan provider.
 - [PRD utama](docs/prd/PRD-MASTER.md) — aturan bisnis lengkap dan menjadi acuan jika ada perbedaan.
-- [Status implementasi](docs/development/PROGRESS.md) — perkembangan P1–P20.
+- [Status implementasi](docs/development/PROGRESS.md) — perkembangan implementasi.
 - [Supabase: Google login](https://supabase.com/docs/guides/auth/social-login/auth-google)
 - [Supabase: Redirect URLs](https://supabase.com/docs/guides/auth/redirect-urls)
 - [Supabase: Local development](https://supabase.com/docs/guides/local-development/cli-workflows)
@@ -1097,6 +1512,7 @@ Centang semua baris ini. Jika ada yang belum, jangan go-live.
    - [Instalasi aplikasi Windows](#instalasi-aplikasi-windows-langkah-demi-langkah)
    - [Menghubungkan Supabase](#menghubungkan-supabase)
    - [Menghubungkan Google Drive](#menghubungkan-google-drive)
+   - [Masuk dengan Google + kode OTP](#masuk-dengan-google--kode-otp)
    - [Pemakaian pertama kali](#pemakaian-pertama-kali)
    - [Cara menggunakan aplikasi](#cara-menggunakan-aplikasi)
    - [Logo dan ikon aplikasi](#logo-dan-ikon-aplikasi)
@@ -1115,11 +1531,11 @@ Centang semua baris ini. Jika ada yang belum, jangan go-live.
 11. [Bell Badge dan log notifikasi](#11-bell-badge-dan-log-notifikasi)
 12. [Offline guard](#12-offline-guard)
 13. [Modul fungsional M1–M24](#13-modul-fungsional-m1m24)
-14. [Aturan bisnis BR-01–BR-43](#14-aturan-bisnis-br-01br-43)
+14. [Aturan bisnis BR-01–BR-44](#14-aturan-bisnis-br-01br-44)
 15. [Kebutuhan nonfungsional](#15-kebutuhan-nonfungsional)
 16. [Metrik dan invarian QC](#16-metrik-dan-invarian-qc)
-17. [Roadmap P1–P20 dan gate](#17-roadmap-p1p20-dan-gate)
-18. [Daftar uji QC Q1–Q12](#18-daftar-uji-qc-q1q12)
+17. [Roadmap P1–P21 dan gate](#17-roadmap-p1p21-dan-gate)
+18. [Daftar uji QC Q1–Q13](#18-daftar-uji-qc-q1q13)
 19. [Go-live, sign-off, dan maintenance](#19-go-live-sign-off-dan-maintenance)
 20. [Pemetaan jurnal double-entry](#20-pemetaan-jurnal-double-entry)
 21. [COA default](#21-coa-default)
@@ -1211,7 +1627,7 @@ ke pelanggan; integrasi API PPOB; role/sub-akun selain Kasir tunggal; serta sega
 | Lapisan | Tanggung jawab |
 |---|---|
 | Supabase Postgres | Sumber kebenaran katalog, transaksi, stok, jurnal, subledger, periode, perangkat, draf, workspace, notifikasi, metadata Drive, ringkasan tahun, pajak/bagi hasil, dan audit. |
-| Supabase Auth + RLS | Identitas akun toko, autentikasi, dan kewajiban setiap request memiliki akun serta `device_id` aktif. |
+| Supabase Auth + RLS | Identitas akun toko, autentikasi, serta kewajiban setiap request memiliki akun, `device_id` trusted, dan `session_id` Auth yang terikat ke OTP. |
 | Supabase Edge Functions | Prosedur resmi atomik dan idempoten, lock, penomoran nota, jurnal, tutup buku, pajak/bagi hasil, rotasi/kompaksi first-open, dengan zona waktu server WIB. |
 | Google Drive `drive.file` | Laporan, invoice, logo, bukti, dan arsip detail tahun terkompaksi. Logo/aset tetap bersifat permanen. |
 | PC lokal | Hanya buffer draf terenkripsi dan workspace tipis; kunci berada di Windows Credential Manager. |
@@ -1306,36 +1722,135 @@ lock; pekerjaan yang terlewat dijalankan sebagai **catch-up dengan timestamp nya
 - Pengguna email/password tetap mendapat tombol untuk menghubungkan Google Drive.
 - Reset password menggunakan email Supabase, bukan pertanyaan keamanan atau Recovery Key.
 
-### 6.2 Google OAuth
+### 6.2 Google OAuth + OTP MFA
 
-- Otorisasi dibuka di browser bawaan OS, bukan WebView tertanam.
-- Wajib menggunakan PKCE dan state acak untuk mencegah pembajakan/CSRF.
-- Redirect loopback lokal bersifat sementara dan ditutup segera setelah otorisasi.
-- Satu consent mencakup identitas dan scope `drive.file`.
+- Satu tombol **Masuk dengan Google** menangani Sign Up dan Sign In. Email baru otomatis membuat profil
+  toko dan satu akun Kasir; email lama melanjutkan akun yang sama tanpa duplikasi.
+- Otorisasi dibuka di browser bawaan OS, bukan WebView tertanam. Wajib menggunakan **PKCE S256** dan
+  `state` acak untuk mencegah pembajakan/CSRF.
+- Redirect loopback lokal bersifat sementara dan ditutup segera setelah otorisasi. Satu consent mencakup
+  identitas dan scope Google Drive `drive.file`.
+- Google hanya menjadi faktor identitas. Setelah OAuth berhasil, sesi berada dalam **Pending
+  Verification** sampai OTP berhasil. Backend/RLS belum membuka data kasir pada tahap ini.
 
+#### Alur status yang tidak boleh dilewati
+
+```text
+BELUM LOGIN
+  → Google OAuth berhasil
+  → profil dibuat/dilanjutkan + perangkat terdaftar sebagai PENDING
+  → OTP dikirim
+  → OTP benar
+  → mfa_verified_at, trusted_at, dan mfa_session_id terisi
+  → sesi disimpan di Credential Manager
+  → aplikasi kasir terbuka
+```
+
+Jika perangkat baru ditolak karena sudah ada tiga perangkat aktif, alurnya menjadi:
+
+```text
+PENDING → DEVICE_LIMIT → Kelola Perangkat → cabut perangkat lama
+        → Coba Lagi → OTP → VERIFIED/TRUSTED
+```
+
+Tidak ada tombol atau parameter yang boleh melompat dari `PENDING` ke `VERIFIED`.
+
+#### Pembuatan dan pemeriksaan OTP
+
+- Edge Function `mfa-otp` membuat **enam angka acak** dengan `crypto.getRandomValues`, bukan angka urut
+  atau generator yang mudah ditebak.
+- Masa berlaku default **300 detik (5 menit)**. Database hanya menerima TTL 180–300 detik agar tetap
+  dalam kebijakan 3–5 menit.
+- Kode asli tidak disimpan. Yang disimpan adalah **HMAC-SHA-256** dengan `OTP_PEPPER`, yang terikat pada
+  `challenge_id`, `user_id`, `device_id`, dan kode. Tabel tantangan tidak dapat dibaca langsung oleh
+  klien anon/authenticated.
+- Jalur email memakai alamat akun yang sudah diverifikasi Auth. Jalur WhatsApp dinormalisasi ke format
+  internasional dan **hanya boleh menuju nomor resmi yang dikonfigurasi server** (`OTP_WHATSAPP_TO`
+  atau `OTP_WHATSAPP_ALLOWED_NUMBERS`). Ini mencegah sesi pending dipakai mengirim OTP ke nomor bebas
+  milik orang lain. Layar hanya menampilkan tujuan tersamar.
+- Verifikasi dan konsumsi kode berjalan dalam transaksi database dengan penguncian baris. Kode bersifat
+  **single-use**; kode baru menginvalidasi kode aktif sebelumnya.
+- **Tiga kali salah** menginvalidasi kode aktif. Permintaan berikutnya membutuhkan kode baru setelah
+  jeda.
+- **Resend cooldown 60 detik** dihitung dari pengiriman terakhir. Maksimal **5 tantangan per 15 menit**
+  per pengguna/perangkat. Maksimal 10 baris perangkat pending membantu membatasi penyalahgunaan.
+- Edge Function memeriksa JWT Supabase, kecocokan `device_id` pada body dan header, membaca klaim
+  `session_id` dari JWT yang sudah divalidasi, serta memanggil fungsi OTP yang hanya boleh dieksekusi
+  `service_role`.
+- Tantangan dan perangkat sama-sama diikat ke `session_id`. OTP yang dibuat pada sesi pending tidak dapat
+  dipakai oleh sesi lain, dan sesi pending tidak dapat membaca data hanya dengan menyalin `device_id`
+  perangkat trusted. RLS memeriksa `mfa_session_id = session_id` pada setiap request.
+- Service-role key, pepper, dan API key provider hanya berada di Edge Function/Supabase Secrets, tidak
+  pernah dikirim ke aplikasi atau disimpan di Git.
+
+#### Lapisan anti-bot dan anti-penyalahgunaan
+
+1. Google/Supabase Auth memeriksa identitas sebelum fungsi OTP dapat dipanggil.
+2. JWT tanpa identitas valid ditolak; fungsi challenge tidak dapat dipanggil langsung oleh anon.
+3. Cooldown, batas percobaan, TTL, single-use, HMAC, dan rate limit 15 menit membuat kode sulit ditebak
+   atau dikirim berulang secara otomatis.
+4. Tujuan WhatsApp terikat pada nomor resmi di Supabase Secrets, bukan nomor bebas dari klien. Perubahan
+   tujuan oleh pembawa sesi pending ditolak server.
+5. Pesan login dan pemulihan tidak membocorkan apakah email terdaftar. Jeda login email/password tetap
+   berlaku.
+6. Pencatatan audit dilakukan ketika OTP berhasil dan perangkat menjadi trusted. Jangan mencatat kode
+   OTP, token, atau rahasia provider dalam log.
+7. Rate limit bawaan Supabase Auth harus tetap aktif. Jika terjadi serangan pendaftaran otomatis, CAPTCHA
+   atau bot protection dapat ditambahkan pada lapisan Auth yang didukung proyek; CAPTCHA **bukan**
+   pengganti OTP dan bukan alasan untuk mematikan RLS.
+
+| Serangan | Pengaman yang berlaku |
+|---|---|
+| Program mencoba password terus-menerus | Jeda bertahap login, pesan netral, dan rate limit Supabase Auth. |
+| Bot membuat akun/profil massal | Rate limit Auth; CAPTCHA/bot protection dapat diaktifkan pada proyek jika diperlukan. |
+| Kode OTP ditebak | Enam angka acak, maksimal tiga salah, TTL 5 menit, dan maksimal 5 tantangan per 15 menit per pengguna/perangkat. |
+| Kode OTP dipakai ulang | `consumed_at` menandai kode yang sudah berhasil; tantangan juga terikat ke pengguna, perangkat, dan sesi Auth. |
+| OTP diminta berulang untuk mengganggu pemilik | Cooldown 60 detik dan batas 15 menit. |
+| Penyerang mengganti nomor tujuan WhatsApp | Server hanya menerima `OTP_WHATSAPP_TO` atau nomor resmi dalam `OTP_WHATSAPP_ALLOWED_NUMBERS`. |
+| URL callback OAuth dibajak | Browser OS, PKCE S256, `state` acak, pemeriksaan Host loopback, dan server loopback sekali pakai. |
+| Token/perangkat tiruan membaca kasir | RLS mewajibkan `device_id` verified+trusted dan `mfa_session_id` sama dengan `session_id` JWT. |
+| Service-role key dicuri dari aplikasi | Kunci itu tidak pernah dikirim ke aplikasi; hanya Edge Function/Supabase Secrets yang menyimpannya. |
+
+CAPTCHA tidak otomatis aktif dan tidak disebutkan sebagai syarat go-live pada versi ini. Jika diaktifkan,
+uji aplikasi desktop dan aksesibilitasnya. Jangan menganggap CAPTCHA sebagai pengganti OTP, RLS, atau
+pembatasan perangkat.
+
+Penyedia email/WhatsApp, biaya, secret, deployment, dan pengujian operasionalnya dijelaskan pada
+[Menyiapkan OTP MFA](#7-menyiapkan-otp-mfa-untuk-google-dan-perangkat-baru).
 ### 6.3 Kredensial dan resume sesi
 
 - Token sesi, refresh token Google, dan `device_id` disimpan di **Windows Credential Manager**, bukan
   file teks atau konfigurasi plaintext.
+- Sesi yang masih Pending Verification **tidak disimpan** sebagai sesi aktif di Credential Manager. Token
+  hanya berada di memori sementara agar dapat menyelesaikan OTP. Setelah berhasil, barulah sesi verified
+  disimpan. Ini mencegah sesi pending hidup kembali setelah aplikasi ditutup.
 - Setelah mati listrik, aplikasi melakukan auto-resume langsung ke halaman input terakhir tanpa tertahan
-  di Sign In, selama sesi masih sah.
+  di Sign In, selama sesi masih sah dan perangkat masih trusted.
 - Buffer lokal dienkripsi dengan kunci di Credential Manager dan hanya memuat draf serta workspace.
 
 ### 6.4 Batas tiga perangkat secara atomik
 
-1. Setelah login, server memeriksa jumlah perangkat aktif dalam transaksi terkunci menggunakan advisory
-   lock atau `FOR UPDATE`.
-2. Jika slot kurang dari tiga, `device_id` unik dan nama komputer didaftarkan lalu diizinkan.
-3. Jika sudah tiga, login ditolak dan pengguna dibawa ke **Kelola Perangkat** yang menampilkan tiga
-   perangkat beserta waktu aktif terakhir.
-4. Pencabutan perangkat membebaskan slot dan pengganti boleh langsung masuk.
-5. Perangkat yang dicabut kehilangan validitas sesi secara real-time.
-6. Pemeriksaan harus aman terhadap login bersamaan; invariant perangkat aktif tidak boleh pernah melebihi tiga.
+1. Setelah login, server memeriksa jumlah perangkat **verified + trusted** dalam transaksi terkunci
+   menggunakan advisory lock atau `FOR UPDATE`. Baris pending tidak dihitung sebagai slot aktif.
+2. Jika slot kurang dari tiga, perangkat didaftarkan sebagai pending lalu wajib OTP. Setelah OTP benar,
+   barulah perangkat dihitung aktif.
+3. Jika sudah tiga, login ditolak dan pengguna dibawa ke layar **Slot Perangkat Penuh/Kelola Perangkat**
+   yang menampilkan tiga perangkat beserta waktu aktif terakhir.
+4. Pencabutan perangkat membebaskan slot dan pengganti boleh **Coba Lagi**, tetapi tetap wajib OTP.
+5. Perangkat yang dicabut kehilangan validitas sesi secara real-time; `trusted_at` dan `mfa_verified_at`
+   dikembalikan ke `NULL`.
+6. Pemeriksaan harus aman terhadap login/verifikasi bersamaan; invariant perangkat aktif trusted tidak
+   boleh pernah melebihi tiga.
 
 ### 6.5 RLS dan perlindungan token bocor
 
-- Setiap request wajib membawa identitas akun/toko dan `device_id` yang terdaftar aktif.
-- Perangkat tidak tercatat ditolak membaca maupun menulis, meskipun memiliki token valid atau menyalin aplikasi.
+- Setiap request wajib membawa identitas akun/toko, `device_id` aktif, dan `session_id` Auth yang sama
+  dengan sesi yang sudah lolos OTP (`mfa_session_id`).
+- Perangkat tidak tercatat, perangkat pending, atau sesi login baru yang belum OTP ditolak membaca maupun
+  menulis, meskipun memiliki token valid atau menyalin aplikasi.
+- `device_id` bukan rahasia. Karena itu RLS tidak hanya mencocokkan header `x-device-id`, tetapi juga
+  mengikatnya ke sesi Auth. Sesi pending yang mengetahui UUID perangkat trusted tetap memperoleh nol
+  baris data kasir.
 - Log notifikasi juga dilindungi oleh akun dan device sehingga tetap selaras tanpa membuka data toko lain.
 
 ### 6.6 Panel profil, Kunci Layar, dan Logout
@@ -1346,7 +1861,8 @@ status Drive, informasi akun tunggal, pelepasan slot perangkat, Kunci Layar, dan
 - **Kunci Layar:** overlay buka kunci dengan password/PIN tanpa mengakhiri sesi. Idle-lock otomatis default
   15 menit, minimum satu menit, dan tidak dapat dimatikan.
 - **Logout online:** flush draf terakhir ke Supabase dahulu, kemudian akhiri sesi hanya pada perangkat ini,
-  bersihkan token lokal dan memori, lalu kembali ke Sign In. Perangkat lain tidak terpengaruh.
+  bersihkan token lokal dan memori, lalu kembali ke Sign In. Perangkat lain tidak terpengaruh. Status
+  trusted perangkat ini dicabut sehingga login berikutnya wajib OTP.
 - **Logout offline:** pengguna mendapat konfirmasi untuk menyimpan draf secara lokal; perilaku dan risiko
   lokal harus jelas sebelum keluar.
 
@@ -1549,7 +2065,7 @@ dan peringatan perangkat baru.
 
 ---
 
-## 14. Aturan bisnis BR-01–BR-43
+## 14. Aturan bisnis BR-01–BR-44
 
 | ID | Aturan |
 |---|---|
@@ -1596,6 +2112,7 @@ dan peringatan perangkat baru.
 | BR-41 | Version counter draf; konflik memunculkan prompt pilih/merge. |
 | BR-42 | Peran tunggal Kasir, satu akun per toko dengan kewenangan penuh; struk Ksr; tanpa role/sub-akun lain. |
 | BR-43 | Approval password hanya untuk aksi destruktif: void besar, hapus master, buka periode, override stok negatif. |
+| BR-44 | Google Sign Up/Sign In memakai satu tombol; sesi pending terkunci sampai OTP. OTP enam angka acak, TTL 3–5 menit, hanya HMAC hash, sekali pakai, tiga salah menginvalidasi, dan resend cooldown 60 detik. Hanya perangkat verified+trusted yang dihitung aktif, maksimal tiga. |
 
 ---
 
@@ -1668,7 +2185,7 @@ dan peringatan perangkat baru.
 
 ---
 
-## 17. Roadmap P1–P20 dan gate
+## 17. Roadmap P1–P21 dan gate
 
 | Tahap | Deliverable |
 |---|---|
@@ -1692,18 +2209,20 @@ dan peringatan perangkat baru.
 | P18 | Bell Badge dan log sync. |
 | P19 | UI shell, kartu dashboard, banner offline, Kunci Layar, panel logout, Kelola Perangkat. |
 | P20 | Hardening, installer, manual, dan UAT online. |
+| P21 | Google Sign Up/Sign In satu tombol, OTP MFA, trusted device, RLS pending gate, dan panduan penyedia email/WhatsApp. |
 
-Sebelum lanjut atau beroperasi, wajib lulus Q1–Q12 dan gate bisnis: balance, rantai saldo, pajak, tier,
-LPJ, struk 32 kolom, printer ganda, serta installer pada PC bersih. Tahap tidak boleh dilompati.
+Sebelum lanjut atau beroperasi, wajib lulus Q1–Q13 dan gate bisnis: balance, rantai saldo, pajak, tier,
+LPJ, struk 32 kolom, printer ganda, installer pada PC bersih, serta OTP MFA/trusted device. Tahap tidak
+boleh dilompati.
 
 ---
 
-## 18. Daftar uji QC Q1–Q12
+## 18. Daftar uji QC Q1–Q13
 
 | ID | Skenario dan hasil wajib |
 |---|---|
 | Q1 | Mati listrik tanpa UPS saat setengah form/kalkulator terisi dan kolom wajib masih kosong→putus paksa→buka ulang harus mendarat di halaman input terakhir dengan nilai, kursor, dan titik belum tersimpan utuh, tanpa error validasi. |
-| Q2 | Dua perangkat identik untuk data/tab/draf/notifikasi; login keempat ditolak server dan menuju Kelola Perangkat; setelah cabut, pengganti langsung boleh masuk. |
+| Q2 | Dua perangkat identik untuk data/tab/draf/notifikasi; login keempat ditolak server dan menuju Kelola Perangkat; setelah cabut, pengganti wajib OTP lalu boleh masuk. |
 | Q3 | Jaringan putus→banner muncul, simpan terkunci, dan ketikan tetap aman di buffer lokal sampai pulih. |
 | Q4 | Simulasi first-open online pada 2028→rekap 2027 diverifikasi terunggah dahulu, baru non-aset ≤2026 dihapus permanen; logo/aset tetap utuh; waktu eksekusi adalah waktu nyata saat dibuka. |
 | Q5 | Cleaner 30 menit otomatis dan manual mengurangi sampah tanpa menghapus draf aktif, token, atau `device_id`. |
@@ -1714,6 +2233,7 @@ LPJ, struk 32 kolom, printer ganda, serta installer pada PC bersih. Tahap tidak 
 | Q10 | Token bocor ditambah perangkat tak terdaftar→seluruh baca/tulis ditolak oleh RLS. |
 | Q11 | Kompaksi tahun ≤ current−2 mengarsipkan ke Drive secara terverifikasi, menghapus baris Postgres, menyambungkan `year_summaries`, membuat laporan lama baca-saja, dan menjaga rantai saldo benar. |
 | Q12 | Diskon manual nominal/% per item dan transaksi mengurangi omzet neto serta teraudit; tanpa diskon otomatis dan tanpa approval—approval hanya untuk aksi destruktif lain. |
+| Q13 | Google satu tombol membuat/melanjutkan profil; sesi pending ditolak RLS sampai OTP benar. JWT pending yang dipasangkan dengan `device_id` trusted juga ditolak melalui pengikat `session_id`. TTL 5 menit, single-use, tiga salah, cooldown 60 detik, trusted device, dan batas tiga perangkat diuji. |
 
 Hasil pengujian harus dilaporkan apa adanya. Kegagalan ditindaklanjuti dengan perbaikan targeted, bukan
 ditutupi atau dilewati ke tahap berikutnya.
@@ -1986,6 +2506,7 @@ Ukuran acuan 1366×768 dengan sidebar 240 dan topbar 56.
 | ID | Layar dan spesifikasi |
 |---|---|
 | **L01 Sign In** | Split 50:50; kiri form 440, logo 40, heading 26, sub 13, Google full-width, divider “atau”, email+password tinggi 44 radius 8 dengan toggle mata, “Lupa password?” sky, error netral inline 12 merah, banner jeda bertahap, tautan Sign Up, footer v4.0 © 2026. Kanan gradasi sky→navy dengan tiga chip: 100% Online, LPJ Otomatis, Struk 58mm. Tanpa akun demo. |
+| **L01-A OTP** | Kartu verifikasi setelah Google/login: pilihan email/WhatsApp, tujuan tersamar, input enam angka, hitung mundur 5 menit, resend dengan cooldown 60 detik, tombol Verifikasi & Buka Kasir, dan Ganti Akun. Tiga salah menonaktifkan input sampai kode baru diminta. |
 | **L02 Sign Up** | Form kiri: nama toko, email, password min 10+meter, konfirmasi, info verifikasi email, Google satu langkah, dan tautan Sign In. Setelah daftar email→layar verifikasi. |
 | **L03 Verifikasi/Reset** | Kartu center untuk status verifikasi, form reset email, atau form password baru min 10. |
 | **L04 Kelola Perangkat** | Kartu center berisi maksimal tiga perangkat: nama komputer, device_id pendek, waktu aktif terakhir, badge “perangkat ini”; Cabut merah+konfirmasi; catatan slot penuh; setelah cabut dapat lanjut masuk. |
@@ -2108,7 +2629,7 @@ Contoh-contoh ini menjadi fixture/test case minimum, bukan pengganti pengujian e
 | Jaringan hilang | Banner+kunci simpan/posting dan draf lokal tetap aman. |
 | Mati listrik | Hot Exit dan pemulihan workspace/kursor; transaksi rollback dengan draf utuh. |
 | Kuota gratis habis | Dokumen Drive, rotasi first-open, kompaksi terverifikasi, cleaner, dan pagination. |
-| Token bocor | RLS mewajibkan akun+device aktif sehingga perangkat tak terdaftar ditolak. |
+| Token bocor | RLS mewajibkan akun + device trusted + sesi Auth terikat; perangkat tak terdaftar/pending ditolak. |
 | Login bersamaan | Pemeriksaan perangkat secara atomik. |
 | Konflik draf | Version counter dan prompt pilih/merge; tanpa overwrite diam-diam. |
 | Driver printer bermasalah | Uji matriks printer dan antrean persisten dengan retry. |
@@ -2166,7 +2687,7 @@ Contoh-contoh ini menjadi fixture/test case minimum, bukan pengganti pengujian e
 
 ### Alur kerja satu sesi
 
-- Satu sesi mengerjakan satu prompt/tahap P1–P20.
+- Satu sesi mengerjakan satu prompt/tahap P1–P21.
 - Pembuka kerja: “Baca AGENTS.md + docs/prd/PRD-MASTER.md. Kerjakan HANYA P<n>.”
 - Setelah selesai: jalankan pytest, uji RLS, dan cek gate; laporkan hasil apa adanya.
 - Lulus→commit. Gagal→perbaikan targeted.
@@ -2217,7 +2738,7 @@ iscc installer.iss
 - Seluruh invariant terkait tetap terjaga dan contoh terverifikasi dijadikan test case.
 - `pytest -q` dan uji RLS dijalankan; hasilnya dilaporkan apa adanya.
 - Tidak ada klaim “selesai”, “aman”, atau “siap produksi” tanpa bukti pengujian.
-- Gate bisnis dan Q1–Q12 yang relevan lulus sebelum lanjut; UAT go-live mencakup keseluruhan.
+- Gate bisnis dan Q1–Q13 yang relevan lulus sebelum lanjut; UAT go-live mencakup keseluruhan.
 - Dokumentasi, changelog, dan status tahap diperbarui bila diperlukan.
 
 Untuk memulai implementasi sesuai alur AGENTS.md, prompt tahap berikutnya adalah:

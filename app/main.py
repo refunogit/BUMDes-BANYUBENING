@@ -9,7 +9,6 @@ from pathlib import Path
 import sys
 from typing import Sequence
 
-from dataclasses import asdict
 from typing import Any
 
 from app.auth.service import AuthService, LogoutBlocked
@@ -48,11 +47,138 @@ class DesktopApi:
         except Exception:
             return False
 
+    @staticmethod
+    def _auth_payload(result: Any) -> dict[str, Any]:
+        """Status aman untuk UI; token dan refresh token tidak pernah dikirim ke JS."""
+
+        return {
+            "status": result.status.value,
+            "message": result.message,
+            "authenticated": result.authenticated,
+            "pending_verification": result.pending_verification,
+            "otp_status": result.otp_status,
+            "devices": [device.to_dict() for device in result.devices],
+        }
+
+    def start_google_sign_in(
+        self,
+        store_name: str = "BUMDes",
+        display_name: str = "Kasir",
+    ) -> dict[str, Any]:
+        if self._auth is None:
+            return {"status": "NO_SESSION", "message": "Layanan autentikasi belum tersedia."}
+        try:
+            result = self._auth.start_google_oauth(
+                store_name=store_name,
+                display_name=display_name,
+            )
+            return self._auth_payload(result)
+        except Exception as exc:
+            return {"status": "ERROR", "message": str(exc)}
+
+    def get_auth_state(self) -> dict[str, Any]:
+        if self._auth is None:
+            return {"status": "NO_SESSION", "message": "Layanan autentikasi belum tersedia."}
+        pending = self._auth.pending_result
+        if pending is not None:
+            return self._auth_payload(pending)
+        try:
+            result = self._auth.resume_session()
+        except Exception as exc:
+            return {"status": "ERROR", "message": str(exc)}
+        if result is None:
+            return {
+                "status": "SIGNED_OUT",
+                "message": "Silakan masuk.",
+                "authenticated": False,
+                "pending_verification": False,
+                "devices": [],
+            }
+        return self._auth_payload(result)
+
+    def sign_in_password(self, email: str, password: str) -> dict[str, Any]:
+        if self._auth is None:
+            return {"status": "NO_SESSION", "message": "Layanan autentikasi belum tersedia."}
+        try:
+            return self._auth_payload(self._auth.sign_in_password(email, password))
+        except Exception as exc:
+            return {"status": "ERROR", "message": str(exc)}
+
+    def sign_up_email(
+        self,
+        store_name: str,
+        display_name: str,
+        email: str,
+        password: str,
+        confirmation: str,
+    ) -> dict[str, Any]:
+        if self._auth is None:
+            return {"status": "NO_SESSION", "message": "Layanan autentikasi belum tersedia."}
+        try:
+            return self._auth_payload(
+                self._auth.sign_up_email(
+                    store_name=store_name,
+                    display_name=display_name,
+                    email=email,
+                    password=password,
+                    confirmation=confirmation,
+                )
+            )
+        except Exception as exc:
+            return {"status": "ERROR", "message": str(exc)}
+
+    def recover_password(self, email: str) -> dict[str, str]:
+        if self._auth is None:
+            return {"status": "NO_SESSION", "message": "Layanan autentikasi belum tersedia."}
+        try:
+            return {"status": "OK", "message": self._auth.recover_password(email)}
+        except Exception as exc:
+            return {"status": "ERROR", "message": str(exc)}
+
+    def request_mfa_otp(self, channel: str = "email", destination: str = "") -> dict[str, Any]:
+        if self._auth is None:
+            return {"status": "NO_SESSION", "message": "Layanan autentikasi belum tersedia."}
+        try:
+            return self._auth.request_mfa_otp(channel, destination)
+        except Exception as exc:
+            return {"status": "ERROR", "message": str(exc)}
+
+    def verify_mfa_otp(self, code: str, challenge_id: str = "") -> dict[str, Any]:
+        if self._auth is None:
+            return {"status": "NO_SESSION", "message": "Layanan autentikasi belum tersedia."}
+        try:
+            result = self._auth.verify_mfa_otp(
+                code,
+                challenge_id=challenge_id or None,
+            )
+            payload = self._auth_payload(result)
+            if result.authenticated:
+                payload["shell"] = self.shell.state()
+            return payload
+        except Exception as exc:
+            return {"status": "ERROR", "message": str(exc)}
+
+    def cancel_mfa_verification(self) -> dict[str, str]:
+        if self._auth is None:
+            return {"status": "NO_SESSION", "message": "Layanan autentikasi belum tersedia."}
+        try:
+            return {"status": "CANCELLED", "message": self._auth.cancel_mfa_verification()}
+        except Exception as exc:
+            return {"status": "ERROR", "message": str(exc)}
+
+    def retry_device_registration(self) -> dict[str, Any]:
+        if self._auth is None:
+            return {"status": "NO_SESSION", "message": "Layanan autentikasi belum tersedia."}
+        try:
+            return self._auth_payload(self._auth.retry_device_registration())
+        except Exception as exc:
+            return {"status": "ERROR", "message": str(exc)}
+
     def get_status(self) -> dict[str, str | bool]:
         return {
             **self._settings.public_status(),
-            "phase": "P20",
-            "message": "Implementasi P1–P20 siap UAT; go-live memerlukan sign-off produksi.",
+            "phase": "P21",
+            "message": "Implementasi P1–P21 siap UAT; go-live memerlukan sign-off produksi.",
             "online": self.shell.offline.online,
             "save_locked": self.shell.offline.save_locked,
         }
@@ -124,7 +250,7 @@ class DesktopApi:
         try:
             return {
                 "status": "OK",
-                "devices": [asdict(device) for device in self._auth.list_devices()],
+                "devices": [device.to_dict() for device in self._auth.list_devices()],
             }
         except Exception as exc:
             return {"status": "ERROR", "message": str(exc), "devices": []}
@@ -136,7 +262,7 @@ class DesktopApi:
             from uuid import UUID
 
             devices = self._auth.revoke_device(UUID(device_id))
-            return {"status": "OK", "devices": [asdict(device) for device in devices]}
+            return {"status": "OK", "devices": [device.to_dict() for device in devices]}
         except Exception as exc:
             return {"status": "ERROR", "message": str(exc), "devices": []}
 
@@ -173,7 +299,15 @@ def run_desktop(settings: Settings) -> int:
         LOGGER.error("Berkas UI tidak ditemukan: %s", UI_INDEX)
         return 2
 
-    api = DesktopApi(settings)
+    try:
+        from app.security.credential_store import WindowsCredentialStore
+
+        auth_service = AuthService(settings, WindowsCredentialStore())
+    except Exception as exc:
+        LOGGER.error("Brankas kredensial Windows tidak tersedia: %s", exc)
+        return 2
+
+    api = DesktopApi(settings, auth_service=auth_service)
     webview.create_window(
         "BUMDes Banyu Bening — POS & Akuntansi",
         UI_INDEX.as_uri(),

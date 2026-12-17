@@ -27,7 +27,8 @@ const migrations = [
   "20261217001800_p16_rotation.sql",
   "20261217001900_p17_cleaner.sql",
   "20261217002000_p18_notifications.sql",
-  "20261217002100_p20_hardening.sql"
+  "20261217002100_p20_hardening.sql",
+  "20261217002200_p21_mfa_otp.sql"
 ];
 
 const ids = {
@@ -40,6 +41,8 @@ const ids = {
   thirdDevice: "30000000-0000-4000-8000-000000000003",
   otherDevice: "30000000-0000-4000-8000-000000000004",
   unknownDevice: "30000000-0000-4000-8000-000000000099",
+  session: "70000000-0000-4000-8000-000000000001",
+  otherSession: "70000000-0000-4000-8000-000000000002",
   product: "40000000-0000-4000-8000-000000000001",
   otherProduct: "40000000-0000-4000-8000-000000000002",
   draft: "50000000-0000-4000-8000-000000000001"
@@ -49,17 +52,41 @@ function sqlLiteral(value) {
   return `'${String(value).replaceAll("'", "''")}'`;
 }
 
-async function setIdentity(db, userId, deviceId) {
+async function setIdentity(db, userId, deviceId, sessionId = ids.session) {
   await db.query("select set_config('request.jwt.claim.sub', $1, false)", [userId]);
+  await db.query(
+    "select set_config('request.jwt.claim.session_id', $1, false)",
+    [sessionId]
+  );
+  await db.query(
+    "select set_config('request.jwt.claims', $1, false)",
+    [JSON.stringify({ sub: userId, session_id: sessionId, role: "authenticated" })]
+  );
   await db.query("select set_config('request.headers', $1, false)", [
     JSON.stringify({ "x-device-id": deviceId })
   ]);
 }
 
-async function asAuthenticated(db, userId, deviceId) {
+async function asAuthenticated(db, userId, deviceId, sessionId = ids.session) {
   await db.exec("reset role");
-  await setIdentity(db, userId, deviceId);
+  await setIdentity(db, userId, deviceId, sessionId);
   await db.exec("set role authenticated");
+}
+
+async function trustDeviceForTest(db, deviceId, sessionId = ids.session) {
+  await db.exec("reset role");
+  await db.query(
+    `update public.devices
+     set mfa_verified_at = now(), trusted_at = now(),
+         mfa_session_id = $2, revoked_at = null
+     where id = $1`,
+    [deviceId, sessionId]
+  );
+}
+
+async function asServiceRole(db) {
+  await db.exec("reset role");
+  await db.exec("set role service_role");
 }
 
 const prelude = `
@@ -101,7 +128,8 @@ try {
     "installments", "cash_transactions", "gopay_reconciliations", "assets",
     "depreciation_entries", "employees", "payrolls", "tax_months",
     "pades_months", "drive_files", "rotation_runs", "closing_runs",
-    "notifications", "text_templates", "audit_log"
+    "notifications", "text_templates", "audit_log", "auth_login_guards",
+    "auth_otp_challenges"
   ];
   const tableResult = await db.query(
     "select tablename from pg_tables where schemaname = 'public'"
@@ -139,8 +167,12 @@ try {
 
   await db.exec("reset role");
   await db.query(
-    "insert into public.devices(id, store_id, computer_name) values ($1, $2, 'KASIR-PC'), ($3, $4, 'PC-LAIN')",
-    [ids.device, storeId, ids.otherDevice, otherStoreId]
+    `insert into public.devices(
+       id, store_id, computer_name, mfa_verified_at, trusted_at, mfa_session_id
+     ) values
+       ($1, $2, 'KASIR-PC', now(), now(), $5),
+       ($3, $4, 'PC-LAIN', now(), now(), $5)`,
+    [ids.device, storeId, ids.otherDevice, otherStoreId, ids.session]
   );
 
   await asAuthenticated(db, ids.user, ids.device);
@@ -186,7 +218,24 @@ try {
 
   // P2: perangkat pertama diaktifkan kembali, lalu tiga slot diisi atomik.
   await asAuthenticated(db, ids.user, ids.device);
-  const firstRegistration = await db.query(
+  let firstRegistration = await db.query(
+    "select public.register_device($1, 'KASIR-PC', 'Kasir utama') as result",
+    [ids.device]
+  );
+  assert.equal(firstRegistration.rows[0].result.status, "OTP_REQUIRED");
+  const pendingRead = await db.query("select id from public.products");
+  assert.equal(pendingRead.rows.length, 0, "sesi Pending Verification tidak boleh membaca data kasir");
+  await assert.rejects(
+    db.query(
+      "insert into public.products(id, store_id, code, name) values ($1, $2, 'PENDING-001', 'Tidak Boleh')",
+      ["40000000-0000-4000-8000-000000000099", storeId]
+    ),
+    /row-level security|permission denied/i,
+    "sesi Pending Verification tidak boleh menulis data kasir"
+  );
+  await trustDeviceForTest(db, ids.device);
+  await asAuthenticated(db, ids.user, ids.device);
+  firstRegistration = await db.query(
     "select public.register_device($1, 'KASIR-PC', 'Kasir utama') as result",
     [ids.device]
   );
@@ -196,11 +245,18 @@ try {
     [ids.secondDevice, "LAPTOP-KASIR"],
     [ids.thirdDevice, "TABLET-KASIR"]
   ]) {
-    const registration = await db.query(
+    let registration = await db.query(
       "select public.register_device($1, $2, '') as result",
       [deviceId, name]
     );
-      assert.equal(registration.rows[0].result.status, "OK");
+    assert.equal(registration.rows[0].result.status, "OTP_REQUIRED");
+    await trustDeviceForTest(db, deviceId);
+    await asAuthenticated(db, ids.user, ids.device);
+    registration = await db.query(
+      "select public.register_device($1, $2, '') as result",
+      [deviceId, name]
+    );
+    assert.equal(registration.rows[0].result.status, "OK");
   }
 
   const fourth = await db.query(
@@ -220,11 +276,19 @@ try {
   assert.equal(revoked.rows[0].result.status, "REVOKED");
   assert.equal(revoked.rows[0].result.devices.length, 2);
 
-  const replacement = await db.query(
+  let replacement = await db.query(
+    "select public.register_device($1, 'PC-PENGGANTI', '') as result",
+    [ids.unknownDevice]
+  );
+  assert.equal(replacement.rows[0].result.status, "OTP_REQUIRED");
+  await trustDeviceForTest(db, ids.unknownDevice);
+  await asAuthenticated(db, ids.user, ids.device);
+  replacement = await db.query(
     "select public.register_device($1, 'PC-PENGGANTI', '') as result",
     [ids.unknownDevice]
   );
   assert.equal(replacement.rows[0].result.status, "OK");
+  await asAuthenticated(db, ids.user, ids.unknownDevice);
   const touched = await db.query("select public.touch_my_device() as result");
   assert.equal(touched.rows[0].result.status, "OK");
 
@@ -1211,14 +1275,197 @@ try {
   assert.ok(["READY", "PENDING"].includes(goLive.rows[0].result.status));
   assert.ok(goLive.rows[0].result.items.some((item) => item.id === "SECURITY" && item.pass === true));
 
+  // P21: OTP MFA, resend cooldown, tiga kali salah, kedaluwarsa, dan trusted device.
+  const mfaChallenge1 = "60000000-0000-4000-8000-000000000001";
+  const mfaChallenge2 = "60000000-0000-4000-8000-000000000002";
+  const mfaChallenge3 = "60000000-0000-4000-8000-000000000003";
+  const goodHmac = "a".repeat(64);
+  const badHmac = "b".repeat(64);
+
+  await asServiceRole(db);
+  const createdOtp = await db.query(
+    `select public.create_mfa_otp_challenge(
+       $1, $2, $3, $4, 'email', 'ka***@example.test', $5, 300
+     ) as result`,
+    [mfaChallenge1, ids.user, ids.device, ids.session, goodHmac]
+  );
+  assert.equal(createdOtp.rows[0].result.status, "OK");
+  assert.equal(createdOtp.rows[0].result.resend_after_seconds, 60);
+  const cooldown = await db.query(
+    `select public.create_mfa_otp_challenge(
+       $1, $2, $3, $4, 'email', 'ka***@example.test', $5, 300
+     ) as result`,
+    ["60000000-0000-4000-8000-000000000009", ids.user, ids.device, ids.session, goodHmac]
+  );
+  assert.equal(cooldown.rows[0].result.status, "RESEND_COOLDOWN");
+  assert.equal(cooldown.rows[0].result.challenge_id, mfaChallenge1);
+  assert.ok(cooldown.rows[0].result.resend_after_seconds > 0);
+
+  for (const expected of ["INVALID_CODE", "INVALID_CODE", "TOO_MANY_ATTEMPTS"]) {
+    const attempt = await db.query(
+      `select public.verify_mfa_otp_challenge($1, $2, $3, $4, $5) as result`,
+      [mfaChallenge1, ids.user, ids.device, ids.session, badHmac]
+    );
+    assert.equal(attempt.rows[0].result.status, expected);
+  }
+  const usedAfterLimit = await db.query(
+    `select public.verify_mfa_otp_challenge($1, $2, $3, $4, $5) as result`,
+    [mfaChallenge1, ids.user, ids.device, ids.session, goodHmac]
+  );
+  assert.equal(usedAfterLimit.rows[0].result.status, "INVALIDATED");
+  const cooldownAfterInvalid = await db.query(
+    `select public.create_mfa_otp_challenge(
+       $1, $2, $3, $4, 'email', 'ka***@example.test', $5, 300
+     ) as result`,
+    ["60000000-0000-4000-8000-000000000009", ids.user, ids.device, ids.session, goodHmac]
+  );
+  assert.equal(cooldownAfterInvalid.rows[0].result.status, "RESEND_COOLDOWN");
+  assert.equal(cooldownAfterInvalid.rows[0].result.challenge_active, false);
+  assert.equal(
+    cooldownAfterInvalid.rows[0].result.challenge_id,
+    undefined,
+    "kode yang sudah tiga kali salah tidak boleh dihidupkan kembali"
+  );
+
+  await db.exec("reset role");
+  await db.query(
+    "update public.auth_otp_challenges set created_at = now() - interval '2 minutes' where id = $1",
+    [mfaChallenge1]
+  );
+  await asServiceRole(db);
+  const secondOtp = await db.query(
+    `select public.create_mfa_otp_challenge(
+       $1, $2, $3, $4, 'email', 'ka***@example.test', $5, 300
+     ) as result`,
+    [mfaChallenge2, ids.user, ids.device, ids.session, goodHmac]
+  );
+  assert.equal(secondOtp.rows[0].result.status, "OK");
+  const verifiedOtp = await db.query(
+    `select public.verify_mfa_otp_challenge($1, $2, $3, $4, $5) as result`,
+    [mfaChallenge2, ids.user, ids.device, ids.session, goodHmac]
+  );
+  assert.equal(verifiedOtp.rows[0].result.status, "OK");
+  assert.equal(verifiedOtp.rows[0].result.trusted, true);
+  const reusedOtp = await db.query(
+    `select public.verify_mfa_otp_challenge($1, $2, $3, $4, $5) as result`,
+    [mfaChallenge2, ids.user, ids.device, ids.session, goodHmac]
+  );
+  assert.equal(reusedOtp.rows[0].result.status, "USED");
+
+  await db.exec("reset role");
+  await db.query(
+    `insert into public.auth_otp_challenges(
+       id, user_id, store_id, device_id, auth_session_id, channel,
+       destination_hint, code_hmac, expires_at, created_at
+     ) values (
+       $1, $2, $3, $4, $6, 'whatsapp', '+62******01', $5,
+       now() - interval '1 second', now() - interval '6 minutes'
+     )`,
+    [mfaChallenge3, ids.user, storeId, ids.device, goodHmac, ids.session]
+  );
+  await asServiceRole(db);
+  const expiredOtp = await db.query(
+    `select public.verify_mfa_otp_challenge($1, $2, $3, $4, $5) as result`,
+    [mfaChallenge3, ids.user, ids.device, ids.session, goodHmac]
+  );
+  assert.equal(expiredOtp.rows[0].result.status, "EXPIRED");
+
+  const crossSessionChallenge = "60000000-0000-4000-8000-000000000004";
+  await db.exec("reset role");
+  await db.query(
+    `insert into public.auth_otp_challenges(
+       id, user_id, store_id, device_id, auth_session_id, channel,
+       destination_hint, code_hmac, expires_at
+     ) values ($1, $2, $3, $4, $5, 'email', 'ka***@example.test', $6, now() + interval '5 minutes')`,
+    [crossSessionChallenge, ids.user, storeId, ids.device, ids.otherSession, goodHmac]
+  );
+  await asServiceRole(db);
+  const crossSessionVerify = await db.query(
+    `select public.verify_mfa_otp_challenge($1, $2, $3, $4, $5) as result`,
+    [crossSessionChallenge, ids.user, ids.device, ids.session, goodHmac]
+  );
+  assert.equal(
+    crossSessionVerify.rows[0].result.status,
+    "INVALID_CODE",
+    "tantangan OTP tidak boleh diverifikasi oleh sesi Auth lain"
+  );
+
+  // Baris perangkat pending tidak dihitung sebagai slot aktif pada gate keamanan.
+  await db.exec("reset role");
+  await db.query(
+    `insert into public.devices(id, store_id, computer_name)
+     values ('30000000-0000-4000-8000-000000000098', $1, 'PC-PENDING')`,
+    [storeId]
+  );
+
+  await asAuthenticated(db, ids.user, ids.device);
+  const stillTrusted = await db.query("select app.is_active_device() as active");
+  assert.equal(stillTrusted.rows[0].active, true);
+
+  // Sesi pending/login baru tidak boleh menumpang device trusted lewat header.
+  await asAuthenticated(db, ids.user, ids.device, ids.otherSession);
+  const spoofedSession = await db.query("select app.is_active_device() as active");
+  assert.equal(spoofedSession.rows[0].active, false);
+  const newSessionRegistration = await db.query(
+    "select public.register_device($1, 'KASIR-PC', '') as result",
+    [ids.device]
+  );
+  assert.equal(newSessionRegistration.rows[0].result.status, "OTP_REQUIRED");
+  const pendingSessionRead = await db.query("select id from public.products limit 1");
+  assert.equal(
+    pendingSessionRead.rows.length,
+    0,
+    "sesi yang belum lolos OTP tidak boleh membaca data kasir"
+  );
+  const spoofedLogout = await db.query(
+    "select public.mark_device_logged_out($1) as result",
+    [ids.device]
+  );
+  assert.equal(spoofedLogout.rows[0].result.status, "DEVICE_NOT_FOUND");
+  await asAuthenticated(db, ids.user, ids.device);
+  const stillTrustedAfterSpoof = await db.query(
+    "select app.is_active_device() as active"
+  );
+  assert.equal(stillTrustedAfterSpoof.rows[0].active, true);
+
+  const securityWithPending = await db.query("select public.get_security_status() as result");
+  assert.equal(securityWithPending.rows[0].result.active_devices, 2);
+  assert.equal(securityWithPending.rows[0].result.device_limit_ok, true);
+  assert.equal(securityWithPending.rows[0].result.status, "PASS");
+  await assert.rejects(
+    db.query("select id from public.auth_otp_challenges limit 1"),
+    /permission denied/i,
+    "tantangan OTP tidak boleh dibaca langsung oleh klien"
+  );
+
+  const logoutOtherDevice = await db.query(
+    "select public.mark_device_logged_out($1) as result",
+    [ids.thirdDevice]
+  );
+  assert.equal(logoutOtherDevice.rows[0].result.status, "DEVICE_MISMATCH");
+  await asAuthenticated(db, ids.user, ids.thirdDevice);
+  const otherStillTrusted = await db.query("select app.is_active_device() as active");
+  assert.equal(
+    otherStillTrusted.rows[0].active,
+    true,
+    "perangkat lain tidak boleh dilogoutkan oleh sesi perangkat ini"
+  );
+  await asAuthenticated(db, ids.user, ids.device);
+
+  const loggedOut = await db.query(
+    "select public.mark_device_logged_out($1) as result",
+    [ids.device]
+  );
+  assert.equal(loggedOut.rows[0].result.status, "OTP_REQUIRED");
+  const noLongerTrusted = await db.query("select app.is_active_device() as active");
+  assert.equal(noLongerTrusted.rows[0].active, false);
+
+  console.log("P21 OK: OTP hash HMAC, TTL, 3 salah, cooldown 60 detik, sekali pakai, trusted device");
   console.log("P18 OK: Bell Badge, unread 99+, mark read/all, feed terbaru, log sync server");
   console.log("P20 OK: audit chain, RLS, balance, batas perangkat, QC gate, go-live checklist");
   console.log(`Schema OK: ${expectedTables.length} tabel wajib + RLS seluruh tabel publik`);
   console.log("P2 OK: batas atomik 3 perangkat, Kelola Perangkat, revoke real-time, jeda login");
   console.log("P3 OK: draf version anti-overwrite, workspace, hapus hanya setelah posting");
-  console.log(`Schema OK: ${expectedTables.length} tabel wajib + RLS seluruh tabel publik`);
-  console.log("P2 OK: batas atomik 3 perangkat, Kelola Perangkat, revoke real-time, jeda login");
-  console.log(`Schema OK: ${expectedTables.length} tabel wajib + RLS seluruh tabel publik`);
 } finally {
   await db.close();
 }

@@ -14,7 +14,7 @@ major_version = 15
 [auth]
 enabled = true
 site_url = "http://127.0.0.1:3000"
-additional_redirect_urls = ["http://127.0.0.1:3000", "http://127.0.0.1:54321/auth/v1/callback", "http://127.0.0.1:*/callback"]
+additional_redirect_urls = ["http://127.0.0.1:3000", "http://127.0.0.1:54321/auth/v1/callback"]
 jwt_expiry = 3600
 enable_signup = true
 minimum_password_length = 10
@@ -27,3 +27,6 @@ enable_confirmations = true
 [studio]
 enabled = true
 port = 54323
+
+[functions.mfa-otp]
+verify_jwt = true
