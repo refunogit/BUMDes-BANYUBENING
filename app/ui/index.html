@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' http://127.0.0.1:* https:;">
+  <title>BUMDes Banyu Bening</title>
+  <link rel="stylesheet" href="../static/app.css">
+</head>
+<body>
+  <main class="min-h-screen grid grid-cols-[240px_1fr]">
+    <aside class="bg-navy text-white px-5 py-6">
+      <div class="flex items-center gap-3">
+        <div class="h-10 w-10 rounded-lg bg-skybrand grid place-items-center font-bold">BB</div>
+        <div>
+          <p class="font-semibold">BUMDes</p>
+          <p class="text-xs text-sky-100">Banyu Bening</p>
+        </div>
+      </div>
+      <div class="mt-8 border-l-[3px] border-skybrand bg-white/10 px-3 py-2 text-sm">Fondasi Sistem</div>
+      <p class="mt-6 text-xs leading-5 text-sky-100">Modul operasional diaktifkan bertahap setelah setiap gate QC lulus.</p>
+    </aside>
+    <section class="flex flex-col">
+      <header class="h-14 bg-navy text-white flex items-center justify-between px-6">
+        <span class="text-sm">POS Kasir &amp; Akuntansi</span>
+        <span class="rounded-full bg-white/10 px-3 py-1 text-xs">Peran: Kasir</span>
+      </header>
+      <div class="flex-1 p-8">
+        <p class="text-xs font-semibold uppercase tracking-wide text-sky-700">Tahap P1</p>
+        <h1 class="mt-2 text-2xl font-semibold">Fondasi online, skema, dan RLS</h1>
+        <p class="mt-2 max-w-2xl text-sm leading-6 text-slate-600">
+          Layar ini hanya penanda scaffold. Transaksi resmi belum diaktifkan dan aplikasi tidak akan
+          menyimpan data bisnis sampai seluruh modul pada tahap terkait selesai diuji.
+        </p>
+        <div class="mt-6 rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
+          <div class="flex items-center gap-3">
+            <span id="status-dot" class="status-dot" aria-hidden="true"></span>
+            <h2 class="font-semibold">Status konfigurasi</h2>
+          </div>
+          <dl class="mt-4 grid grid-cols-[180px_1fr] gap-y-3 text-sm">
+            <dt class="text-slate-500">Lingkungan</dt><dd id="environment">memeriksa…</dd>
+            <dt class="text-slate-500">Supabase</dt><dd id="supabase-url">memeriksa…</dd>
+            <dt class="text-slate-500">Konfigurasi</dt><dd id="configured">memeriksa…</dd>
+            <dt class="text-slate-500">Arsitektur</dt><dd>100% online; lokal hanya draf Hot Exit</dd>
+          </dl>
+        </div>
+      </div>
+      <footer class="border-t border-slate-200 bg-white px-6 py-3 text-xs text-slate-500">
+        Jam 00:00–23:59 · Tutup Buku Akhir Bulan 23:59
+      </footer>
+    </section>
+  </main>
+  <script src="../static/app.js"></script>
+</body>
+</html>

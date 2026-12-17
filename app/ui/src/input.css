@@ -1,0 +1,27 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+  font-synthesis: none;
+}
+
+body {
+  margin: 0;
+  min-width: 1366px;
+  min-height: 768px;
+  background: #f5f9fc;
+  color: #0f172a;
+}
+
+.status-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 9999px;
+  background: #f59e0b;
+}
+
+.status-dot[data-ready="true"] {
+  background: #22c55e;
+}
