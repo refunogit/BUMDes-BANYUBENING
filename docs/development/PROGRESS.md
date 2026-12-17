@@ -5,7 +5,7 @@ Terakhir diperbarui: 17 Desember 2026
 | Tahap | Status | Bukti terakhir |
 |---|---|---|
 | P1 — Scaffold, skema Supabase, RLS, klien | SELESAI (fondasi) | `pytest`: 15 lulus; `npm run test:db`: migration dan RLS lulus |
-| P2 — Auth, Credential Manager, batas 3 perangkat | BELUM | — |
+| P2 — Auth, Credential Manager, batas 3 perangkat | SELESAI (fondasi) | `pytest`: 28 lulus; `npm run test:db`: batas 3 perangkat, revoke, jeda login lulus |
 | P3 — Hot Exit dan workspace | BELUM | — |
 | P4 — Onboarding, COA, saldo awal | BELUM | — |
 | P5 — Mesin jurnal server | BELUM | — |

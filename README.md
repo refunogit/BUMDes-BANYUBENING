@@ -14,8 +14,8 @@ aturan AGENTS.md. Seluruh tujuan, batasan, modul, aturan bisnis, invarian, layar
 risiko, roadmap, dan gate QC dicakup. Jika terjadi perbedaan redaksional, **PRD-MASTER.md yang menang**;
 mockup dan gambar hanya menjadi arah visual.
 
-> **Status implementasi:** P1 (scaffold, skema Supabase, RLS, dan klien) sudah memiliki implementasi serta
-> pengujian awal. P2–P20 belum selesai. Aplikasi tidak boleh dianggap siap produksi sampai seluruh gate
+> **Status implementasi:** P1 (scaffold/skema/RLS/klien) dan P2 (auth, Credential Manager, batas tiga
+> perangkat) sudah memiliki implementasi serta pengujian awal. P3–P20 belum selesai. Aplikasi tidak boleh dianggap siap produksi sampai seluruh gate
 > bisnis dan Q1–Q12 lulus. Status rinci tersedia di
 > [`docs/development/PROGRESS.md`](./docs/development/PROGRESS.md).
 
