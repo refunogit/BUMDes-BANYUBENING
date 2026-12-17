@@ -1,0 +1,15 @@
+{
+  "name": "bumdes-banyu-bening",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Build lokal antarmuka dan pengujian skema POS BUMDes Banyu Bening",
+  "scripts": {
+    "build:css": "tailwindcss -i ./app/ui/src/input.css -o ./app/ui/static/app.css --minify",
+    "watch:css": "tailwindcss -i ./app/ui/src/input.css -o ./app/ui/static/app.css --watch",
+    "test:db": "node ./scripts/test_db.mjs"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.2.17",
+    "tailwindcss": "^3.4.17"
+  }
+}

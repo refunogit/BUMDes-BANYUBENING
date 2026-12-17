@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" role="img" aria-labelledby="title desc">
+  <title id="title">Logo BUMDes Banyu Bening</title>
+  <desc id="desc">Huruf BB putih-biru di dalam tetes air, dengan daun hijau sebagai tanda usaha desa yang tumbuh.</desc>
+  <defs>
+    <linearGradient id="background" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0369A1"/>
+      <stop offset="1" stop-color="#0EA5E9"/>
+    </linearGradient>
+    <clipPath id="rounded">
+      <rect x="0" y="0" width="1024" height="1024" rx="220" ry="220"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#rounded)">
+    <rect width="1024" height="1024" fill="url(#background)"/>
+    <path d="M512 112
+             C425 286 286 472 286 620
+             C286 778 384 900 512 900
+             C640 900 738 778 738 620
+             C738 472 599 286 512 112 Z" fill="#FFFFFF"/>
+    <path d="M646 196
+             C704 144 837 159 858 244
+             C879 329 807 382 732 366
+             C688 356 646 286 646 196 Z" fill="#22C55E"/>
+    <path d="M674 350 L827 202" fill="none" stroke="#FFFFFF" stroke-width="18" stroke-linecap="round"/>
+    <text x="512" y="704" fill="#0369A1" font-family="Arial, Helvetica, sans-serif"
+          font-size="280" font-weight="700" text-anchor="middle">BB</text>
+  </g>
+</svg>
