@@ -51,8 +51,8 @@ class DesktopApi:
     def get_status(self) -> dict[str, str | bool]:
         return {
             **self._settings.public_status(),
-            "phase": "P19",
-            "message": "Shell operasional siap; transaksi resmi mengikuti gate modul.",
+            "phase": "P20",
+            "message": "Implementasi P1–P20 siap UAT; go-live memerlukan sign-off produksi.",
             "online": self.shell.offline.online,
             "save_locked": self.shell.offline.save_locked,
         }

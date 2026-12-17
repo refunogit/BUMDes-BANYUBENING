@@ -5,6 +5,12 @@ Peran: **Kasir** (satu akun per toko)
 Platform: Windows 10/11 64-bit, layar minimum 1366×768  
 Prinsip: **100% online**; lokal hanya buffer draf Hot Exit terenkripsi.
 
+> **Panduan paling lengkap untuk pemula** ada di
+> [`README.md` bagian “Panduan pemula”](../../README.md#panduan-pemula-mulai-dari-sini).
+> Bagian itu menjelaskan instalasi Windows langkah demi langkah, pembuatan Supabase Cloud/lokal,
+> konfigurasi Google Drive OAuth, pengisian `.env.local`, logo/`.exe`, pemakaian harian, dan pemecahan
+> masalah. Manual ini adalah ringkasan operasional; jika ingin panduan dari nol, mulailah dari README.
+
 ## 1. Instalasi
 
 1. Pastikan Windows sudah 64-bit dan **Microsoft Edge WebView2 Runtime** tersedia.

@@ -14,16 +14,1095 @@ aturan AGENTS.md. Seluruh tujuan, batasan, modul, aturan bisnis, invarian, layar
 risiko, roadmap, dan gate QC dicakup. Jika terjadi perbedaan redaksional, **PRD-MASTER.md yang menang**;
 mockup dan gambar hanya menjadi arah visual.
 
-> **Status implementasi:** P1 (scaffold/skema/RLS/klien), P2 (auth/Credential Manager/perangkat), P3
-> (Hot Exit/workspace), dan P4 (onboarding/COA/saldo awal) sudah memiliki implementasi serta pengujian
-> awal. P5–P20 belum selesai. Aplikasi tidak boleh dianggap siap produksi sampai seluruh gate
-> bisnis dan Q1–Q12 lulus. Status rinci tersedia di
-> [`docs/development/PROGRESS.md`](./docs/development/PROGRESS.md).
+> **Status implementasi:** implementasi P1–P20 dan pengujian otomatis sudah tersedia, termasuk
+> installer, logo Windows, manual, hardening, dan matriks UAT. Aplikasi tetap berstatus **release
+> candidate** sampai UAT pada Supabase Cloud, Google Drive, printer, dan PC Windows bersih mendapat
+> sign-off. Baca panduan pemula di bawah sebelum melakukan instalasi atau go-live.
+
+---
+
+## Panduan pemula: mulai dari sini
+
+> **Bagian ini dibuat dengan kalimat pendek.** Baca dari atas ke bawah. Ikuti satu langkah,
+> lalu lanjut ke langkah berikutnya. Jangan melompat jika belum berhasil.
+
+**Bayangkan tiga benda ini:**
+
+- **Aplikasi BUMDes** adalah buku kasir di komputer.
+- **Supabase** adalah lemari data utama di internet. Data barang, penjualan, utang, dan jurnal disimpan di sini.
+- **Google Drive** adalah map untuk menyimpan dokumen. Contohnya laporan, nota, dan arsip.
+
+Komputer **bukan** tempat utama menyimpan data toko. Karena itu, internet harus hidup saat menyimpan
+transaksi resmi. Jika internet mati, ketikan boleh disimpan sebagai **draf**. Draf belum menjadi transaksi.
+
+### Pilih jalan yang sesuai
+
+| Keadaan Anda | Mulai dari |
+|---|---|
+| Sudah mendapat file `BUMDesBanyuBening-Setup-4.0.exe` | [Instalasi aplikasi Windows](#instalasi-aplikasi-windows-langkah-demi-langkah) |
+| Belum ada file `.exe`, hanya ada source code | [Build aplikasi dan installer](#build-exe-dan-installer-untuk-developer) |
+| Supabase sudah siap dan aplikasi sudah terpasang | [Menghubungkan Supabase](#menghubungkan-supabase) |
+| Ingin memakai laporan yang masuk ke Google Drive | [Menghubungkan Google Drive](#menghubungkan-google-drive) |
+| Sudah selesai memasang dan menghubungkan | [Pemakaian pertama kali](#pemakaian-pertama-kali) |
+| Ingin menjual barang hari ini | [Cara mencatat penjualan](#cara-mencatat-penjualan) |
+| Ada pesan error | [Pemecahan masalah](#pemecahan-masalah-untuk-pemula) |
+
+---
+
+## Instalasi aplikasi Windows langkah demi langkah
+
+### Yang harus disiapkan
+
+1. PC atau laptop **Windows 10/11 64-bit**.
+2. Internet yang stabil.
+3. File resmi **`BUMDesBanyuBening-Setup-4.0.exe`**.
+4. Alamat Supabase dan **anon public key**. Cara membuatnya ada di bagian
+   [Menghubungkan Supabase](#menghubungkan-supabase).
+5. **Microsoft Edge WebView2 Runtime**. Windows baru biasanya sudah memilikinya.
+
+> Jangan meminta atau memakai **service-role key**, **database password**, atau **Google Client Secret**
+> untuk mengisi aplikasi kasir. Aplikasi hanya membutuhkan alamat Supabase dan anon public key.
+
+### Cara memeriksa Windows
+
+1. Tekan tombol **Windows + R** bersama-sama.
+2. Ketik `winver`, lalu tekan **Enter**. Jendela versi Windows akan muncul.
+3. Buka **Settings → System → About → System type**.
+4. Pastikan tertulis **64-bit operating system**.
+
+Jika tertulis 32-bit, aplikasi ini tidak bisa dipasang pada PC tersebut. Gunakan PC 64-bit lain.
+
+### Cara memasang dari file Setup.exe
+
+1. Tutup semua pekerjaan dan simpan dokumen lain.
+2. Klik dua kali **`BUMDesBanyuBening-Setup-4.0.exe`**.
+3. Jika muncul SmartScreen:
+   - klik **More info**;
+   - periksa nama file dan pastikan sumbernya memang resmi;
+   - klik **Run anyway** hanya jika Anda yakin filenya benar.
+4. Jika muncul pertanyaan izin Windows, pilih **Yes**.
+5. Klik **Next**.
+6. Biarkan lokasi instalasi seperti yang disarankan. Umumnya:
+   `%LOCALAPPDATA%\Programs\BUMDesBanyuBening`.
+7. Centang **Buat ikon desktop** jika menginginkannya, lalu klik **Next**.
+8. Klik **Install** dan tunggu sampai selesai.
+9. Klik **Finish**. Aplikasi akan terbuka jika opsi menjalankannya masih dicentang.
+10. Jika belum terbuka, klik menu **Start**, ketik **BUMDes Banyu Bening**, lalu klik namanya.
+
+Installer memakai hak pengguna biasa (`PrivilegesRequired=lowest`). Jadi, pemasangan normalnya tidak
+memerlukan akun Administrator.
+
+### Jika aplikasi mengatakan WebView2 belum ada
+
+1. Buka halaman resmi Microsoft: <https://developer.microsoft.com/microsoft-edge/webview2/>.
+2. Unduh **Evergreen Standalone Installer** untuk Windows x64.
+3. Jalankan installer WebView2.
+4. Setelah selesai, buka kembali aplikasi BUMDes.
+
+Jangan mengunduh WebView2 dari situs tidak dikenal.
+
+### Mengisi alamat Supabase pada aplikasi terpasang
+
+Aplikasi membaca file bernama **`.env.local`**. File ini seperti kartu alamat. Isinya memberi tahu
+aplikasi harus berbicara dengan Supabase yang mana.
+
+1. Buka folder instalasi. Jika tidak tahu tempatnya, klik kanan ikon aplikasi → **Open file location**.
+2. Buka **Notepad**.
+3. Ketik contoh berikut, lalu ganti dua nilai di sebelah kanan tanda `=`:
+
+```dotenv
+BUMDES_ENV=production
+BUMDES_SUPABASE_URL=https://PROJECT-REF.supabase.co
+BUMDES_SUPABASE_ANON_KEY=TEMPEL_ANON_PUBLIC_KEY_DI_SINI
+BUMDES_LOG_LEVEL=INFO
+BUMDES_GOOGLE_CLIENT_ID=
+```
+
+4. Pilih **File → Save As**.
+5. Simpan di folder instalasi dengan nama persis **`.env.local`**.
+6. Pada **Save as type**, pilih **All Files (*.*)** agar tidak menjadi `.env.local.txt`.
+7. Tutup aplikasi sepenuhnya, lalu buka lagi.
+
+Cara cepat membuat nama file yang benar melalui PowerShell:
+
+```powershell
+$folder = "$env:LOCALAPPDATA\Programs\BUMDesBanyuBening"
+notepad "$folder\.env.local"
+```
+
+Jika Notepad bertanya apakah file baru akan dibuat, pilih **Yes**. Tempel isi di atas, simpan, lalu
+jalankan ulang aplikasi.
+
+**Arti setiap baris:**
+
+| Baris | Arti sederhana |
+|---|---|
+| `BUMDES_ENV=production` | Ini pemakaian sungguhan, bukan percobaan developer. HTTPS wajib. |
+| `BUMDES_SUPABASE_URL` | Alamat rumah data Supabase. |
+| `BUMDES_SUPABASE_ANON_KEY` | Kunci pengunjung. Boleh berada di aplikasi, tetapi tetap dilindungi RLS. |
+| `BUMDES_LOG_LEVEL=INFO` | Catatan aplikasi secukupnya. Gunakan `DEBUG` hanya saat mencari masalah. |
+| `BUMDES_GOOGLE_CLIENT_ID` | Boleh kosong. Konfigurasi Google yang dipakai alur saat ini dilakukan di Supabase. |
+
+> **Jangan isi `service_role` di sini.** Kunci itu seperti kunci induk dan dapat melewati RLS.
+> **Jangan isi Google Client Secret di sini.** Secret cukup disimpan pada pengaturan provider Supabase.
+
+### Memeriksa apakah alamat sudah terbaca
+
+Untuk **source code/developer**, jalankan:
+
+```powershell
+python -m app.main --check
+```
+
+Hasil yang diharapkan memuat:
+
+```json
+{
+  "configured": true,
+  "environment": "production",
+  "supabase_url": "https://PROJECT-REF.supabase.co"
+}
+```
+
+`configured: true` hanya berarti alamat dan kunci sudah diisi. Itu **belum** membuktikan bahwa migrasi,
+login, dan RLS sudah benar. Lanjutkan ke pengujian Supabase di bawah.
+
+### Build `.exe` dan installer untuk developer
+
+Lakukan bagian ini hanya jika file Setup.exe belum tersedia. Build harus dilakukan di **Windows 64-bit**.
+
+1. Pasang **Python 3.11 atau lebih baru**. Saat instalasi, centang **Add python.exe to PATH**.
+2. Pasang **Node.js LTS** dari <https://nodejs.org/>.
+3. Pasang **Git** dari <https://git-scm.com/download/win>.
+4. Pasang **Inno Setup 6** dari <https://jrsoftware.org/isinfo.php> jika ingin membuat Setup.exe.
+5. Buka **PowerShell**, lalu jalankan satu per satu:
+
+```powershell
+git clone https://github.com/refunogit/BUMDes-BANYUBENING.git
+cd BUMDes-BANYUBENING
+py -3.11 -m venv .venv
+Set-ExecutionPolicy -Scope Process Bypass
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+pip install -r requirements-dev.txt
+npm ci
+copy .env.example .env.local
+notepad .env.local
+```
+
+6. Isi `.env.local` seperti contoh sebelumnya.
+7. Uji tampilan dan konfigurasi:
+
+```powershell
+npm run build:css
+python -m app.main --check
+python -m app.main
+```
+
+8. Jika aplikasi development terbuka, tutup aplikasi lalu bangun installer:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/build_installer.ps1
+```
+
+Hasilnya:
+
+- aplikasi portable satu folder: `dist\BUMDesBanyuBening\BUMDesBanyuBening.exe`;
+- installer: `installer-output\BUMDesBanyuBening-Setup-4.0.exe`.
+
+Jika skrip mengatakan `iscc` tidak ditemukan, berarti Inno Setup belum terpasang atau folder `iscc.exe`
+belum masuk ke `PATH`. Folder `dist` tetap dapat dipakai, tetapi Setup.exe belum dibuat.
+
+---
+
+## Menghubungkan Supabase
+
+Ada dua cara. **Untuk toko sehari-hari, gunakan Supabase Cloud.** Cara lokal hanya untuk belajar atau
+development dan membutuhkan Docker.
+
+### A. Supabase Cloud untuk pemakaian toko
+
+#### 1. Membuat proyek
+
+1. Buka <https://supabase.com/dashboard> dan buat akun/masuk.
+2. Klik **New project**.
+3. Pilih organisasi.
+4. Beri nama, misalnya `bumdes-banyu-bening`.
+5. Buat **database password** yang kuat. Simpan di tempat aman. Password ini untuk administrasi
+   database, **bukan** untuk `.env.local` aplikasi kasir.
+6. Pilih wilayah server yang paling dekat dan sesuai kebijakan BUMDes.
+7. Klik **Create new project** dan tunggu sampai siap.
+
+Alamat dashboard akan terlihat seperti:
+
+```text
+https://supabase.com/dashboard/project/abcdefghijklmnop
+```
+
+Bagian `abcdefghijklmnop` adalah **project ref**. Alamat API-nya menjadi:
+
+```text
+https://abcdefghijklmnop.supabase.co
+```
+
+#### 2. Memasang Supabase CLI dan masuk
+
+Jalankan di PowerShell pada komputer developer:
+
+```powershell
+supabase --version
+supabase login
+```
+
+Jika `supabase` belum dikenal, pasang CLI dengan salah satu cara resmi berikut:
+
+- **Scoop:** ikuti petunjuk di <https://supabase.com/docs/guides/local-development/cli/getting-started>; atau
+- **npm untuk proyek:** dari folder repositori, jalankan `npm install supabase --save-dev`, lalu gunakan
+  `npx supabase` pada perintah berikutnya.
+
+Browser akan terbuka untuk memberi izin CLI. Setelah berhasil, jangan bagikan token CLI kepada siapa pun.
+
+#### 3. Menghubungkan folder proyek ke Supabase
+
+Dari folder repositori yang berisi `supabase/migrations`, jalankan:
+
+```powershell
+supabase link --project-ref PROJECT-REF-ANDA
+```
+
+Jika diminta database password, masukkan password database yang dibuat pada langkah pertama.
+
+Periksa lebih dahulu tanpa mengubah data:
+
+```powershell
+supabase db push --dry-run --remote
+```
+
+Baca daftar migrasi yang akan dijalankan. Jika sudah benar dan proyek masih kosong/baru, jalankan:
+
+```powershell
+supabase db push --remote
+```
+
+Perintah ini membuat tabel, fungsi RPC, policy RLS, dan data awal skema yang dibutuhkan aplikasi.
+**Jangan menjalankan `supabase db reset --remote` pada database toko yang sudah berisi data.** Perintah
+itu dapat menghapus seluruh isi database.
+
+Periksa keadaan migrasi kapan saja dengan:
+
+```powershell
+supabase migration list --remote
+```
+
+#### 4. Mengambil URL dan anon public key
+
+1. Buka dashboard proyek Supabase.
+2. Masuk ke **Project Settings → API** (nama menu dapat berubah menjadi **API Keys**).
+3. Salin **Project URL**.
+4. Salin **anon public key**. Pada tampilan kunci baru, gunakan kunci publik yang memang disediakan
+   untuk akses klien dan kompatibel dengan konfigurasi aplikasi ini.
+5. Tempel ke `.env.local`:
+
+```dotenv
+BUMDES_ENV=production
+BUMDES_SUPABASE_URL=https://PROJECT-REF-ANDA.supabase.co
+BUMDES_SUPABASE_ANON_KEY=ANON_PUBLIC_KEY_ANDA
+BUMDES_LOG_LEVEL=INFO
+BUMDES_GOOGLE_CLIENT_ID=
+```
+
+**Jangan salin `service_role`.** Jika anon key terlihat di aplikasi, itu memang pola Supabase. Keamanan
+datanya tetap bergantung pada **RLS** dan policy akun+perangkat.
+
+#### 5. Mengatur Auth dan alamat kembali
+
+1. Di Supabase, buka **Authentication → Sign In / Providers → Email**.
+2. Aktifkan provider Email.
+3. Untuk pemakaian nyata, aktifkan konfirmasi email sesuai kebijakan toko.
+4. Buka **Authentication → URL Configuration**.
+5. Atur **Site URL**. Untuk aplikasi desktop yang selalu kembali ke loopback lokal, dapat menggunakan
+   alamat lokal yang valid, misalnya `http://127.0.0.1`.
+6. Tambahkan **Redirect URLs** berikut agar callback loopback aplikasi diterima:
+
+```text
+http://127.0.0.1:*/callback
+```
+
+Alur aplikasi memakai `127.0.0.1` dengan port sementara. Pola di atas mengizinkan port loopback yang
+berubah-ubah. Jangan menambahkan wildcard domain internet yang luas.
+
+> Jika dashboard Supabase tidak menerima pola tersebut, gunakan build aplikasi yang memakai port
+> loopback tetap dan daftarkan URL callback persisnya. Jangan mematikan pemeriksaan redirect.
+
+#### 6. Menyalakan provider Google
+
+Bagian ini membutuhkan Client ID dan Client Secret dari Google. Kerjakan dahulu langkah
+[Menghubungkan Google Drive](#menghubungkan-google-drive), lalu kembali ke sini.
+
+1. Buka **Authentication → Sign In / Providers → Google**.
+2. Aktifkan **Google**.
+3. Tempel **Client ID** dan **Client Secret** dari Google Cloud.
+4. Salin **Callback URL** yang ditampilkan Supabase, biasanya:
+
+```text
+https://PROJECT-REF-ANDA.supabase.co/auth/v1/callback
+```
+
+5. Pastikan callback tersebut juga ada di **Google Cloud → OAuth Client → Authorized redirect URIs**.
+6. Simpan perubahan di Supabase.
+
+#### 7. Memeriksa koneksi
+
+1. Pastikan semua file migrasi sudah diterapkan.
+2. Tutup dan buka kembali aplikasi.
+3. Pilih **Daftar/Sign Up** jika ini toko baru, atau **Masuk/Sign In** jika akun sudah ada.
+4. Gunakan email dan password. Password minimal 10 karakter, memiliki satu huruf besar dan satu angka.
+5. Jika diminta verifikasi, buka email, klik tautannya, lalu kembali ke aplikasi.
+6. Setelah masuk, aplikasi harus dapat membuat/memanggil data toko dan mendaftarkan perangkat.
+
+Pemeriksaan teknis tambahan untuk developer:
+
+```powershell
+npm run test:db
+python -m app.main --check
+```
+
+`test:db` menguji salinan skema secara lokal/otomatis; ia tidak menggantikan UAT pada proyek Supabase
+Cloud yang sebenarnya.
+
+### B. Supabase lokal untuk belajar/development
+
+1. Pasang **Docker Desktop** dan pastikan Docker sedang berjalan.
+2. Pasang Supabase CLI.
+3. Dari folder repositori, jalankan:
+
+```powershell
+supabase start
+supabase db reset
+supabase status
+```
+
+4. Salin **API URL** dan **anon key** yang ditampilkan `supabase status`.
+5. Isi `.env.local`:
+
+```dotenv
+BUMDES_ENV=development
+BUMDES_SUPABASE_URL=http://127.0.0.1:54321
+BUMDES_SUPABASE_ANON_KEY=ANON_KEY_DARI_SUPABASE_STATUS
+BUMDES_LOG_LEVEL=DEBUG
+BUMDES_GOOGLE_CLIENT_ID=
+```
+
+6. Untuk Google lokal, tambahkan konfigurasi provider pada `supabase/config.toml`:
+
+```toml
+[auth.external.google]
+enabled = true
+client_id = "CLIENT_ID_GOOGLE_ANDA"
+secret = "env(SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_SECRET)"
+```
+
+7. Isi secret melalui environment PowerShell, **jangan tulis langsung ke Git**:
+
+```powershell
+$env:SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_SECRET = "CLIENT_SECRET_ANDA"
+supabase stop
+supabase start
+```
+
+8. Callback Google lokal yang harus didaftarkan di Google Cloud adalah:
+
+```text
+http://127.0.0.1:54321/auth/v1/callback
+```
+
+9. Tambahkan `http://127.0.0.1:*/callback` pada `additional_redirect_urls` di bagian `[auth]`
+   `supabase/config.toml`, lalu restart Supabase lokal.
+
+### Jika ingin mengganti Supabase
+
+1. Logout dari aplikasi.
+2. Tutup aplikasi.
+3. Cadangkan `.env.local` lama.
+4. Ganti URL dan anon key.
+5. Jalankan `python -m app.main --check` untuk build developer.
+6. Buka aplikasi dan login dengan akun pada proyek baru.
+
+Jangan menyalin data lama dengan sembarang `INSERT`. Struktur, RLS, dan migration history harus tetap
+selaras. Gunakan prosedur backup/restore Supabase atau minta pendamping teknis.
+
+---
+
+## Menghubungkan Google Drive
+
+### Pahami dahulu
+
+- **Supabase** menyimpan data yang sering dibaca dan diubah.
+- **Drive** menyimpan file/dokumen.
+- Aplikasi hanya meminta scope **`drive.file`**. Artinya, aplikasi bekerja dengan file yang dibuat atau
+  dibuka melalui aplikasi, bukan seluruh isi Drive Anda.
+- Login Google dan izin Drive dapat memakai satu persetujuan. Jika Anda mendaftar dengan email/password,
+  gunakan menu **Hubungkan Drive** bila tersedia pada build produksi Anda.
+- Drive harus terhubung sebelum mengandalkan unggah laporan, bukti, atau arsip. Jika status masih
+  **Belum terhubung**, jangan menganggap dokumen sudah aman di Drive.
+
+### 1. Membuat proyek Google Cloud
+
+1. Buka <https://console.cloud.google.com/>.
+2. Login dengan akun Google yang memang disetujui BUMDes untuk memiliki arsip.
+3. Klik pemilih proyek di bagian atas → **New Project**.
+4. Beri nama, misalnya `BUMDes Banyu Bening`.
+5. Klik **Create**, lalu pastikan proyek tersebut sedang dipilih.
+
+Gunakan akun organisasi atau akun bersama yang pengelolaannya jelas. Jangan hanya memakai akun pribadi
+pegawai tanpa kesepakatan penguasaan data.
+
+### 2. Menyalakan Google Drive API
+
+1. Buka **APIs & Services → Library**.
+2. Cari **Google Drive API**.
+3. Klik **Enable**.
+
+### 3. Mengatur layar persetujuan
+
+1. Buka **Google Auth Platform / APIs & Services → OAuth consent screen**.
+2. Pilih jenis pengguna:
+   - **External** untuk akun Google biasa; atau
+   - **Internal** hanya jika memakai Google Workspace organisasi dan tersedia.
+3. Isi nama aplikasi, email dukungan, dan email kontak developer.
+4. Tambahkan scopes berikut bila diminta:
+
+```text
+openid
+https://www.googleapis.com/auth/userinfo.email
+https://www.googleapis.com/auth/userinfo.profile
+https://www.googleapis.com/auth/drive.file
+```
+
+5. Jika aplikasi masih berstatus **Testing**, tambahkan akun Google penguji ke **Test users**.
+6. Simpan.
+
+Untuk pemakaian rutin jangka panjang, tinjau status publikasi dan verifikasi yang diminta Google.
+Pada aplikasi External yang masih Testing, masa berlaku otorisasi/refresh token dapat dibatasi Google.
+
+### 4. Membuat OAuth Client ID
+
+1. Buka **Google Auth Platform → Clients** atau **APIs & Services → Credentials**.
+2. Klik **Create Client** / **Create Credentials → OAuth client ID**.
+3. Pilih tipe **Web application**. Ini diperlukan karena alur identitas lewat callback Supabase.
+4. Beri nama, misalnya `Supabase BUMDes`.
+5. Pada **Authorized redirect URIs**, tambahkan callback Supabase:
+
+```text
+https://PROJECT-REF-ANDA.supabase.co/auth/v1/callback
+```
+
+Untuk Supabase lokal, tambahkan juga:
+
+```text
+http://127.0.0.1:54321/auth/v1/callback
+```
+
+6. Klik **Create**.
+7. Salin Client ID dan Client Secret.
+8. Masukkan keduanya ke **Supabase → Authentication → Sign In / Providers → Google**, lalu simpan.
+
+**Jangan** menaruh Client Secret di `.env.local`, README, screenshot, atau mengirimnya melalui chat.
+
+### 5. Memberi izin dari aplikasi
+
+1. Pastikan konfigurasi provider Google di Supabase sudah hijau/aktif.
+2. Buka aplikasi BUMDes saat internet hidup.
+3. Klik **Masuk dengan Google**, atau buka **Drive & Rotasi → Hubungkan Drive** untuk akun email/password
+   pada build yang menyediakan tombol tersebut.
+4. Browser akan terbuka. Pilih akun Google.
+5. Periksa izin yang diminta. Pastikan hanya terkait identitas dan file Drive yang dibuat/dibuka aplikasi.
+6. Klik **Allow/Izinkan**.
+7. Browser menampilkan bahwa otorisasi diterima. Kembali ke aplikasi.
+8. Buka **Drive & Rotasi** dan periksa statusnya.
+9. Lakukan uji dokumen nyata, misalnya membuat laporan/nota lalu mengunggahnya. Buka Drive dan pastikan
+   file muncul pada lokasi yang dibuat aplikasi.
+10. Jangan ubah atau hapus file arsip aplikasi secara sembarangan, terutama saat rotasi/kompaksi.
+
+Jika browser berhasil tetapi status aplikasi tetap terputus, ikuti
+[Pemecahan masalah Google/Drive](#google-dan-drive).
+
+### Cara memutuskan atau mengganti akun Drive
+
+1. Logout dari aplikasi.
+2. Buka <https://myaccount.google.com/permissions>.
+3. Cari aplikasi **BUMDes Banyu Bening**.
+4. Pilih **Delete all connections/Hapus akses** jika memang ingin mencabut izin.
+5. Buka aplikasi, login kembali, lalu hubungkan Drive dengan akun yang benar.
+
+Mencabut akses tidak menghapus data Supabase. File yang sudah dibuat di Drive juga tidak otomatis hilang.
+Hati-hati: aplikasi tidak dapat mengunggah atau memverifikasi arsip sampai izin diberikan lagi.
+
+---
+
+## Pemakaian pertama kali
+
+Lakukan langkah ini sebelum transaksi nyata.
+
+1. **Buka aplikasi.** Pastikan tulisan **Online** terlihat.
+2. **Daftar sebagai toko baru** atau **Masuk** jika akun sudah ada.
+3. Simpan email dan password di tempat aman. Satu toko hanya memiliki satu akun dengan peran **Kasir**.
+4. Isi **profil toko**: nama, alamat, telepon, dan informasi lain yang diminta.
+5. **Pasang logo** pada **Pengaturan → Profil & Logo**. Logo menjadi aset tetap dan tidak ikut terhapus
+   saat rotasi. Jika tidak punya logo, gunakan `assets/logo/bumdes-logo-512.png`.
+6. Periksa **COA/Bagan Akun**. Jangan membuat akun ganda dengan nama dan fungsi yang sama.
+7. Masukkan **saldo awal**. Total debit dan kredit harus sama. Jika belum paham, minta pendamping
+   akuntansi; jangan menebak angka.
+8. Masukkan **produk dan jasa**:
+   - nama barang;
+   - kode/barcode;
+   - satuan;
+   - harga beli dan harga jual;
+   - stok awal;
+   - stok minimum.
+
+   Jasa tidak mengurangi stok. Contoh: jasa fotokopi atau jasa servis.
+9. Atur **QRIS statis** jika dipakai. QRIS hanya ditampilkan dan penerimaannya dikonfirmasi manual;
+   tidak ada tambahan biaya MDR kepada pelanggan.
+10. Atur dua printer:
+    - thermal 58 mm untuk struk, 32 kolom;
+    - printer F4/folio untuk laporan, invoice, dan slip.
+11. Klik **Tes Printer**. Jika hasil tes jelek, perbaiki dahulu sebelum berjualan.
+12. Hubungkan **Google Drive** dan lakukan satu unggah percobaan.
+13. Jika menggunakan **Mode Latihan**, gunakan untuk mencoba. Sebelum go-live, jalankan
+    **Bersihkan Data Latihan** dan pastikan data latihan benar-benar hilang dari server.
+14. Catat tanggal mulai pembukuan. Mulai sekarang, transaksi nyata hanya melalui aplikasi.
+
+### Arti empat kartu di Dashboard
+
+| Kartu | Arti sederhana |
+|---|---|
+| **Pendapatan Lancar** | Uang yang sudah benar-benar diterima pada periode itu. |
+| **Pendapatan dengan Hutang** | Penjualan yang sudah terjadi, tetapi uangnya belum semua diterima. |
+| **Total Pendapatan Tercatat** | Lancar + Hutang. |
+| **Kas Laci** | Uang tunai yang seharusnya ada di laci. |
+
+**Contoh:** barang seharga Rp50.000. Pembeli membayar Rp20.000 dan berjanji membayar sisanya.
+
+- Lancar = Rp20.000.
+- Hutang = Rp30.000.
+- Total Tercatat = Rp50.000.
+
+Besok pembeli membayar Rp10.000:
+
+- Lancar menjadi Rp30.000.
+- Hutang menjadi Rp20.000.
+- Total tetap Rp50.000. Membayar utang **tidak dihitung sebagai penjualan baru**.
+
+---
+
+## Cara menggunakan aplikasi
+
+### Menjalankan aplikasi setiap pagi
+
+1. Nyalakan PC dan internet.
+2. Buka **BUMDes Banyu Bening**.
+3. Tunggu sampai status menunjukkan **Online**.
+4. Jika sesi masih ada, aplikasi dapat melanjutkan sesi. Jika diminta login, masuk seperti biasa.
+5. Buka **Dashboard** untuk melihat ringkasan.
+6. Siapkan uang kembalian di laci. Catat saldo awal kas bila diminta prosedur toko.
+
+### Membuat produk atau jasa
+
+1. Klik **Katalog & Stok**.
+2. Klik **Tambah Produk/Jasa**.
+3. Pilih jenisnya:
+   - **Barang:** stok berkurang ketika dijual.
+   - **Jasa:** stok tidak berkurang.
+4. Isi nama, kode/barcode, satuan, harga beli, dan harga jual.
+5. Isi stok awal hanya jika memang ada barang di rak.
+6. Klik **Simpan**.
+7. Cari produk tersebut untuk memastikan sudah muncul.
+
+Jangan menghapus produk yang sudah memiliki transaksi jika hanya ingin merapikan tampilan. Gunakan
+nonaktif/soft-delete sesuai menu agar riwayat lama tetap utuh.
+
+### Menambah stok (restok)
+
+1. Buka **Katalog & Stok → Restok**.
+2. Pilih barang.
+3. Masukkan jumlah dan harga beli baru.
+4. Pilih sumber uang: **Kas**, **Bank**, atau **GoPay**.
+5. Unggah foto/nota jika diminta.
+6. Periksa perkiraan HPP moving average.
+7. Klik **Simpan**.
+
+Contoh sederhana moving average: stok lama 2 buah seharga Rp10.000. Beli lagi 2 buah seharga Rp14.000.
+Rata-rata biaya menjadi `(2×10.000 + 2×14.000) ÷ 4 = Rp12.000` per buah.
+
+### Cara mencatat penjualan
+
+1. Klik **POS Kasir** atau **Transaksi Baru**.
+2. Cari barang dengan mengetik nama, memindai barcode, atau mengeklik gambarnya.
+3. Masukkan jumlah. Periksa satuan dan harga.
+4. Jika ada diskon:
+   - pilih diskon per barang atau per transaksi;
+   - pilih nominal atau persen;
+   - masukkan nilainya.
+
+   Diskon mengurangi omzet neto dan tercatat untuk audit. Tidak ada diskon otomatis.
+5. Periksa total.
+6. Klik **BAYAR F2** atau tombol bayar yang tersedia.
+7. Pilih cara bayar:
+   - **Tunai:** masukkan uang pembeli. Aplikasi menghitung kembalian.
+   - **QRIS:** tunjukkan QR, tunggu bukti pembayaran, lalu konfirmasi manual.
+   - **Bon/Sebagian:** isi nama pelanggan, jatuh tempo, dan uang muka.
+8. Klik **Simpan & Cetak**.
+9. Berikan struk kepada pembeli. Struk ulang diberi tanda **DUPLIKAT**.
+
+**Contoh tunai:** total Rp67.000, uang pembeli Rp100.000. Kembalian yang benar adalah **Rp33.000**.
+
+**Contoh bon:** total Rp50.000, uang muka Rp20.000. Sisa Rp30.000 menjadi hutang pelanggan. Jangan
+menganggap uang muka Rp20.000 sebagai seluruh penjualan; aplikasi mencatat keduanya tanpa menghitung
+dua kali.
+
+### Menahan dan melanjutkan transaksi (Hold/Recall)
+
+Gunakan Hold jika pembeli harus meninggalkan kasir sebentar.
+
+1. Klik **Hold F3** atau tombol Hold.
+2. Transaksi menjadi draf. Belum menjadi penjualan resmi.
+3. Untuk melanjutkan, buka daftar Hold/Recall.
+4. Pilih transaksi yang benar.
+5. Periksa kembali barang dan harganya.
+6. Lanjutkan pembayaran.
+
+Draf hanya boleh hilang setelah simpan resmi berhasil. Jika dua perangkat mengubah draf yang sama,
+baca pilihan versi/gabung dengan teliti. Jangan asal menimpa pekerjaan orang lain.
+
+### Mencatat cicilan
+
+1. Buka **Piutang/Hutang**.
+2. Cari nama pelanggan atau nota.
+3. Periksa sisa hutang dan jatuh tempo.
+4. Klik **Terima Cicilan**.
+5. Masukkan nominal dan cara bayar.
+6. Simpan dan cetak bukti bila diperlukan.
+
+Cicilan memindahkan Hutang menjadi Lancar dengan nominal sama. Cicilan bukan omzet baru.
+
+### Mencatat beban dan uang masuk lain
+
+1. Buka modul **Kas/Beban** melalui menu yang tersedia.
+2. Pilih jenis transaksi: beban, penerimaan lain, setoran modal, penarikan, atau transfer.
+3. Isi tanggal, nominal, akun, dan penjelasan.
+4. Unggah bukti bila tersedia.
+5. Simpan.
+
+Jangan mencatat perpindahan Kas → Bank sebagai beban. Itu hanya memindahkan uang, bukan menambah atau
+mengurangi kekayaan.
+
+### GoPay dan QRIS
+
+- Saldo GoPay dicatat sebagai **satu akun**.
+- Top-up dan biaya admin dicatat manual sesuai mutasi.
+- QRIS tidak menambah surcharge MDR kepada pelanggan.
+- Selalu cocokkan catatan aplikasi dengan saldo/mutasi GoPay yang sebenarnya.
+
+### Retur, void, dan refund
+
+1. Buka transaksi asli melalui riwayat penjualan.
+2. Pilih **Retur** jika barang kembali atau **Void** jika transaksi memang harus dibatalkan.
+3. Tulis alasan yang jelas.
+4. Lampirkan bukti bila diminta.
+5. Periksa jurnal pembalik dan stok.
+6. Simpan. Nomor nota asli tidak boleh dipakai ulang.
+
+Retur pada periode yang sudah lewat dicatat pada periode berjalan dengan merujuk nota asli. Refund QRIS
+dicatat manual karena aplikasi tidak memproses refund melalui API penyedia pembayaran.
+
+### PLN, pulsa, paket data, dan dompet digital
+
+1. Buka **POS Kasir** dan pilih layanan digital yang sesuai.
+2. Isi nomor pelanggan/IDPEL, nomor HP, nominal, atau data lain yang diminta.
+3. Periksa admin, margin, dan total **sebelum** menerima uang.
+4. Terima pembayaran dan simpan transaksi.
+5. Untuk token listrik, masukkan token 20 digit yang diterima lalu cetak struk. Token dicetak dengan
+   tinggi ganda dan lebar normal.
+6. Untuk paket data, margin bawaan adalah Rp0 sehingga harga jual sama dengan nominal.
+
+Contoh bawaan:
+
+- pulsa/e-wallet Rp50.000 + margin Rp2.000 → pembeli membayar **Rp52.000**;
+- paket data Rp30.000 + margin Rp0 → pembeli membayar **Rp30.000**;
+- PLN pascabayar Rp22.240 + admin bank Rp1.900 + biaya layanan Rp2.500 = Rp26.640, lalu dibulatkan
+  menjadi **Rp27.000**. Selisih pembulatan Rp360 dan layanan menjadi omzet sesuai aturan.
+
+Nilai yang boleh diubah adalah nilai yang memang disediakan pada master produk. Jangan mengubah jurnal
+secara langsung untuk membuat angka berbeda.
+
+### Mencetak banner dan pekerjaan unit khusus
+
+1. Buka unit **Banner/Printing** melalui POS.
+2. Masukkan panjang dan lebar. Harga dasar dihitung `P × L × Rp35.000`.
+3. Biaya desain Rp25.000 dan mata ayam Rp2.000 per titik mengikuti pengaturan produk.
+4. Periksa apakah angka tersebut boleh diubah pada transaksi dan masukkan perubahan bila diperlukan.
+5. Simpan dan cetak bukti.
+
+### Aset dan penyusutan
+
+1. Buka **Aset Tetap**.
+2. Klik **Tambah Aset**.
+3. Isi nama, tanggal perolehan, biaya, jenis, dan umur manfaat.
+4. Pilih **Tanah** jika asetnya tanah. **Tanah tidak disusutkan.**
+5. Simpan. Jalankan penyusutan bulanan atau catch-up bila ada bulan yang terlewat.
+6. Untuk menjual/melepaskan aset, gunakan menu **Pelepasan Aset**. Aplikasi menghitung untung/rugi.
+
+Contoh: aset Rp2.400.000 dengan umur 48 bulan memiliki penyusutan **Rp50.000 per bulan**. Konvensi bulan
+penuh dipakai, sehingga bulan perolehan tetap mengikuti aturan aplikasi dan tidak dihitung harian.
+
+### Gaji karyawan (payroll)
+
+1. Buka **Payroll/Gaji**.
+2. Tambahkan karyawan dan status aktifnya.
+3. Gaji pokok bawaan Rp500.000, lalu sesuaikan bila keputusan BUMDes memang berbeda.
+4. Tambahkan tunjangan dan potongan.
+5. Pilih periode.
+6. Periksa daftar gaji. Satu karyawan hanya boleh punya satu payroll pada periode yang sama.
+7. Simpan, bayar manual, lalu cetak slip F4.
+
+### Jurnal umum manual
+
+1. Buka **Akuntansi → Jurnal Umum**.
+2. Pilih tanggal dan tulis alasan.
+3. Tambahkan akun debit dan kredit.
+4. Pastikan total debit = total kredit.
+5. Simpan hanya jika periode masih terbuka.
+
+Gunakan jurnal manual untuk kejadian yang memang tidak memiliki modul khusus, bukan untuk menutup selisih
+yang belum diketahui penyebabnya.
+
+### Opname stok
+
+1. Buka **Katalog & Stok → Opname**.
+2. Hitung barang secara nyata.
+3. Masukkan jumlah fisik.
+4. Periksa selisih dengan stok aplikasi.
+5. Tulis alasan, misalnya rusak, hilang, atau salah hitung.
+6. Simpan. Aplikasi membuat penyesuaian dan dokumen yang diperlukan.
+
+Jangan mengubah angka fisik agar cocok. Tujuannya adalah menemukan kebenaran, bukan membuat laporan
+terlihat bagus.
+
+### Laporan, pajak, dan LPJ
+
+1. Buka **Laporan**.
+2. Pilih jenis laporan dan periode.
+3. Periksa apakah statusnya seimbang.
+4. Unduh **PDF F4** atau **Excel dengan rumus**.
+5. Jika perlu, unggah ke Drive.
+
+Pajak bulanan dihitung otomatis sebesar **0,5% × omzet usaha neto**. Bagi hasil mengikuti omzet:
+
+- Rp0 → Rp0;
+- di bawah Rp4.000.000 → 1%;
+- Rp4.000.000 atau lebih → 10%.
+
+Pembayaran pajak/bagi hasil tetap dicatat manual bersama tanggal lapor dan BPE/NTPN. LPJ tahunan terdiri
+dari **28 halaman sesuai format aplikasi**, tanpa sampul dan tanpa lampiran bukti.
+
+### Tutup buku
+
+1. Pastikan semua transaksi bulan itu sudah masuk.
+2. Cocokkan kas, bank, GoPay, stok, piutang, dan hutang.
+3. Buka menu **Tutup Buku**.
+4. Ikuti pemeriksaan dan approval yang diminta.
+5. Setelah periode terkunci, jangan mengubah transaksi lama.
+
+Jika harus membuka kembali periode, gunakan prosedur **Reopen** dengan approval. Jangan menghapus atau
+mengubah jurnal secara langsung di database.
+
+### Drive, rotasi, kompaksi, dan cleaner
+
+1. Buka **Drive & Rotasi** untuk melihat status sambungan dan tahun buku.
+2. Jangan menekan rotasi/kompaksi berulang-ulang karena merasa lambat. Tunggu dan baca statusnya.
+3. Saat pertama kali dibuka online pada tahun baru, aplikasi dapat menjalankan pemeriksaan otomatis.
+4. Biarkan aplikasi menyelesaikan verifikasi. Urutannya: tutup tahun/catch-up, pastikan rekap tahun lalu
+   utuh di Drive, baru hapus/arsipkan sesuai aturan, lalu kompaksi.
+5. Tahun berjalan dan tahun sebelumnya dipertahankan. Logo/aset tetap bersifat permanen.
+6. Tahun yang sudah dikompaksi dibaca dari arsip secara baca-saja.
+
+Cleaner berjalan otomatis setiap 30 menit. Ia tidak boleh menghapus token, `device_id`, draf aktif, atau
+workspace. Jika ingin menjalankannya sendiri, buka **Pengaturan → Cache & Diagnostik**, lalu klik tombol
+cleaner. File yang sedang dipakai/terkunci akan dilewati.
+
+### Tema, template, dan pengaturan lain
+
+- Gunakan tombol tema untuk terang/gelap. Jika tulisan sulit dibaca, kembali ke tema terang.
+- **Profil & Logo** mengubah identitas toko dan gambar pada dokumen. Setelah mengganti logo, periksa
+  pratinjau struk/invoice.
+- **Printer** untuk thermal 58 mm, printer F4, dan tes cetak.
+- **QRIS Statis** untuk gambar QR yang ditampilkan kepada pelanggan.
+- **Cache & Diagnostik** untuk cleaner dan informasi diagnosis.
+- **About** untuk versi aplikasi. Sebutkan versi ini ketika meminta bantuan.
+
+### Kunci layar dan logout
+
+- **Kunci Layar:** gunakan saat meninggalkan PC sebentar. Sesi tetap ada.
+- **Logout:** gunakan saat selesai. Aplikasi mencoba mengirim draf dahulu.
+- Jika offline saat logout, aplikasi meminta konfirmasi untuk menyimpan draf lokal. Pilih dengan sadar.
+- Kunci layar otomatis aktif setelah waktu idle. Bawaan 15 menit, minimum 1 menit, dan tidak dapat
+  dimatikan.
+
+### Jika internet mati
+
+1. Jangan panik.
+2. Jangan paksa menyimpan transaksi resmi.
+3. Lanjutkan ketikan hanya sebagai draf jika aplikasi mengizinkan.
+4. Setelah internet kembali, klik **Coba pulih**.
+5. Periksa sinkronisasi sebelum melanjutkan transaksi resmi.
+
+### Jika listrik mati
+
+1. Nyalakan PC kembali setelah listrik aman.
+2. Buka aplikasi.
+3. Hot Exit akan mencoba memulihkan halaman, draf, dan posisi terakhir.
+4. Periksa transaksi yang sedang dibuat. Jangan menganggap transaksi resmi berhasil hanya karena form
+   kembali muncul. Lihat status dan daftar transaksi resmi.
+
+### Menggunakan tiga perangkat
+
+- Satu akun toko boleh aktif pada maksimal **3 perangkat**.
+- Perangkat keempat akan ditolak.
+- Buka **Kasir/Profil → Kelola Perangkat** untuk melihat dan mencabut perangkat lama.
+- Mencabut perangkat membuat sesinya tidak berlaku. Jangan mencabut perangkat yang sedang dipakai orang
+  lain tanpa memberi tahu.
+
+---
+
+## Pintasan dan kebiasaan baik
+
+| Tombol/menu | Kegunaan |
+|---|---|
+| **F2** | Membayar transaksi pada layar POS. |
+| **F3** | Hold, yaitu menahan transaksi sebagai draf. |
+| **Esc** | Membatalkan aksi/kembali sesuai konteks layar. |
+| **F4** | Ukuran kertas dokumen 215×330 mm. Ini bukan kertas struk thermal dan bukan tombol wajib. |
+| **Kelola Perangkat** | Melihat atau mencabut tiga slot perangkat. |
+| **Kunci Layar** | Mengunci tampilan tanpa mengakhiri sesi. |
+
+Jika shortcut tidak bekerja karena fokus berada di kolom isian, klik dahulu area yang sesuai atau gunakan
+mouse. Label tombol pada layar selalu menjadi acuan.
+
+Kebiasaan yang wajib dijaga:
+
+- selalu hitung uang kembalian di hadapan pembeli;
+- jangan memakai akun bersama di luar tiga perangkat resmi;
+- jangan menonaktifkan RLS;
+- jangan mengedit jurnal langsung melalui SQL;
+- jangan membagikan password, service-role key, atau Google Client Secret;
+- URL dan anon key boleh dipakai aplikasi klien, tetapi jangan disebar tanpa keperluan;
+- cocokkan kas dan stok secara berkala;
+- buka notifikasi untuk melihat unggah, rotasi, cleaner, dan perangkat baru.
+
+---
+
+## Logo dan ikon aplikasi
+
+Logo baru sudah disediakan. Bentuknya memakai huruf **BB**, tetes air untuk **Banyu Bening**, dan daun
+untuk usaha desa yang tumbuh.
+
+![Logo BUMDes Banyu Bening](assets/logo/bumdes-logo-256.png)
+
+| File | Kegunaan |
+|---|---|
+| `assets/logo/bumdes-logo.svg` | Sumber vektor untuk disunting. |
+| `assets/logo/bumdes-logo-1024.png` | Logo besar/master. |
+| `assets/logo/bumdes-logo-512.png` | Logo untuk profil toko dan dokumen. |
+| `assets/logo/bumdes-logo-256.png` | Logo untuk README/dokumentasi. |
+| `assets/logo/bumdes.ico` | Ikon Windows berisi ukuran 16–256 px untuk `.exe`, shortcut, dan installer. |
+| `app/ui/static/logo.png` | Logo yang tampil di sidebar dan layar kunci aplikasi. |
+
+Integrasi yang sudah dipasang:
+
+- `bumdes.spec` memakai `assets/logo/bumdes.ico` sebagai ikon `BUMDesBanyuBening.exe`;
+- `installer.iss` memakai ikon yang sama untuk Setup.exe;
+- `app/ui/index.html` memakai logo pada sidebar dan layar kunci;
+- `app/ui/static/logo.png` ikut masuk ke build PyInstaller karena seluruh folder UI disertakan.
+
+Untuk membuat ulang seluruh ukuran logo:
+
+```powershell
+python scripts/build_logo.py
+```
+
+Untuk mengganti dengan logo resmi BUMDes:
+
+1. Simpan logo resmi sebagai PNG persegi, idealnya 1024×1024 dan latar transparan.
+2. Buat versi `.ico` yang memuat ukuran 16, 24, 32, 48, 64, 128, dan 256 piksel.
+3. Simpan dengan nama yang sama: `assets/logo/bumdes.ico`.
+4. Ganti `app/ui/static/logo.png` dengan versi 128×128.
+5. Ganti file PNG dan SVG lain agar dokumentasi tidak menampilkan logo lama.
+6. Jalankan `npm run build:css` jika tampilan berubah, lalu build ulang installer.
+7. Periksa ikon di File Explorer, shortcut, title bar, dan daftar aplikasi Windows. Windows dapat
+   menyimpan cache ikon; restart Explorer atau PC jika ikon lama masih terlihat.
+
+Jangan mengganti `.ico` dengan file PNG yang hanya diganti namanya. File harus benar-benar berformat ICO.
+
+---
+
+## Pemecahan masalah untuk pemula
+
+### Aplikasi tidak mau terbuka
+
+1. Restart PC.
+2. Pastikan Windows 64-bit.
+3. Pasang/perbaiki WebView2 Runtime.
+4. Buka dari folder instalasi untuk melihat pesan error.
+5. Periksa `.env.local`: nama file harus tepat, URL harus diawali `https://` untuk produksi.
+6. Jalankan build developer dengan `python -m app.main --check` untuk melihat kesalahan konfigurasi.
+
+### Supabase: `configured` masih `false`
+
+- `.env.local` belum berada di folder yang dibaca aplikasi; atau
+- namanya menjadi `.env.local.txt`; atau
+- URL/anon key masih kosong; atau
+- anon key masih berisi `ganti-dengan`.
+
+Perbaiki, simpan, lalu buka ulang aplikasi.
+
+### Supabase: login gagal
+
+1. Periksa internet.
+2. Pastikan URL dan anon key berasal dari proyek yang sama.
+3. Pastikan migrasi sudah di-push.
+4. Pastikan provider Email/Google aktif.
+5. Jika email belum diverifikasi, cek inbox dan spam.
+6. Jika terlalu sering mencoba, tunggu jeda keamanan.
+7. Jangan mematikan RLS untuk “mencoba login”.
+
+### Supabase: `permission denied`, HTTP 401, atau 403
+
+- 401 biasanya berkaitan dengan sesi/token yang hilang atau kedaluwarsa;
+- 403 biasanya berkaitan dengan hak akses, RLS, atau perangkat yang tidak aktif.
+
+Coba logout/login. Jika perangkat sudah dicabut, minta perangkat aktif lain memulihkan slot melalui
+**Kelola Perangkat**. Jangan mengganti anon key dengan service-role key.
+
+### Supabase: migrasi gagal atau tidak sinkron
+
+1. Jangan menghapus tabel secara manual.
+2. Jalankan `supabase migration list --remote`.
+3. Baca pesan error pertama, bukan hanya baris terakhir.
+4. Jika proyek sudah memiliki skema buatan tangan, konsultasikan `supabase db pull` dengan pendamping
+   teknis agar riwayat migrasi tidak bentrok.
+5. Jangan menjalankan `db reset --remote` pada data nyata.
+
+### Google dan Drive
+
+| Pesan/gejala | Yang dilakukan |
+|---|---|
+| `redirect_uri_mismatch` | Samakan callback di Google Cloud dengan callback yang ditampilkan Supabase, termasuk `http/https` dan port. |
+| `Access blocked` / aplikasi belum diverifikasi | Tambahkan akun ke Test users saat Testing, atau selesaikan verifikasi/publikasi Google. |
+| Browser kembali tetapi aplikasi tidak terhubung | Periksa Redirect URL `http://127.0.0.1:*/callback`, Client ID/Secret, dan status provider Supabase. |
+| Izin Drive tidak muncul | Pastikan scope `drive.file` ditambahkan pada OAuth consent screen dan provider/alur login meminta scope tersebut. |
+| Drive dulu bisa, sekarang gagal | Buka izin akun Google, berikan ulang consent, dan periksa apakah aplikasi masih Testing. |
+| `storage quota` / kuota penuh | Periksa kuota Supabase dan Drive. Jangan menghapus file lama sebelum rekap/arsip terverifikasi. |
+| File tidak terlihat | Pastikan memakai akun Google yang sama dan lihat file buatan aplikasi, bukan mengira aplikasi dapat membaca seluruh Drive. |
+
+### Printer
+
+1. Nyalakan printer sebelum aplikasi.
+2. Pastikan driver Windows sudah terpasang.
+3. Jalankan **Tes Printer**.
+4. Untuk thermal, gunakan lebar 58 mm dan format 32 kolom.
+5. Untuk F4, pilih ukuran kertas 215×330 mm.
+6. Jika gagal, biarkan pekerjaan di antrean dan gunakan **Retry** setelah printer siap. Jangan membuat
+   transaksi baru hanya karena struk belum keluar; cek dahulu apakah transaksi sudah tersimpan.
+
+### Notifikasi
+
+- Banner hilang setelah 4 detik **bukan berarti notifikasi terhapus**.
+- Arahkan kursor ke banner untuk menjeda hitung mundur.
+- Klik lonceng untuk melihat log.
+- Klik **Tandai semua dibaca** jika sudah diperiksa.
+
+### Logo `.exe` masih tampak seperti ikon lama
+
+1. Pastikan build ulang dilakukan setelah `assets/logo/bumdes.ico` diganti.
+2. Hapus shortcut lama lalu buat lagi dari `.exe` baru.
+3. Restart Windows Explorer atau PC untuk membersihkan cache ikon.
+4. Jangan hanya mengganti nama file PNG menjadi `.ico`.
+
+### Uninstall dan pasang ulang
+
+1. Logout dan tutup aplikasi.
+2. Simpan salinan `.env.local` jika masih diperlukan.
+3. Uninstall melalui **Settings → Apps**.
+4. Pasang ulang dengan installer terbaru.
+5. Kembalikan `.env.local` ke folder instalasi.
+6. Login dan periksa perangkat.
+
+Uninstall tidak otomatis menghapus proyek Supabase atau file Google Drive. Jangan menghapus keduanya
+sebelum backup dan persetujuan pengelola.
+
+---
+
+## Daftar periksa sebelum benar-benar dipakai
+
+Centang semua baris ini. Jika ada yang belum, jangan go-live.
+
+- [ ] Windows 64-bit dan WebView2 bekerja.
+- [ ] Supabase Cloud dibuat dan seluruh migrasi berhasil.
+- [ ] `.env.local` hanya berisi URL dan anon key, bukan service-role/Client Secret.
+- [ ] RLS tetap aktif dan pengujian akun+perangkat lulus.
+- [ ] Login email dan/atau Google berhasil.
+- [ ] Batas tiga perangkat sudah dicoba.
+- [ ] Profil toko dan logo sudah benar.
+- [ ] COA dan saldo awal seimbang.
+- [ ] Produk, jasa, satuan, dan stok sudah benar.
+- [ ] Printer thermal 58 mm dan printer F4 lulus tes.
+- [ ] Tunai, QRIS, bon, dan cicilan sudah dicoba.
+- [ ] Lancar + Hutang = Total telah diperiksa dengan contoh nyata.
+- [ ] Google Drive berhasil menerima satu dokumen percobaan.
+- [ ] Hot Exit dan pemulihan setelah mati listrik sudah diuji.
+- [ ] Mode offline mengunci posting dan memulihkan draf.
+- [ ] Bell, cache cleaner, rotasi, dan kompaksi sudah diuji sesuai `docs/uat/UAT-P20.md`.
+- [ ] Data latihan sudah dibersihkan.
+- [ ] Backup/prosedur pemulihan dipahami.
+- [ ] Ketua, Kasir, dan pendamping teknis telah memberi sign-off.
+
+---
+
+## Tautan dokumen penting
+
+- [Manual pengguna](docs/manual/MANUAL-PENGGUNA.md) — ringkasan operasional dan troubleshooting.
+- [UAT P20](docs/uat/UAT-P20.md) — matriks QC Q1–Q12 dan daftar sign-off produksi.
+- [PRD utama](docs/prd/PRD-MASTER.md) — aturan bisnis lengkap dan menjadi acuan jika ada perbedaan.
+- [Status implementasi](docs/development/PROGRESS.md) — perkembangan P1–P20.
+- [Supabase: Google login](https://supabase.com/docs/guides/auth/social-login/auth-google)
+- [Supabase: Redirect URLs](https://supabase.com/docs/guides/auth/redirect-urls)
+- [Supabase: Local development](https://supabase.com/docs/guides/local-development/cli-workflows)
+- [Google Drive: memilih scope](https://developers.google.com/drive/api/guides/api-specific-auth)
+
+**Ingat tiga kalimat ini:**
+
+1. **Draf bukan transaksi resmi.**
+2. **Internet mati berarti jangan posting.**
+3. **Jangan hapus data/arsip sebelum backup atau verifikasi.**
+
+---
+
+## Ringkasan teknis dan aturan lengkap
 
 ---
 
 ## Daftar isi
 
+0. [Panduan pemula: mulai dari sini](#panduan-pemula-mulai-dari-sini)
+   - [Instalasi aplikasi Windows](#instalasi-aplikasi-windows-langkah-demi-langkah)
+   - [Menghubungkan Supabase](#menghubungkan-supabase)
+   - [Menghubungkan Google Drive](#menghubungkan-google-drive)
+   - [Pemakaian pertama kali](#pemakaian-pertama-kali)
+   - [Cara menggunakan aplikasi](#cara-menggunakan-aplikasi)
+   - [Logo dan ikon aplikasi](#logo-dan-ikon-aplikasi)
+   - [Pemecahan masalah untuk pemula](#pemecahan-masalah-untuk-pemula)
+   - [Daftar periksa sebelum go-live](#daftar-periksa-sebelum-benar-benar-dipakai)
 1. [Ringkasan produk dan keputusan yang tidak dapat ditawar](#1-ringkasan-produk-dan-keputusan-yang-tidak-dapat-ditawar)
 2. [Tujuan sukses](#2-tujuan-sukses)
 3. [Ruang lingkup](#3-ruang-lingkup)

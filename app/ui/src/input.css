@@ -50,7 +50,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--sky); outli
 .brand { display: flex; align-items: center; gap: 12px; padding: 0 8px; }
 .brand-mark {
   width: 40px; height: 40px; border-radius: 8px; background: var(--sky);
-  display: grid; place-items: center; font-weight: 700;
+  display: grid; place-items: center; font-weight: 700; object-fit: cover;
 }
 .brand-title { font-weight: 600; }
 .brand-subtitle { font-size: 12px; color: #bae6fd; }
@@ -170,7 +170,7 @@ th, td { padding: 11px 12px; border-bottom: 1px solid var(--border); }
 .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
 .lock-overlay { position: fixed; inset: 0; z-index: 80; background: rgba(12,74,110,.94); backdrop-filter: blur(8px); display: grid; place-items: center; color: #fff; }
 .lock-card { width: 380px; text-align: center; background: rgba(255,255,255,.09); border: 1px solid rgba(255,255,255,.18); border-radius: 12px; padding: 28px; }
-.lock-logo { width: 56px; height: 56px; margin: 0 auto 16px; border-radius: 12px; background: var(--sky); display: grid; place-items: center; font-size: 20px; font-weight: 700; }
+.lock-logo { width: 56px; height: 56px; margin: 0 auto 16px; border-radius: 12px; background: var(--sky); display: block; object-fit: cover; }
 .lock-card .input { margin-top: 14px; background: #fff; color: #0f172a; }
 .lock-card .button { width: 100%; margin-top: 10px; }
 .error-text { min-height: 18px; color: #fecaca; font-size: 12px; margin-top: 8px; }

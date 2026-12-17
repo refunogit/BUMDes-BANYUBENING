@@ -37,6 +37,7 @@ exe = EXE(
     disable_windowed_traceback=False,
     argv_emulation=False,
     target_arch="x86_64",
+    icon=str(ROOT / "assets" / "logo" / "bumdes.ico"),
     codesign_identity=None,
     entitlements_file=None,
 )

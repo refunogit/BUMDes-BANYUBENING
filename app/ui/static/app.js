@@ -47,7 +47,7 @@
 
   function mockApi(method, args) {
     if (method === "get_status") {
-      return { configured: true, online: true, phase: "P19" };
+      return { configured: true, online: true, phase: "P20" };
     }
     if (method === "get_dashboard") {
       return {
