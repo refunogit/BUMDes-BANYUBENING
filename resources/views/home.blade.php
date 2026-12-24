@@ -141,6 +141,9 @@
     @endif
 
     {{-- PENGUMUMAN + KEGIATAN --}}
+    {{-- PROMOSI: Layanan digital harian (pulsa, token listrik, e-wallet, BPJS, dll) --}}
+    @include('partials.digital-services')
+
     <section class="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8" aria-labelledby="judul-informasi">
         <h2 id="judul-informasi" class="section-title">Informasi Terbaru</h2>
         <div class="mt-8 grid gap-10 lg:grid-cols-2">

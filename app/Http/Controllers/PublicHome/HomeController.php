@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\PostCategory;
+use App\Models\DigitalService;
 use App\Models\GalleryAlbum;
 use App\Models\Post;
 use App\Models\Setting;
@@ -27,6 +28,8 @@ class HomeController extends Controller
                 'announcements' => Post::query()->published()->where('category', PostCategory::Announcement->value)->latest('published_at')->limit(4)->get(),
                 'galleryAlbums' => GalleryAlbum::query()->where('is_active', true)->orderBy('sort_order')->limit(3)->with('photos')->get(),
                 'villageStats' => \App\Models\VillageStatistic::query()->orderBy('urutan')->orderBy('id')->get(),
+                // Layanan digital harian (promosi): pulsa, token listrik, e-wallet, BPJS, dll.
+                'digitalServices' => DigitalService::query()->active()->ordered()->get(),
             ];
         };
 

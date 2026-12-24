@@ -1446,6 +1446,19 @@ Jangan mengarang data berikut. Tandai statusnya dan minta dari pemilik proyek.
 
 ---
 
+## 21.9 Peta Implementasi v3.3.1 — Layanan Digital
+
+- Migration `000119_create_digital_services_table` (index category + is_active; urutan unsignedSmallInteger).
+- Enum `App\Enums\DigitalServiceCategory` (7 kasus; label(), icon() lucide, iconClass() ber-`dark:`; options() untuk dropdown panel).
+- Model `DigitalService` (casts, scopeActive, scopeOrdered, categoryEnum()); Policy superadmin via BaseRolePolicy; `DigitalServiceRequest` (Rule::in kategori, max length, is_active boolean, urutan 0-999).
+- Controller `Admin\DigitalServiceController` (index/store/update/destroy + AuditLog `digital_service.{created,updated,deleted}`; redirect update dengan anchor `#digital-service-{id}`).
+- Route: `Route::resource('digital-services', ...)->only(index,store,update,destroy)->parameters(['digital_service' => 'digitalService'])` di dalam prefix panel-admin-bumdes; sidebar menu `smartphone` grup Layanan.
+- Publik: `partials/digital-services.blade.php` ($compact opsional) — include di `home.blade.php` (setelah produk) & `layanan/index.blade.php` (bawah); `HomeController` + `ServiceController` mengirim `digitalServices` (active+ordered) — masuk cache 'home.page' (invalidasi ≤10 menit, konsisten pola beranda).
+- Seeder `DigitalServiceSeeder` updateOrCreate idempotent (urutan 10..80) + dipanggil `DatabaseSeeder`.
+- Tests `DigitalServiceTest` (6 kasus) + QC statis route/Blade balance.
+
+---
+
 # 18. Riwayat Versi
 
 | Versi | Perubahan |
@@ -1458,6 +1471,7 @@ Jangan mengarang data berikut. Tandai statusnya dan minta dari pemilik proyek.
 | 3.1 | Addendum final + peta implementasi: tema Emerald, komponen uploader/confirm-delete/toast, sistem pengaduan (model, request, route, view), FAQ & statistik desa, FileUpload kompresi Intervention v3, hardening keamanan, dan QC 4 kategori. |
 | 3.2 | Addendum BSSN + peta implementasi: middleware admin.ip & password.changed, PhpLifecycle, AuditLog login.failed, isolasi sesi, bumdes:backup, hardening .htaccess; peran tunggal superadmin. |
 | 3.3 | Addendum v3.3 + peta implementasi: migration 000117-000118, SeasonalThemeService, ElectricityCheckController, FinancialReportController, Alpine clock/themeToggle/staffCarousel/financeAnim, dark variant Tailwind, redirect panel legacy. |
+| 3.3.1 | Layanan Digital: migration 000119, enum DigitalServiceCategory, model+policy+request+controller, route resource, partial publik (beranda+/layanan), seeder 8 item, DigitalServiceTest. |
 
 ---
 

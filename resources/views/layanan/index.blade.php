@@ -44,5 +44,8 @@
         </div>
     </div>
 
+    {{-- PROMOSI: layanan digital harian (pulsa, token listrik, e-wallet, BPJS, dll) --}}
+    @include('partials.digital-services', ['compact' => true])
+
     <style>[x-cloak]{display:none!important}</style>
 @endsection

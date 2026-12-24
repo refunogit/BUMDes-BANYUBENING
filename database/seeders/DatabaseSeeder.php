@@ -21,6 +21,7 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         $this->call(SettingsSeeder::class);
+        $this->call(\Database\Seeders\DigitalServiceSeeder::class);
 
         $adminEmail = env('SEED_ADMIN_EMAIL', 'admin@bumdesbanyubening.local');
         $adminPassword = env('SEED_ADMIN_PASSWORD');

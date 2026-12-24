@@ -30,6 +30,7 @@
                         ['posts.index', 'newspaper', 'Berita & Informasi', ['admin.posts.*']],
                         ['units.index', 'store', 'Unit Usaha', ['admin.units.*', 'admin.unit-categories.index']],
                         ['products.index', 'package', 'Katalog Produk', ['admin.products.*']],
+                        ['digital-services.index', 'smartphone', 'Layanan Digital', ['admin.digital-services.*']],
                         ['electricity-bills.index', 'zap', 'Pembayaran Listrik', ['admin.electricity-*']],
                         ['faqs.index', 'life-buoy', 'Layanan & FAQ', ['admin.faqs.*']],
                         ['statistics.index', 'bar-chart-3', 'Statistik', ['admin.statistics.*']],

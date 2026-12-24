@@ -850,6 +850,13 @@ Addendum ini diimplementasikan penuh dan juga tercatat di `docs/PRD.md` §19 & `
 | **Upload gambar/hero** | Pengaturan → Logo & Foto hero beranda (drag & drop, terkompresi otomatis) |
 | **Alamat Maps** | Pengaturan → "URL peta (Google Maps embed)" — tampil di halaman Kontak |
 
+### 18.8 Layanan Digital Harian (Promosi)
+
+- Seksi promosi **Layanan Digital** kini tampil di **Beranda** (setelah Produk Unggulan) dan di halaman **Layanan & FAQ**: pulsa & paket data all operator, token listrik PLN, top up e-wallet (DANA, GoPay, OVO, GrabPay, ShopeePay), pembayaran BPJS, internet/TV kabel, top up game, dll.
+- **Sifatnya informasi** — bukan transaksi online. Warga dilayani langsung di kios BUMDes; tombol "Tanyakan via WhatsApp" muncul setelah nomor WhatsApp diisi di Pengaturan.
+- **Kelola isinya**: panel admin → **Layanan Digital** (tambah/ubah/hapus/sembunyikan, atur urutan, pilih kategori — ikon & warna kartu otomatis).
+- Data awal terisi otomatis (8 layanan umum) saat instalasi; **catatan biaya masih placeholder "TODO: KONFIRMASI BUMDes"** — nominal resmi diisi pengurus lewat panel.
+
 ### 18.7 Catatan Teknis v3.3
 
 - Tabel baru: `electricity_customers`, `electricity_bills`, `financial_reports`, `financial_notes` + `users.password_changed_at`.
@@ -882,8 +889,9 @@ Addendum ini diimplementasikan penuh dan juga tercatat di `docs/PRD.md` §19 & `
 3. **Isi tagihan listrik tiap bulan**: menu **Pembayaran Listrik → Kelola Tagihan**. Pilih pelanggan (namanya sudah ada), isi angkanya, simpan. *Tanggal 1 otomatis dibersihkan.*
 4. **Isi laporan keuangan**: menu **Laporan Keuangan**, pilih periode, isi baris angkanya (laba rugi, arus kas, neraca, perubahan modal, catatan). Tekan **Unduh / Cetak PDF** kalau perlu arsip.
 5. **Kelola konten website** (berita, produk, galeri, pengurus, dokumen, FAQ, angka transparansi): semua ada di menu samping, tinggal klik **Tambah**, isi form, **Simpan**. Semua foto yang diunggah otomatis dipadatkan supaya website tetap cepat.
-6. **Atur pengumuman berjalan, link Google Form aduan, nomor WhatsApp, peta, logo, foto besar beranda**: menu **Pengaturan**.
-7. **Tema hari besar** (Tahun Baru, Idul Fitri, 17-an): otomatis! Kalau ingin mematikan: **Pengaturan → Mode Tema Otomatis Hari Besar → OFF**.
+6. **Kelola daftar layanan digital** (pulsa, token listrik, e-wallet, BPJS, game, dll): menu **Layanan Digital** — pilih kategori, ikon & warna kartu otomatis menyesuaikan; matikan lewat opsi *Sembunyikan* bila layanan sedang tidak tersedia.
+7. **Atur pengumuman berjalan, link Google Form aduan, nomor WhatsApp, peta, logo, foto besar beranda**: menu **Pengaturan**.
+8. **Tema hari besar** (Tahun Baru, Idul Fitri, 17-an): otomatis! Kalau ingin mematikan: **Pengaturan → Mode Tema Otomatis Hari Besar → OFF**.
 
 ### C. Kalau terjadi masalah
 

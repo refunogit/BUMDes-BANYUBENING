@@ -1321,6 +1321,18 @@ Jangan mengarang data berikut. Tandai statusnya dan minta dari pemilik proyek.
 
 ---
 
+## 21.9 Layanan Digital Harian — Promosi Publik (Addendum v3.3.1)
+
+- **Tujuan**: promosi layanan digital harian BUMDes di publik — pulsa & paket data all operator, token listrik PLN, top up e-wallet (DANA, GoPay, OVO, GrabPay, ShopeePay), pembayaran BPJS, internet/TV kabel, top up game, dll.
+- **Sifat INFORMASI, BUKAN transaksi**: tidak ada keranjang/tombol pesan; pembayaran dilakukan langsung di kios BUMDes; seksi mencantumkan penegasan ini; CTA "Tanyakan via WhatsApp" (wa.me, muncul hanya bila nomor resmi diisi di Pengaturan).
+- **Data dikelola Super Admin**: tabel `digital_services` (category, name, operators, description, price_note, is_active, urutan) — CRUD panel "Layanan Digital", lengkap audit log, policy superadmin.
+- **Kategori enum** `DigitalServiceCategory` (pulsa_data, token_listrik, ewallet, bpjs, internet_tv, game, lainnya) — mengikat ikon lucide + warna kartu, admin cukup memilih kategori.
+- **Letak publik**: seksi gradient hijau-teal di beranda (setelah Produk Unggulan) dan di halaman /layanan (versi ringkas) — ikon besar, chip operator, efek pop saat hover, responsif 1-4 kolom.
+- **Seeder** `DigitalServiceSeeder` (terpanggil dari DatabaseSeeder): 8 item awal sesuai daftar pemilik; catatan biaya memakai placeholder generik "TODO: KONFIRMASI BUMDes" — TIDAK ada angka karangan.
+- **QC**: `DigitalServiceTest` (6 kasus) — tampil beranda & /layanan, nonaktif tersembunyi, CRUD + audit, validasi kategori, RBAC nonaktif, seeder tanpa angka karangan.
+
+---
+
 # 18. Riwayat Versi
 
 | Versi | Perubahan |
@@ -1333,6 +1345,7 @@ Jangan mengarang data berikut. Tandai statusnya dan minta dari pemilik proyek.
 | 3.1 | Addendum: identitas visual final (Emerald/Slate/Amber, Plus Jakarta Sans + Inter), UI/UX publik (info bar, header glassmorphism, reveal, counter, kartu berita, FAQ, floating WA), sistem pengaduan bertiket BMD-YYYY-NNN, tabel pengaduan/layanan_faq/statistik_desa, kompresi gambar otomatis, hardening keamanan (SESSION, honeypot, .htaccess, password min-8 mixedCase), dan QC 4 kategori. |
 | 3.2 | Addendum keamanan standar BSSN: indikator EOL PHP, IP whitelist, wajib ganti sandi pertama, hardening .htaccess + HSTS, sanitasi pengaduan, audit login gagal, pemantauan anomali, isolasi sesi, backup mingguan — DAN keputusan peran tunggal superadmin (menggantikan RBAC §3.2). |
 | 3.3 | Addendum v3.3: panel /panel-admin-bumdes, modul Pembayaran Listrik Desa (privasi + reset bulanan), Laporan Keuangan animasi + unduh superadmin, kalender otomatis 3 tema hari besar (Hijriah), dark mode, navbar dropdown, carousel pengurus pop-out, bot aduan Google Form, lonceng notifikasi, jam digital, logo dan favicon resmi. |
+| 3.3.1 | Addendum Layanan Digital: promosi publik pulsa/paket data, token listrik, top up e-wallet, BPJS, internet/TV kabel, top up game — informatif (bukan transaksi), CRUD superadmin + audit, seeder 8 item, seksi beranda & /layanan. |
 
 ---
 

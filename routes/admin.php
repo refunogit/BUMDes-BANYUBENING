@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\DigitalServiceController;
 use App\Http\Controllers\Admin\DocumentController;
 use App\Http\Controllers\Admin\ElectricityBillController;
 use App\Http\Controllers\Admin\ElectricityCustomerController;
@@ -82,6 +83,9 @@ Route::prefix('panel-admin-bumdes')->name('admin.')->middleware(['auth', 'active
     // Layanan & FAQ + Angka Transparansi (statistik_desa)
     Route::resource('faqs', FaqController::class)->only('index', 'store', 'update', 'destroy');
     Route::resource('village-statistics', VillageStatisticController::class)->only('index', 'store', 'update', 'destroy');
+    Route::resource('digital-services', DigitalServiceController::class)
+        ->only('index', 'store', 'update', 'destroy')
+        ->parameters(['digital_service' => 'digitalService']);
 
     // Pengaduan & Aspirasi Masyarakat
     Route::resource('complaints', ComplaintController::class)->only('index', 'show', 'update', 'destroy');
