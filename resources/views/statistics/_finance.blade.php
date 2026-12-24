@@ -21,7 +21,16 @@
                 <h2 id="judul-finance" class="section-title section-accent">Laporan Keuangan — Animasi Interaktif</h2>
                 <p class="mt-1 text-sm text-ink-500 dark:text-slate-400">Periode <strong>{{ implode('/', array_reverse(explode('-', $financePeriod))) }}</strong> · gerakkan/scroll halaman, angka & grafik menyala sendiri.</p>
             </div>
-            <span class="badge badge-info">Data dari pengurus · unduhan hanya via pengurus</span>
+            <div class="flex flex-wrap items-center gap-3">
+                {{-- Tombol unduh hanya muncul bila Super Admin mengaktifkan sakelar di Pengaturan (OFF = seakan tidak pernah ada) --}}
+                @if (setting('infographic_download_enabled') === '1')
+                    <a href="{{ route('infographic.download', ['period' => $financePeriod]) }}"
+                       class="btn btn-primary btn-sm" target="_blank" rel="noopener">
+                        <i data-lucide="file-down" class="h-4 w-4" aria-hidden="true"></i> Unduh Infografis (PDF)
+                    </a>
+                @endif
+                <span class="badge badge-info">Data resmi dari pengurus</span>
+            </div>
         </div>
 
         {{-- 1) LABA RUGI: bar beban + laba bersih counter --}}

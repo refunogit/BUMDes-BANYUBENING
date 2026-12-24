@@ -810,11 +810,15 @@ Addendum ini diimplementasikan penuh dan juga tercatat di `docs/PRD.md` §19 & `
 
 **Privasi & keamanan:** hanya **nama + ID pelanggan** yang disimpan (tanpa KTP/alamat); tagihan hanya tampil bila nama & ID **keduanya cocok** (orang lain tidak bisa mengintip); pesan gagal generik (tidak membocorkan ID mana yang benar); rate limit per IP; honeypot anti-bot; query memakai Eloquent (parameterized — aman dari SQL injection); regex membatasi format ID.
 
-### 18.3 Laporan Keuangan (Infografis Animasi)
+### 18.3 Laporan Keuangan (Infografis Animasi + Unduh PDF Publik Ber-Sakelar)
 
 - Panel → **Laporan Keuangan**: CRUD lengkap 4 laporan (Laba Rugi, Arus Kas, Neraca, Perubahan Modal) + Catatan atas Laporan, per periode bulanan. Angka wajib dari laporan resmi BUMDes.
-- **Publik** (`/infografis`): animasi saat di-scroll — angka & bar (balok) menyala perlahan, donut (lingkaran) aset berputar halus. **Tidak ada tombol unduh di publik.**
-- **Unduh/Cetak PDF**: hanya Super Admin — panel → Laporan Keuangan → tombol "Unduh / Cetak PDF" (dialog cetak browser; pilih *Save as PDF*). Berisi kop, keempat laporan, catatan, dan kolom tanda tangan.
+- **Publik** (`/infografis`): animasi saat di-scroll — angka & bar (balok) menyala perlahan, donut (lingkaran) aset berputar halus.
+- **Unduh PDF dari PUBLIK dengan sakelar ON/OFF** (v3.3.3):
+  - Pengaturan → Sistem → **"Tombol Unduh Infografis (PDF) di publik"**: ON = tombol **"Unduh Infografis (PDF)"** muncul di halaman publik; OFF = tombol seakan **tidak pernah ada** (route unduh pun 404).
+  - Status sakelar juga terlihat langsung di panel Laporan Keuangan (badge ON/OFF + pintasan ke Pengaturan).
+  - Halaman unduh berupa dokumen A4 rapi (kop, 4 laporan, catatan, catatan sumber) — tekan tombol **Unduh PDF** lalu pilih *Simpan sebagai PDF* di dialog cetak browser. Gratis, tanpa paket tambahan.
+- **Unduh/Cetak untuk Super Admin** tetap tersedia: panel → Laporan Keuangan → tombol "Unduh / Cetak PDF" (berisi kop, keempat laporan, catatan, dan kolom tanda tangan).
 
 ### 18.4 Kalender Otomatis Tema Hari Besar (Zero-Maintenance)
 
@@ -857,7 +861,7 @@ Addendum ini diimplementasikan penuh dan juga tercatat di `docs/PRD.md` §19 & `
 - Di bawah katalog ada panduan **"Cara Mudah Bertransaksi di Loket BUMDes"** 3 langkah: (1) sampaikan nomor & pilihan, (2) datang ke loket / konfirmasi WA, (3) terima struk bukti resmi.
 - Layanan yang **belum ada di loket** (mis. transfer & tarik tunai) **tidak tampil di publik** — admin dapat menyiapkannya lebih dulu dengan status **"Belum Tersedia"** di panel, lalu mengubahnya ke **"Tersedia di Loket"** begitu usahanya berjalan.
 - **Kelola isinya**: panel admin → **Layanan Digital** — kategori menentukan ikon, warna kartu, dan kelompok filter otomatis; plus urutan tampil dan sembunyikan/tampilkan.
-- Data awal terisi otomatis saat instalasi (9 layanan yang sudah ada: listrik PLN & token, pulsa & paket data, e-wallet, top up game, internet & WiFi, TV kabel, PDAM & air bersih, BPJS Kesehatan, pajak PBB & sampah). **Catatan biaya masih placeholder "TODO: KONFIRMASI BUMDes"** — nominal resmi diisi pengurus lewat panel.
+- **Katalog mulai KOSONG** (v3.3.3): sebelum Super Admin mengisi data, katalog menampilkan pesan kosong — tidak ada data contoh. Seluruh isi (kategori, nama, contoh nomor, biaya) diinput lewat panel → Layanan Digital.
 
 ### 18.7 Catatan Teknis v3.3
 
@@ -867,6 +871,14 @@ Addendum ini diimplementasikan penuh dan juga tercatat di `docs/PRD.md` §19 & `
 - Komponen Alpine baru: `clock` (jam digital), `themeToggle` (dark mode), `staffCarousel` (carousel + pop-out), `financeAnim` (infografis).
 - Tailwind: `@custom-variant dark` + komponen CSS ber-`dark:` sehingga seluruh halaman publik mendukung mode gelap.
 - CDN/paket: Chart.js & Alpine tetap dibundel via Vite (lebih cepat & aman daripada CDN pihak ketiga); kalender Hijriah pakai `IntlDateFormatter` bawaan PHP (tanpa paket tambahan).
+
+---
+
+### 18.9 Editor Teks Ala Word (WYSIWYG)
+
+- Semua form deskripsi/isi panjang di panel kini memakai **editor teks dengan toolbar seperti tab menu Word**: jenis & ukuran huruf, **warna huruf**, tebal/miring/garis bawah/coret, judul H2-H4 & kutipan, daftar bullet/angka, rata kiri/tengah/kanan/penuh, tautan, hapus format, undo/redo.
+- Dipakai pada: isi berita, deskripsi unit usaha & produk, **deskripsi album galeri**, bio pengurus, jawaban FAQ, dan deskripsi Layanan Digital.
+- Tanpa paket berbayar/tambahan (contenteditable bawaan browser); **seluruh HTML disanitasi di server** (tag/atribut berbahaya seperti `script`, `onclick`, `javascript:` dibuang otomatis) sehingga aman.
 
 ---
 
@@ -882,7 +894,7 @@ Addendum ini diimplementasikan penuh dan juga tercatat di `docs/PRD.md` §19 & `
 4. **Ingin menyampaikan keluhan/saran?** Tekan tombol **bot hijau** di pojok kanan bawah layar, pilih keluhan, isi Google Form yang terbuka. Atau tekan **tombol WhatsApp** untuk mengobrol langsung dengan petugas.
 5. **Layar terasa silau di malam hari?** Tekan ikon **bulan 🌙** di pojok kanan atas — seluruh halaman berubah gelap. Tekan lagi untuk kembali terang.
 6. **Melihat gambar pengurus?** Buka **Profil ▾ → Tentang Kami → tab Pengurus**. Ketuk fotonya, foto akan membesar seperti timbul.
-7. **Melihat laporan uang BUMDes?** Buka **Informasi ▾ → Infografis**. Grafiknya bergerak sendiri saat halaman digulir.
+7. **Melihat laporan uang BUMDes?** Buka **Informasi ▾ → Infografis**. Grafiknya bergerak sendiri saat halaman digulir. Bila pengurus menyalakan izin unduh, ada tombol **Unduh Infografis (PDF)**.
 8. **Ingin isi pulsa, token listrik, atau top up e-wallet?** Buka **Layanan ▾ → Layanan & FAQ** — di sana ada **katalog loket**. Ketik di kotak pencarian (misal "PLN" atau "DANA"), lalu tekan **Tanya via WhatsApp** atau langsung datang ke loket BUMDes.
 
 ### B. Kalau Anda **Super Admin** (pengelola dashboard)
@@ -890,8 +902,8 @@ Addendum ini diimplementasikan penuh dan juga tercatat di `docs/PRD.md` §19 & `
 1. **Masuk ke dashboard**: buka `/panel-admin-bumdes/masuk`, ketik email atau username + password. Login pertama kali → **wajib ganti password** dulu.
 2. **Lihat perintah penting**: angka di **lonceng 🔔** artinya ada tugas menunggu (pengaduan, statistik, pesan). Klik loncengnya untuk membuka.
 3. **Isi tagihan listrik tiap bulan**: menu **Pembayaran Listrik → Kelola Tagihan**. Pilih pelanggan (namanya sudah ada), isi angkanya, simpan. *Tanggal 1 otomatis dibersihkan.*
-4. **Isi laporan keuangan**: menu **Laporan Keuangan**, pilih periode, isi baris angkanya (laba rugi, arus kas, neraca, perubahan modal, catatan). Tekan **Unduh / Cetak PDF** kalau perlu arsip.
-5. **Kelola konten website** (berita, produk, galeri, pengurus, dokumen, FAQ, angka transparansi): semua ada di menu samping, tinggal klik **Tambah**, isi form, **Simpan**. Semua foto yang diunggah otomatis dipadatkan supaya website tetap cepat.
+4. **Isi laporan keuangan**: menu **Laporan Keuangan**, pilih periode, isi baris angkanya (laba rugi, arus kas, neraca, perubahan modal, catatan). Tekan **Unduh / Cetak PDF** kalau perlu arsip. Izinkan warga mengunduh infografis lewat **Pengaturan → Tombol Unduh Infografis di publik (ON/OFF)**.
+5. **Kelola konten website** (berita, produk, galeri, pengurus, dokumen, FAQ, angka transparansi): semua ada di menu samping, tinggal klik **Tambah**, isi form, **Simpan**. Semua foto yang diunggah otomatis dipadatkan supaya website tetap cepat. Menulis deskripsi kini memakai **editor ala Word** (bisa tebal, warna, ukuran huruf, daftar).
 6. **Kelola katalog layanan loket** (listrik PLN & token, pulsa, e-wallet, BPJS, PDAM, pajak PBB, game, dll): menu **Layanan Digital** — pilih kategori (ikon, warna & kelompok filter otomatis), tandai **Populer** bila perlu, dan pilih **Tersedia di Loket** / **Belum Tersedia**: layanan yang belum berjalan otomatis disembunyikan dari publik, tinggal diubah begitu aktif.
 7. **Atur pengumuman berjalan, link Google Form aduan, nomor WhatsApp, peta, logo, foto besar beranda**: menu **Pengaturan**.
 8. **Tema hari besar** (Tahun Baru, Idul Fitri, 17-an): otomatis! Kalau ingin mematikan: **Pengaturan → Mode Tema Otomatis Hari Besar → OFF**.

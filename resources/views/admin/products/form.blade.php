@@ -43,7 +43,7 @@
             </div>
             <div>
                 <label for="description" class="label">Deskripsi</label>
-                <textarea id="description" name="description" rows="5" maxlength="5000" class="textarea">{{ old('description', $product->description) }}</textarea>
+                <x-admin.wysiwyg name="description" :value="$product->description" placeholder="Deskripsi produk — bisa diformat seperti di Word." min-height="min-h-48"/>
             </div>
             <div>
                 @include('admin.components.image-uploader', ['name' => 'image', 'label' => 'Foto Produk', 'current' => $product->image])

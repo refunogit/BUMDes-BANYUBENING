@@ -25,7 +25,7 @@
                     </div>
                     <div>
                         <label for="body" class="label">Isi <span class="font-normal text-ink-500">(HTML sederhana diizinkan; otomatis disanitasi)</span></label>
-                        <textarea id="body" name="body" rows="14" class="textarea font-mono text-xs">{{ old('body', $post->body) }}</textarea>
+                        <x-admin.wysiwyg name="body" :value="$post->body" placeholder="Tulis isi berita di sini — tebal, miring, warna, ukuran huruf, daftar, dan tautan tersedia di toolbar." min-height="min-h-72"/>
                         <p class="mt-2 text-xs text-ink-500">Tag diizinkan: p, h2, h3, ul/ol/li, strong, em, a (href), img, table. Tag script &amp; atribut on* dibuang otomatis.</p>
                     </div>
                 </div>

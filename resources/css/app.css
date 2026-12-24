@@ -251,6 +251,26 @@
         transition: width 1.1s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
+    /* Editor rich text ala Word (panel admin) */
+    .wysiwyg-btn {
+        @apply grid h-8 min-w-8 place-items-center rounded-lg px-1.5 text-sm font-bold text-ink-600 transition-colors duration-150 hover:bg-forest-50 hover:text-forest-800;
+    }
+    .wysiwyg-editor {
+        @apply min-h-44 max-h-[28rem] overflow-y-auto rounded-b-xl border border-t-0 border-clay-300 bg-white px-4 py-3 text-sm leading-relaxed text-ink-700 focus:ring-2 focus:ring-forest-500/40 focus:outline-none;
+    }
+    .wysiwyg-editor:empty::before {
+        content: attr(data-placeholder);
+        @apply text-ink-400;
+        pointer-events: none;
+    }
+    .dark .wysiwyg-btn {
+        @apply text-slate-300 hover:bg-slate-800 hover:text-emerald-300;
+    }
+    .dark .wysiwyg-editor {
+        @apply border-slate-600 bg-slate-800 text-slate-100 focus:ring-emerald-500/40;
+    }
+    .dark .wysiwyg-editor:empty::before { @apply text-slate-500; }
+
     /* Kartu pop-out (foto pengurus dibesarkan) */
     .pop-card { will-change: transform; }
 

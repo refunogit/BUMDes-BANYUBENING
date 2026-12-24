@@ -24,7 +24,7 @@ return [
     'rich_text_allowed_tags' => [
         'p', 'br', 'strong', 'b', 'em', 'i', 'u', 's', 'ul', 'ol', 'li',
         'h2', 'h3', 'h4', 'blockquote', 'a', 'img', 'figure', 'figcaption',
-        'table', 'thead', 'tbody', 'tr', 'th', 'td', 'hr',
+        'table', 'thead', 'tbody', 'tr', 'th', 'td', 'hr', 'span', 'div',
     ],
 
     // Ukuran maksimal gambar unggahan (kilobyte). Default 2048 KB = 2 MB.

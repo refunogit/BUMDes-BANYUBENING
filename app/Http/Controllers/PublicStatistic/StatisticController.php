@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\FinancialNote;
 use App\Models\FinancialReport;
+use App\Models\Setting;
 use App\Models\Unit;
 use App\Services\StatisticService;
 use Illuminate\Http\Request;
@@ -52,4 +53,35 @@ class StatisticController extends Controller
             'financeNotes' => $financeNotes,
         ]);
     }
+
+
+    /**
+     * Unduh infografis laporan keuangan sebagai PDF (dialog cetak browser).
+     * Publik — TAPI hanya aktif bila Super Admin menyalakan sakelar
+     * `infographic_download_enabled` di Pengaturan. Bila OFF atau data
+     * tidak ada: 404 (seakan route tidak pernah ada).
+     */
+    public function downloadPdf(Request $request): View
+    {
+        abort_unless(Setting::query()->where('key', 'infographic_download_enabled')->value('value') === '1', 404);
+
+        $validated = $request->validate([
+            'period' => ['nullable', 'regex:/^\d{4}-\d{2}$/'],
+        ]);
+
+        $periods = FinancialReport::availablePeriods();
+        $period = $validated['period'] ?? null;
+        if ($period === null || ! in_array($period, $periods, true)) {
+            $period = $periods[0] ?? null;
+        }
+        abort_if($period === null, 404);
+
+        return view('statistics.print', [
+            'siteName' => (string) (Setting::query()->where('key', 'site_name')->value('value') ?: 'BUMDes'),
+            'period' => $period,
+            'rows' => FinancialReport::query()->where('period', $period)->orderBy('report_type')->orderBy('urutan')->orderBy('id')->get()->groupBy('report_type'),
+            'notes' => FinancialNote::query()->where('period', $period)->orderBy('urutan')->orderBy('id')->get(),
+        ]);
+    }
 }
+

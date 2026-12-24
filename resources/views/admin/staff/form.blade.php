@@ -23,7 +23,7 @@
             </div>
             <div>
                 <label for="bio" class="label">Biodata singkat</label>
-                <textarea id="bio" name="bio" rows="3" maxlength="1000" class="textarea min-h-16">{{ old('bio', $staff->bio) }}</textarea>
+                <x-admin.wysiwyg name="bio" :value="$staff->bio" placeholder="Deskripsi singkat pengurus — muncul saat kartu diklik." min-height="min-h-32"/>
             </div>
             <div>
                 @include('admin.components.image-uploader', ['name' => 'photo', 'label' => 'Foto Pengurus', 'current' => $staff->photo])

@@ -19,7 +19,7 @@ class DigitalServiceRequest extends FormRequest
             'category' => ['required', Rule::in(array_column(DigitalServiceCategory::cases(), 'value'))],
             'name' => ['required', 'string', 'max:100'],
             'operators' => ['nullable', 'string', 'max:255'],
-            'description' => ['nullable', 'string', 'max:500'],
+            'description' => ['nullable', 'string', 'max:2000'],
             'price_note' => ['nullable', 'string', 'max:100'],
             'is_active' => ['required', 'boolean'],
             'is_available' => ['required', 'boolean'],

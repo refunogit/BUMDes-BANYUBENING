@@ -69,6 +69,44 @@ Alpine.data('staffCarousel', ({ staff = [] } = {}) => ({
     },
 }));
 
+// Komponen Alpine: editor rich text gaya Word (toolbar: font, ukuran, warna,
+// rata, heading, list, tautan). Tanpa paket eksternal — contenteditable +
+// document.execCommand; disanitasi ulang di server (HtmlSanitizer).
+Alpine.data('wysiwyg', ({ value = '', placeholder = '' } = {}) => ({
+    html: value,
+    placeholder,
+    currentBlock: 'p',
+    init() {
+        const form = this.$root.closest('form');
+        if (form) {
+            // Pastikan textarea tersembunyi berisi HTML terbaru sebelum dikirim.
+            form.addEventListener('submit', () => this.sync());
+        }
+    },
+    sync() {
+        if (this.$refs.editor) this.html = this.$refs.editor.innerHTML;
+        if (this.$refs.source) this.$refs.source.value = this.html;
+    },
+    onInput() {
+        this.html = this.$refs.editor.innerHTML;
+        this.$refs.source.value = this.html;
+        this.refreshBlock();
+    },
+    exec(command, arg = null) {
+        this.$refs.editor.focus();
+        document.execCommand(command, false, arg);
+        this.onInput();
+    },
+    refreshBlock() {
+        const block = document.queryCommandValue('formatBlock').toLowerCase();
+        this.currentBlock = ['h2', 'h3', 'h4', 'blockquote'].includes(block) ? block : 'p';
+    },
+    addLink() {
+        const url = window.prompt('Tautan URL (https://...):', 'https://');
+        if (url && url !== 'https://') this.exec('createLink', url);
+    },
+}))
+
 // Komponen Alpine: animasi infografis laporan keuangan (counter & bar) saat digulir.
 Alpine.data('financeAnim', () => ({
     shown: false,

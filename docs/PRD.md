@@ -1328,7 +1328,7 @@ Jangan mengarang data berikut. Tandai statusnya dan minta dari pemilik proyek.
 - **Data dikelola Super Admin**: tabel `digital_services` (category, name, operators, description, price_note, is_active, urutan) — CRUD panel "Layanan Digital", lengkap audit log, policy superadmin.
 - **Kategori enum** `DigitalServiceCategory` (pulsa_data, token_listrik, ewallet, bpjs, internet_tv, game, lainnya) — mengikat ikon lucide + warna kartu, admin cukup memilih kategori.
 - **Letak publik**: seksi gradient hijau-teal di beranda (setelah Produk Unggulan) dan di halaman /layanan (versi ringkas) — ikon besar, chip operator, efek pop saat hover, responsif 1-4 kolom.
-- **Seeder** `DigitalServiceSeeder` (terpanggil dari DatabaseSeeder): 8 item awal sesuai daftar pemilik; catatan biaya memakai placeholder generik "TODO: KONFIRMASI BUMDes" — TIDAK ada angka karangan.
+- **Seeder** `DigitalServiceSeeder` (terpanggil dari DatabaseSeeder): 8 item awal sesuai daftar pemilik; catatan biaya memakai placeholder generik "TODO: KONFIRMASI BUMDes" — TIDAK ada angka karangan. **(DIHAPUS pada v3.3.3 — lihat 21.11; publik mulai kosong.)**
 - **QC**: `DigitalServiceTest` (6 kasus) — tampil beranda & /layanan, nonaktif tersembunyi, CRUD + audit, validasi kategori, RBAC nonaktif, seeder tanpa angka karangan.
 
 ---
@@ -1341,6 +1341,17 @@ Jangan mengarang data berikut. Tandai statusnya dan minta dari pemilik proyek.
 - **Publik**: judul "Daftar Layanan Pembayaran di Loket BUMDes" + pencarian realtime + chip filter (Alpine; kartu tetap dirender server-side untuk SEO & fallback tanpa JS), tombol "Tanya via WhatsApp" per layanan (pesan menyebut nama layanan), seksi "Cara Mudah Bertransaksi di Loket BUMDes" (3 langkah), penegasan bukan pembayaran daring.
 - **Seeder v3.3.2**: 9 layanan yang sudah ada (tanpa transfer/tarik tunai karena belum berjalan); pembersihan nama lama idempotent; hanya Listrik PLN & Token + E-Wallet bertanda Populer (sesuai mockup); biaya tetap placeholder "TODO: KONFIRMASI BUMDes".
 - **QC**: `DigitalServiceTest` (8 kasus) — markup katalog + langkah, hidden untuk is_active=false dan is_available=false, CRUD dengan is_popular/is_available, validasi kategori, RBAC nonaktif, mapping filterGroup, isi seeder.
+
+---
+
+## 21.11 Publik Kosong Tanpa Data, Unduh Infografis Publik Ber-Sakelar, Editor Ala Word (Addendum v3.3.3)
+
+- **Prinsip ditegaskan (menggantikan praktik sebelumnya)**: publik menampilkan KOSONG sebelum Super Admin menginput data — semua data contoh/seed konten dihapus (DigitalServiceSeeder dihapus dari DatabaseSeeder & file-nya). Data apa pun (unit, produk, galeri, infografis, running text, katalog loket, dll.) hanya melalui CRUD panel. Katalog loket kosong menampilkan pesan "akan segera diperbarui pengelola". DemoContentSeeder tetap hanya untuk env local/testing (tidak pernah jalan di produksi). Bagian 21.3 yang menyatakan "tanpa tombol unduh di publik" DIGANTIKAN aturan berikut.
+- **Unduh Infografis (PDF) di publik dengan sakelar ON/OFF**: setting `infographic_download_enabled` (type toggle, bawaan OFF) di Pengaturan → Sistem. ON = tombol "Unduh Infografis (PDF)" tampil di seksi keuangan `/infografis`; OFF = tombol tidak dirender dan route publik `/infografis/unduh` mengembalikan 404 (seakan tidak pernah ada). Halaman unduh = dokumen A4 publik (kop, 4 laporan, catatan, catatan sumber, auto dialog cetak). Throttle 30/menit. Badge status ON/OFF + pintasan Pengaturan juga tampil di panel Laporan Keuangan. Unduhan admin (dengan TTD) tetap ada.
+- **Editor teks ala Word (WYSIWYG)**: komponen Alpine `wysiwyg` (contenteditable + execCommand, tanpa paket) — toolbar: jenis huruf, ukuran (1-7), warna huruf, tebal/miring/garis bawah/coret, H2-H4 + kutipan, daftar bullet/angka, rata kiri/tengah/kanan/penuh, tautan, hapus format, undo/redo. Dipakai di form: isi berita, deskripsi unit, deskripsi produk, deskripsi album galeri, bio pengurus, jawaban FAQ, deskripsi Layanan Digital. Server menyanitasi semua hasil editor (HtmlSanitizer v2: konversi `<font>` → `<span style>` + whitelist style color/font-size/font-family/text-align/background-color; tag span/div diizinkan). Render publik beralih ke raw HTML tersanitasi (prose-content): FAQ, galeri, kartu produk, deskripsi loket, bio pengurus (x-html).
+- **Batas panjang naik** mengikuti markup: unit/produk 20.000, galeri 4.000, bio 4.000, FAQ 8.000, layanan digital 2.000.
+- Hero beranda: fitur unggah gambar sudah tersedia (Pengaturan → Sistem → "Foto hero beranda") — ditegaskan tanpa perubahan kode.
+- **QC**: DigitalServiceTest (katalog kosong + sanitasi deskripsi), FinanceAndPanelTest (sakelar OFF → tidak ada tombol & route 404; ON → tombol + dokumen 200 + periode tak dikenal 404), regresi FAQ/galeri tetap lulus karena teks polos dirender identik.
 
 ---
 
@@ -1358,6 +1369,7 @@ Jangan mengarang data berikut. Tandai statusnya dan minta dari pemilik proyek.
 | 3.3 | Addendum v3.3: panel /panel-admin-bumdes, modul Pembayaran Listrik Desa (privasi + reset bulanan), Laporan Keuangan animasi + unduh superadmin, kalender otomatis 3 tema hari besar (Hijriah), dark mode, navbar dropdown, carousel pengurus pop-out, bot aduan Google Form, lonceng notifikasi, jam digital, logo dan favicon resmi. |
 | 3.3.1 | Addendum Layanan Digital: promosi publik pulsa/paket data, token listrik, top up e-wallet, BPJS, internet/TV kabel, top up game — informatif (bukan transaksi), CRUD superadmin + audit, seeder 8 item, seksi beranda & /layanan. |
 | 3.3.2 | Katalog Layanan Loket (desain pemilik): pencarian + chip filter (Listrik & Air, E-Wallet & Pulsa, Internet & TV, BPJS & Pajak), tanda Populer, status Tersedia/Belum Tersedia, tombol WA per layanan, panduan transaksi 3 langkah, kategori baru PDAM & pajak PBB; transfer/tarik tunai dihilangkan (belum ada). |
+| 3.3.3 | Publik kosong tanpa data contoh (seed konten dihapus), unduh infografis PDF dari publik dengan sakelar ON/OFF di Pengaturan (OFF = 404), editor teks ala Word (font, ukuran, warna, rata, daftar, tautan) di 7 form + sanitasi HtmlSanitizer v2, batas panjang naik. |
 
 ---
 

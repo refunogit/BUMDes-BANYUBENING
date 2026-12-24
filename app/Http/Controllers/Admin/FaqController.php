@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Support\HtmlSanitizer;
 use App\Http\Requests\FaqRequest;
 use App\Models\AuditLog;
 use App\Models\Faq;
@@ -25,7 +26,10 @@ class FaqController extends Controller
     {
         $this->authorize('create', Faq::class);
 
-        $faq = Faq::query()->create($request->validated());
+        $validated = $request->validated();
+        $validated['jawaban'] = HtmlSanitizer::clean($validated['jawaban'] ?? null);
+
+        $faq = Faq::query()->create($validated);
 
         AuditLog::record([
             'user_id' => $request->user()->id,
@@ -42,7 +46,10 @@ class FaqController extends Controller
     {
         $this->authorize('update', Faq::class);
 
-        $faq->update($request->validated());
+        $validated = $request->validated();
+        $validated['jawaban'] = HtmlSanitizer::clean($validated['jawaban'] ?? null);
+
+        $faq->update($validated);
 
         AuditLog::record([
             'user_id' => $request->user()->id,

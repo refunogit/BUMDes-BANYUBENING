@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Support\HtmlSanitizer;
 use App\Http\Requests\DigitalServiceRequest;
 use App\Models\AuditLog;
 use App\Models\DigitalService;
@@ -26,7 +27,10 @@ class DigitalServiceController extends Controller
     {
         $this->authorize('create', DigitalService::class);
 
-        $service = DigitalService::query()->create($request->validated());
+        $validated = $request->validated();
+        $validated['description'] = HtmlSanitizer::clean($validated['description'] ?? null);
+
+        $service = DigitalService::query()->create($validated);
 
         AuditLog::record([
             'user_id' => $request->user()->id,
@@ -43,7 +47,10 @@ class DigitalServiceController extends Controller
     {
         $this->authorize('update', DigitalService::class);
 
-        $digitalService->update($request->validated());
+        $validated = $request->validated();
+        $validated['description'] = HtmlSanitizer::clean($validated['description'] ?? null);
+
+        $digitalService->update($validated);
 
         AuditLog::record([
             'user_id' => $request->user()->id,

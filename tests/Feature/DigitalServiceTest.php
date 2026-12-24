@@ -181,30 +181,34 @@ it('kategori baru dipetakan ke kelompok filter yang benar', function () {
         ->and(DigitalServiceCategory::filterChips())->toHaveKey('bpjs_pajak', 'BPJS & Pajak');
 });
 
-it('seeder mengisi katalog loket tanpa transfer/tarik tunai dan tanpa angka biaya karangan', function () {
-    $this->seed(\Database\Seeders\DigitalServiceSeeder::class);
+it('publik kosong sebelum superadmin mengisi data: katalog menampilkan empty state', function () {
+    // Prinsip PRD: publik tidak menampilkan data contoh — semua data via panel admin.
+    expect(DigitalService::query()->count())->toBe(0);
 
-    $names = DigitalService::query()->pluck('name')->all();
+    $this->get(route('home'))
+        ->assertOk()
+        ->assertSee('Daftar Layanan Pembayaran di Loket BUMDes')
+        ->assertSee('Daftar layanan loket akan segera diperbarui pengelola')
+        ->assertDontSee('Tersedia di Loket');
+});
 
-    expect($names)->toContain('Listrik PLN & Token')
-        ->toContain('Pulsa & Paket Data')
-        ->toContain('E-Wallet (DANA, OVO, GoPay)')
-        ->toContain('Top Up Game')
-        ->toContain('Internet & WiFi (IndiHome/Lokal)')
-        ->toContain('TV Kabel & Hiburan')
-        ->toContain('PDAM & Air Bersih')
-        ->toContain('BPJS Kesehatan')
-        ->toContain('Pajak PBB & Sampah')
-        ->not->toContain('Transfer & Tarik Tunai');
+it('deskripsi layanan disanitasi (script & event handler dibuang) saat disimpan superadmin', function () {
+    $this->actingAs($this->superadmin)
+        ->post(route('admin.digital-services.store'), [
+            'category' => 'lainnya',
+            'name' => 'Layanan Uji Sanitasi',
+            'description' => '<p onclick="alert(1)">Deskripsi aman<script>alert(2)</script></p><span style="color:#ff0000;position:fixed">Merah</span>',
+            'is_active' => 1,
+            'is_available' => 1,
+            'is_popular' => 0,
+            'urutan' => 10,
+        ])->assertRedirect();
 
-    // Hanya dua layanan bertanda Populer (sesuai desain).
-    expect(DigitalService::query()->where('is_popular', true)->count())->toBe(2)
-        ->and(DigitalService::query()->where('is_available', false)->count())->toBe(0);
+    $service = DigitalService::query()->where('name', 'Layanan Uji Sanitasi')->firstOrFail();
 
-    // Tidak ada nominal rupiah dikarang di seeder.
-    DigitalService::query()->get()->each(function ($service) {
-        if ($service->price_note) {
-            expect($service->price_note)->toContain('TODO: KONFIRMASI BUMDes');
-        }
-    });
+    expect($service->description)->not->toContain('script')
+        ->not->toContain('onclick')
+        ->not->toContain('position')
+        ->toContain('Deskripsi aman')
+        ->toContain('color');
 });

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Support\HtmlSanitizer;
 use App\Http\Requests\UnitRequest;
 use App\Models\AuditLog;
 use App\Models\Unit;
@@ -95,6 +96,7 @@ class UnitController extends Controller
     private function prepare(UnitRequest $request, ?Unit $unit = null): array
     {
         $data = $request->safe()->except(['image']);
+        $data['description'] = HtmlSanitizer::clean($data['description'] ?? null);
 
         if ($request->hasFile('image')) {
             $data['image'] = FileUpload::image($request->file('image'), 'units', $unit?->image);

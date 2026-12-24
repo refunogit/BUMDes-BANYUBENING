@@ -17,7 +17,7 @@
     <div class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
         <header>
             <h1 class="text-3xl font-extrabold sm:text-4xl">{{ $album->title }}</h1>
-            <p class="mt-3 max-w-3xl text-ink-500 dark:text-slate-400">{{ $album->description }}</p>
+            <div class="prose-content mt-3 max-w-3xl text-ink-500 dark:text-slate-400">{!! $album->description !!}</div>
         </header>
 
         @if ($album->photos->isEmpty())

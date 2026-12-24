@@ -29,7 +29,7 @@
                         @endif
                         <div class="p-5">
                             <h2 class="font-bold group-hover:text-forest-700">{{ $album->title }}</h2>
-                            <p class="mt-1 text-sm text-ink-500 dark:text-slate-400 line-clamp-2">{{ $album->description }}</p>
+                            <div class="prose-content mt-1 text-sm text-ink-500 dark:text-slate-400 line-clamp-2">{!! $album->description !!}</div>
                             <p class="mt-3 text-xs font-semibold text-ocean-700">{{ $album->photos->count() }} foto</p>
                         </div>
                     </a>

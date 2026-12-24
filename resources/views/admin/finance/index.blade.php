@@ -17,7 +17,15 @@
             <h1 class="text-2xl font-extrabold">Laporan Keuangan</h1>
             <p class="mt-1 text-sm text-ink-500">Data infografis keuangan di publik (dengan animasi). Angka wajib dari laporan resmi BUMDes — bukan perkiraan.</p>
         </div>
-        <a href="{{ route('admin.finance.download', ['period' => $period]) }}" target="_blank" class="btn-primary"><i data-lucide="download" class="h-4 w-4"></i> Unduh / Cetak PDF</a>
+        <div class="flex flex-col items-end gap-2">
+            <a href="{{ route('admin.finance.download', ['period' => $period]) }}" target="_blank" class="btn-primary"><i data-lucide="download" class="h-4 w-4"></i> Unduh / Cetak PDF</a>
+            {{-- Sakelar tombol unduh di publik (ON = tombol terlihat pengunjung, OFF = seakan tidak pernah ada) --}}
+            <a href="{{ route('admin.settings.index') }}"
+               class="inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-bold ring-1 {{ setting('infographic_download_enabled') === '1' ? 'bg-emerald-50 text-emerald-800 ring-emerald-300' : 'bg-clay-100 text-ink-500 ring-clay-200' }}">
+                <span class="h-2 w-2 rounded-full {{ setting('infographic_download_enabled') === '1' ? 'bg-emerald-500' : 'bg-ink-400' }}" aria-hidden="true"></span>
+                Tombol Unduh di Publik: {{ setting('infographic_download_enabled') === '1' ? 'ON' : 'OFF' }} — ubah di Pengaturan
+            </a>
+        </div>
     </div>
 
     <form method="GET" class="card mt-6 flex flex-col gap-3 p-4 sm:flex-row">

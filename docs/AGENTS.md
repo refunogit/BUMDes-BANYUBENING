@@ -1454,7 +1454,7 @@ Jangan mengarang data berikut. Tandai statusnya dan minta dari pemilik proyek.
 - Controller `Admin\DigitalServiceController` (index/store/update/destroy + AuditLog `digital_service.{created,updated,deleted}`; redirect update dengan anchor `#digital-service-{id}`).
 - Route: `Route::resource('digital-services', ...)->only(index,store,update,destroy)->parameters(['digital_service' => 'digitalService'])` di dalam prefix panel-admin-bumdes; sidebar menu `smartphone` grup Layanan.
 - Publik: `partials/digital-services.blade.php` ($compact opsional) — include di `home.blade.php` (setelah produk) & `layanan/index.blade.php` (bawah); `HomeController` + `ServiceController` mengirim `digitalServices` (active+ordered) — masuk cache 'home.page' (invalidasi ≤10 menit, konsisten pola beranda).
-- Seeder `DigitalServiceSeeder` updateOrCreate idempotent (urutan 10..80) + dipanggil `DatabaseSeeder`.
+- Seeder `DigitalServiceSeeder` updateOrCreate idempotent (urutan 10..80) + dipanggil `DatabaseSeeder`. **(DIHAPUS pada v3.3.3 — lihat 21.11; publik mulai kosong.)**
 - Tests `DigitalServiceTest` (6 kasus) + QC statis route/Blade balance.
 
 ---
@@ -1472,6 +1472,21 @@ Jangan mengarang data berikut. Tandai statusnya dan minta dari pemilik proyek.
 
 ---
 
+## 21.11 Peta Implementasi v3.3.3
+
+- DatabaseSeeder: panggilan DigitalServiceSeeder DIHAPUS; file seeder dihapus (publik kosong sampai superadmin input).
+- SettingsSeeder: +`infographic_download_enabled` ('0', type toggle, group system).
+- Route publik: `GET /infografis/unduh` → `PublicStatistic\StatisticController::downloadPdf` (throttle 30,1; name `infographic.download`): abort 404 bila setting ≠ '1' atau tak ada periode; validasi period regex YYYY-MM; fallback periode terbaru.
+- View baru `statistics/print.blade.php` (A4, kop, 4 laporan + catatan, footer sumber, auto window.print, tanpa TTD); `_finance` +tombol kondisional `setting('infographic_download_enabled') === '1'`; `admin/finance/index` +badge ON/OFF pintasan Pengaturan.
+- WYSIWYG: `Alpine.data('wysiwyg')` di app.js (execCommand; sync textarea hidden on input+submit; mousedown.prevent agar seleksi hilang tidak; formatBlock state) + partial `admin/components/wysiwyg.blade.php` (props name/value/placeholder/minHeight; initial = HtmlSanitizer::clean(old, value); textarea sr-only fallback tanpa-JS) + CSS `.wysiwyg-btn/.wysiwyg-editor` + dark variants.
+- Form diganti ke `<x-admin.wysiwyg>`: posts body, units description, products description, gallery description, staff bio, faqs jawaban, digital-services description.
+- Sanitasi server: HtmlSanitizer v2 (font→span, style whitelist) + clean di Unit/Product/Gallery/Staff (dalam prepare()) + Faq + DigitalService (di store/update, `$validated` eksplisit). PostController body sudah ada.
+- Render publik raw-HTML tersanitasi: layanan FAQ jawaban, gallery index/show, products/_card, partial digital-services, about bio `x-text` → `x-html`.
+- Requests: max length naik (unit/produk 20000, galeri 4000, bio 4000, FAQ 8000, loket 2000). config/security.php rich_text_allowed_tags +span,+div.
+- Tests: DigitalServiceTest (empty catalog, sanitasi), FinanceAndPanelTest (sakelar ON/OFF publik).
+
+---
+
 # 18. Riwayat Versi
 
 | Versi | Perubahan |
@@ -1486,6 +1501,7 @@ Jangan mengarang data berikut. Tandai statusnya dan minta dari pemilik proyek.
 | 3.3 | Addendum v3.3 + peta implementasi: migration 000117-000118, SeasonalThemeService, ElectricityCheckController, FinancialReportController, Alpine clock/themeToggle/staffCarousel/financeAnim, dark variant Tailwind, redirect panel legacy. |
 | 3.3.1 | Layanan Digital: migration 000119, enum DigitalServiceCategory, model+policy+request+controller, route resource, partial publik (beranda+/layanan), seeder 8 item, DigitalServiceTest. |
 | 3.3.2 | Katalog loket: migration 000120 (is_popular/is_available), enum +filterGroup/filterChips +pdam_air/pajak_pbb, partial Alpine search+filter (kartu server-rendered), admin fields/badges, seeder 9 item tanpa transfer/tarik tunai, tests 8 kasus. |
+| 3.3.3 | Kosongkan seed konten; setting infographic_download_enabled + route /infografis/unduh + view print publik; Alpine wysiwyg + partial + CSS; sanitasi 6 controller; render publik raw HTML tersanitasi; tests digital/finance. |
 
 ---
 

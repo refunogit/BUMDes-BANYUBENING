@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Support\HtmlSanitizer;
 use App\Http\Requests\ProductRequest;
 use App\Models\AuditLog;
 use App\Models\Product;
@@ -100,6 +101,7 @@ class ProductController extends Controller
     private function prepare(ProductRequest $request, ?Product $product = null): array
     {
         $data = $request->safe()->except(['image']);
+        $data['description'] = HtmlSanitizer::clean($data['description'] ?? null);
 
         if ($request->hasFile('image')) {
             $data['image'] = FileUpload::image($request->file('image'), 'products', $product?->image);

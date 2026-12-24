@@ -11,7 +11,7 @@
         <h3 class="mt-1.5 font-bold leading-snug">
             <a href="{{ route('products.show', $product) }}" class="hover:text-forest-700 hover:underline underline-offset-2">{{ $product->name }}</a>
         </h3>
-        <p class="mt-1 text-sm text-ink-500 dark:text-slate-400 line-clamp-2">{{ $product->description }}</p>
+        <div class="prose-content mt-1 text-sm text-ink-500 dark:text-slate-400 line-clamp-2">{!! $product->description !!}</div>
         <div class="mt-auto flex items-center justify-between pt-4">
             <p class="text-lg font-extrabold text-forest-700">
                 {{ rupiah($product->price) }}

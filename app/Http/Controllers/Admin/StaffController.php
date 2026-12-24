@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Support\HtmlSanitizer;
 use App\Http\Requests\StaffRequest;
 use App\Models\AuditLog;
 use App\Models\Staff;
@@ -83,6 +84,7 @@ class StaffController extends Controller
     private function prepare(StaffRequest $request, ?Staff $staff = null): array
     {
         $data = $request->safe()->except(['photo']);
+        $data['bio'] = HtmlSanitizer::clean($data['bio'] ?? null);
 
         if ($request->hasFile('photo')) {
             $data['photo'] = FileUpload::image($request->file('photo'), 'staff', $staff?->photo);

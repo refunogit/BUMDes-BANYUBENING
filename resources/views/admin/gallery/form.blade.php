@@ -19,7 +19,7 @@
             </div>
             <div>
                 <label for="description" class="label">Deskripsi</label>
-                <textarea id="description" name="description" rows="3" maxlength="1000" class="textarea min-h-16">{{ old('description', $album->description) }}</textarea>
+                <x-admin.wysiwyg name="description" :value="$album->description" placeholder="Deskripsi singkat album — terlihat di halaman galeri publik." min-height="min-h-32"/>
             </div>
             <div>
                 @include('admin.components.image-uploader', ['name' => 'cover_image', 'label' => 'Sampul Album', 'current' => $album->cover_image])

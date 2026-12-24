@@ -42,6 +42,7 @@ class SettingsSeeder extends Seeder
             ['system', 'logo', '', 'Logo (PNG/SVG, diunggah). Bila kosong, logo bawaan /brand/logo.png dipakai', 'image', true],
             ['system', 'hero_image', '', 'Foto hero beranda (diunggah)', 'image', true],
             ['system', 'footer_note', 'Website profil resmi - bukan toko online. Data statistik hanya ditampilkan setelah disetujui.', 'Catatan footer', 'textarea', true],
+            ['system', 'infographic_download_enabled', '0', 'Tombol Unduh Infografis (PDF) di halaman publik /infografis — ON = tombol muncul untuk pengunjung, OFF = seakan tidak pernah ada', 'toggle', false],
             // Tema otomatis hari besar (Zero-Maintenance Auto-Calendar)
             ['seasonal', 'seasonal_enabled', '1', 'Mode Tema Otomatis Hari Besar (ON=1 / OFF=0): Tahun Baru, Idul Fitri, Hari Kemerdekaan', 'toggle', false],
             ['seasonal', 'greeting_new_year', '', 'Teks ucapan Tahun Baru (bawaan otomatis bila kosong)', 'textarea', true],

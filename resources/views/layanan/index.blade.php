@@ -25,7 +25,7 @@
                            :class="open === {{ $index }} && 'rotate-180'" aria-hidden="true"></i>
                     </button>
                     <div x-show="open === {{ $index }}" x-collapse x-cloak>
-                        <p class="px-5 pb-5 leading-relaxed text-ink-700 dark:text-slate-200">{{ $faq->jawaban }}</p>
+                        <div class="prose-content px-5 pb-5 text-ink-700 dark:text-slate-200">{!! $faq->jawaban !!}</div>
                     </div>
                 </div>
             @empty

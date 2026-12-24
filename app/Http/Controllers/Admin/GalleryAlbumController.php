@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Support\HtmlSanitizer;
 use App\Http\Requests\GalleryAlbumRequest;
 use App\Models\AuditLog;
 use App\Models\GalleryAlbum;
@@ -87,6 +88,7 @@ class GalleryAlbumController extends Controller
     private function prepare(GalleryAlbumRequest $request, ?GalleryAlbum $album = null): array
     {
         $data = $request->safe()->except(['cover_image']);
+        $data['description'] = HtmlSanitizer::clean($data['description'] ?? null);
 
         if ($request->hasFile('cover_image')) {
             $data['cover_image'] = FileUpload::image($request->file('cover_image'), 'gallery/covers', $album?->cover_image);

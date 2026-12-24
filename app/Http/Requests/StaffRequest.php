@@ -17,7 +17,7 @@ class StaffRequest extends FormRequest
             'name' => ['required', 'string', 'min:3', 'max:120'],
             'position' => ['nullable', 'string', 'max:120'],
             'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:'.(int) config('security.upload_max_kb', 2048)],
-            'bio' => ['nullable', 'string', 'max:1000'],
+            'bio' => ['nullable', 'string', 'max:4000'],
             'sort_order' => ['nullable', 'integer', 'min:0', 'max:999'],
             'is_active' => ['nullable', 'boolean'],
         ];

@@ -25,7 +25,7 @@
     </div>
     <div class="sm:col-span-2">
         <label class="label">Deskripsi singkat</label>
-        <textarea name="description" rows="2" maxlength="500" class="textarea" placeholder="Penjelasan singkat untuk pengunjung (opsional)">{{ $fieldService?->description ?? old('description') }}</textarea>
+        <x-admin.wysiwyg name="description" :value="$fieldService?->description ?? ''" placeholder="Penjelasan singkat untuk pengunjung (opsional) — bisa diformat." min-height="min-h-24"/>
     </div>
     <div>
         <label class="label">Urutan tampil</label>

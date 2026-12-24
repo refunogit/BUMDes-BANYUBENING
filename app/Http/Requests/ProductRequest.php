@@ -18,7 +18,7 @@ class ProductRequest extends FormRequest
         return [
             'unit_id' => ['required', 'exists:units,id'],
             'name' => ['required', 'string', 'min:2', 'max:150'],
-            'description' => ['nullable', 'string', 'max:5000'],
+            'description' => ['nullable', 'string', 'max:20000'],
             'price' => ['required', 'numeric', 'min:0', 'max:999999999999.99'],
             'price_note' => ['nullable', 'string', 'max:60'],
             'unit_measure' => ['nullable', 'string', 'max:25'],

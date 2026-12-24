@@ -15,7 +15,7 @@ class FaqRequest extends FormRequest
     {
         return [
             'pertanyaan' => ['required', 'string', 'min:5', 'max:200'],
-            'jawaban' => ['required', 'string', 'min:5', 'max:2000'],
+            'jawaban' => ['required', 'string', 'min:5', 'max:8000'],
             'urutan' => ['nullable', 'integer', 'min:0', 'max:999'],
         ];
     }

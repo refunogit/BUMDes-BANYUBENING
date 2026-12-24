@@ -36,6 +36,12 @@ Route::middleware(['track-visit'])->group(function () {
     Route::get('/galeri/{album:slug}', [GalleryController::class, 'show'])->name('gallery.show');
 
     Route::get('/infografis', [StatisticController::class, 'index'])->name('statistics.index');
+    // Unduh infografis keuangan (PDF via dialog cetak) — tombol di publik hanya
+    // muncul bila Super Admin mengaktifkan sakelar di Pengaturan; bila OFF,
+    // route ini 404 sehingga seakan tidak pernah ada.
+    Route::get('/infografis/unduh', [StatisticController::class, 'downloadPdf'])
+        ->name('infographic.download')
+        ->middleware('throttle:30,1');
 
     Route::get('/dokumen', [DocumentController::class, 'index'])->name('documents.index');
     Route::get('/dokumen/{document}/unduh', [AboutController::class, 'downloadDocument'])->name('documents.download');

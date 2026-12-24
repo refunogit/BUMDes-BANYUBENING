@@ -7,7 +7,7 @@
 </div>
 <div>
     <label class="label">Jawaban <span class="text-red-600">*</span></label>
-    <textarea name="jawaban" rows="4" required minlength="5" maxlength="2000" class="textarea" aria-required="true">{{ old('jawaban', $faq?->jawaban) }}</textarea>
+    <x-admin.wysiwyg name="jawaban" :value="$faq?->jawaban ?? ''" placeholder="Jawaban/ketentuan layanan — bisa diformat seperti di Word." min-height="min-h-40"/>
     @error('jawaban') <p class="mt-1.5 text-xs font-semibold text-red-600">{{ $message }}</p> @enderror
 </div>
 <div>

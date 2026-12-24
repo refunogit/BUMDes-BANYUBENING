@@ -33,7 +33,7 @@
             </div>
             <div>
                 <label for="description" class="label">Deskripsi Lengkap</label>
-                <textarea id="description" name="description" rows="6" maxlength="5000" class="textarea">{{ old('description', $unit->description) }}</textarea>
+                <x-admin.wysiwyg name="description" :value="$unit->description" placeholder="Deskripsi lengkap unit usaha — bisa diformat seperti di Word." min-height="min-h-56"/>
             </div>
             <div>
                 <label for="kontak_unit" class="label">Kontak Unit <span class="font-normal text-ink-500">(mis. nama &amp; no. HP penanggung jawab; tampil di halaman unit)</span></label>

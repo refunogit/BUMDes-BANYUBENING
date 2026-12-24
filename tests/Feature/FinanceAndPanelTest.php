@@ -85,17 +85,48 @@ it('halaman unduh laporan hanya untuk superadmin (akun nonaktif ditolak)', funct
         ->assertForbidden();
 });
 
-it('halaman publik infografis menampilkan laporan keuangan animasi tanpa tombol unduh', function () {
+it('publik: sakelar OFF maka tombol unduh seakan tidak pernah ada dan route unduh 404', function () {
     FinancialReport::query()->create([
         'period' => '2026-12', 'report_type' => 'laba_rugi', 'item_group' => 'pendapatan',
         'label' => 'Pendapatan Usaha', 'amount' => 50000000, 'urutan' => 1,
     ]);
 
+    // Bawaan setting: OFF.
     $this->get(route('statistics.index'))
         ->assertOk()
         ->assertSee('Laporan Keuangan')
         ->assertSee('Pendapatan Usaha')
+        ->assertDontSee('Unduh Infografis (PDF)')
         ->assertDontSee(route('admin.finance.download'));
+
+    $this->get(route('infographic.download', ['period' => '2026-12']))->assertNotFound();
+});
+
+it('publik: sakelar ON di Pengaturan membuat tombol unduh infografis muncul dan PDF dapat dibuka', function () {
+    \App\Models\Setting::query()->create([
+        'key' => 'infographic_download_enabled', 'value' => '1', 'type' => 'toggle', 'is_public' => false,
+    ]);
+    FinancialReport::query()->create([
+        'period' => '2026-12', 'report_type' => 'laba_rugi', 'item_group' => 'pendapatan',
+        'label' => 'Pendapatan Usaha', 'amount' => 50000000, 'urutan' => 1,
+    ]);
+    \App\Models\FinancialNote::query()->create([
+        'period' => '2026-12', 'title' => 'Kebijakan Akuntansi', 'description' => 'Basis kas.',
+    ]);
+
+    $this->get(route('statistics.index'))
+        ->assertOk()
+        ->assertSee('Unduh Infografis (PDF)')
+        ->assertSee(route('infographic.download', ['period' => '2026-12']), false);
+
+    $this->get(route('infographic.download', ['period' => '2026-12']))
+        ->assertOk()
+        ->assertSee('INFOGRAFIS LAPORAN KEUANGAN')
+        ->assertSee('Pendapatan Usaha')
+        ->assertSee('Kebijakan Akuntansi');
+
+    // Periode tak dikenal -> 404 walau sakelar ON.
+    $this->get(route('infographic.download', ['period' => '2099-01']))->assertNotFound();
 });
 
 it('akun nonaktif tidak dapat mengakses modul listrik (RBAC)', function () {
