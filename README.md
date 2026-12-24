@@ -19,9 +19,10 @@ Website profil resmi **BUMDes BANYU BENING** — informatif, transparan, mudah d
 9. [Cara Hosting (Shared Hosting & VPS)](#9-cara-hosting-shared-hosting--vps)
 10. [Penggunaan Domain & HTTPS](#10-penggunaan-domain--https)
 11. [Pemeliharaan, Keamanan & Troubleshooting](#11-pemeliharaan-keamanan--troubleshooting)
-12. [Pengujian & Kualitas Kode](#12-pengujian--kualitas-kode)
-13. [Struktur Proyek](#13-struktur-proyek)
-14. [Checklist Sebelum Go-Live](#14-checklist-sebelum-go-live)
+12. [Profiling & Memory Leak (System Design)](#12-profiling--memory-leak-system-design)
+13. [Pengujian & Kualitas Kode](#13-pengujian--kualitas-kode)
+14. [Struktur Proyek](#14-struktur-proyek)
+15. [Checklist Sebelum Go-Live](#15-checklist-sebelum-go-live)
 
 ---
 
@@ -98,6 +99,7 @@ Proyek ini adalah aplikasi web full-stack yang dibangun dari nol sesuai PRD & AG
 
 **Lokal/produksi:**
 - PHP **8.3+** dengan ekstensi: `pdo_mysql` (atau `pdo_sqlite` untuk dev), `mbstring`, `openssl`, `ctype`, `json`, `fileinfo`, `gd` (opsional untuk manipulasi gambar), `curl`, `zip`.
+- PHP `memory_limit` disarankan **256M+** untuk produksi (lihat [bagian 12](#12-profiling--memory-leak-system-design)).
 - Composer 2.x
 - Node.js 20+ & npm (hanya untuk membangun aset frontend; bisa juga dibangun di mesin lain)
 - MySQL 8+ / MariaDB 10.6+ (produksi) atau SQLite (dev)
@@ -484,13 +486,118 @@ php artisan up
 | Migrasi gagal foreign key (MySQL) | Pastikan engine InnoDB & `DB_FOREIGN_KEYS=true`. |
 | Waktu tidak sesuai | `APP_TIMEZONE` di `.env` (mis. `Asia/Jakarta`). |
 | Email kontak tidak terkirim | Set `MAIL_MAILER=smtp` + kredensial SMTP; bila `log`, email hanya ditulis ke log. |
+| Halaman lambat / memori membengkak | Aktifkan `PROFILE_REQUESTS=true` → cek `storage/logs/profiling-*.log`; jalankan `php artisan bumdes:profile` (bagian 12). |
 
 ---
 
-## 12. Pengujian & Kualitas Kode
+## 12. Profiling & Memory Leak (System Design)
+
+Aplikasi ini dilengkapi **infrastruktur profiling ringan tanpa dependensi wajib** — menjawab dua pertanyaan klasik *system design*: *"berapa biaya memori/waktu setiap operasi?"* dan *"apakah ada kebocoran memori?"*.
+
+### 12.1 Komponen yang tersedia
+
+| Komponen | Fungsi | Cara aktif |
+|---|---|---|
+| `App\Support\Profiler` | Utilitas pengukuran memori & waktu (start/stop/measure) + otomatis log | Panggil di kode mana pun |
+| `App\Http\Middleware\ProfileRequest` | Profil **per-request**: durasi, peak memori, delta memori, jumlah & waktu query | `PROFILE_REQUESTS=true` |
+| `php artisan bumdes:profile` | Profil operasi kunci (agregasi home, katalog, sitemap) **berulang N iterasi** untuk mendeteksi leak | Selalu tersedia |
+| Log channel `profiling` | Berkas `storage/logs/profiling-YYYY-MM-DD.log`, retensi 14 hari | Otomatis |
+| Processor memori Monolog | Semua baris log `laravel.log` ikut membawa `memory_usage` & `memory_peak` | Otomatis |
+| Laravel Debugbar | Panel dev di browser: memori, waktu, jumlah query per halaman | `composer install` (require-dev) + `APP_DEBUG=true` |
+
+### 12.2 Profiling per-request (diagnosa halaman lambat/boros)
+
+Aktifkan sementara di `.env`:
+
+```ini
+PROFILE_REQUESTS=true    # aktifkan middleware profiling
+PROFILE_HEADERS=true     # opsional: header X-Debug-* pada respons
+PROFILE_SLOW_MS=1000     # warn bila durasi > 1 detik
+PROFILE_MEMORY_MB=128    # warn bila peak memori > 128 MB
+PROFILE_MAX_QUERIES=100  # warn bila query > 100 (indikasi N+1)
+```
+
+Hasil masuk `storage/logs/profiling-*.log`:
+
+```
+[2026-12-24 09:15:02] production.INFO: PROFILE {"method":"GET","path":"/produk","route":"products.index","status":200,"duration_ms":83.24,"memory_peak_mb":14.5,"memory_delta_mb":2.1,"queries":9,"queries_time_ms":21.4}
+[2026-12-24 09:15:41] production.WARNING: PROFILE SLOW/HEAVY {...,"duration_ms":2140.8,"memory_peak_mb":151.2,...}
+```
+
+Baris `WARNING: PROFILE SLOW/HEAVY` = kandidat optimasi: biasanya N+1 query (jumlah query besar), kumpulan data tak terbatas (peak memori tinggi), atau query lambat.
+
+> ⚠️ Matikan kembali (`PROFILE_REQUESTS=false`) setelah diagnosa — middleware menambah listener query pada setiap request.
+
+### 12.3 Deteksi memory leak dengan `bumdes:profile`
 
 ```bash
-composer install          # butuh dependensi dev
+php artisan bumdes:profile                # 3 iterasi (disarankan minimal 3)
+php artisan bumdes:profile --iterations=5
+```
+
+Perintah ini menjalankan operasi representatif (agregasi infografis, katalog unit, pagination produk/berita, pembacaan baris sitemap) berulang, dengan `gc_collect_cycles()` di awal setiap iterasi agar hasil tidak terkontaminasi GC. Output dua tabel:
+
+```
++-----------------+-----+---------+----------+-----------+---------+-------+
+| Operasi         | Iter| Durasi  | Mem Awal | Mem Akhir | Peak    | Query |
++-----------------+-----+---------+----------+-----------+---------+-------+
+| home-aggregate  | 1   | 12.4 ms | 10.2 MB  | 10.6 MB   | 14.1 MB | 5     |
+| home-aggregate  | 2   | 9.8 ms  | 10.2 MB  | 10.6 MB   | 14.1 MB | 5     |
+| ...             |     |         |          |           |         |       |
+
++-----------------+----------------+-----------+---------------------+------------+------------+
+| Operasi         | Durasi (rata²) | Peak Maks | Trend Memori (i2..iN)| Query Maks | Status     |
++-----------------+----------------+-----------+---------------------+------------+------------+
+| home-aggregate  | 10.1 ms        | 14.1 MB   | +0.02 MB            | 5          | OK stabil  |
++-----------------+----------------+-----------+---------------------+------------+------------+
+```
+
+**Cara membaca:**
+
+- **Mem Akhir stabil antar iterasi** (trend ≈ 0) → memori dibebaskan dengan benar, **tidak ada leak** pada operasi tersebut.
+- **Mem Akhir terus naik** (trend > 4 MB, status `⚠ INDIKASI LEAK`, exit code `1`) → ada referensi yang menempel (mis. koleksi besar di static property, listener bertumpuk, objek yang di-cache tanpa batas). Saring `profiling-*.log` untuk melihat konteks per operasi.
+- **Peak tinggi pada satu operasi** → bukan leak, tapi boros: ganti `get()` dengan `lazy()`/`chunk()` atau pagination.
+
+Pola yang layak dicurigai bila leak terdeteksi: static cache tanpa batas, `DB::listen`/event listener yang didaftarkan berulang, koleksi Eloquent yang ditahan di variabel statis, dan closure besar yang menangkap objek lewat `use`.
+
+### 12.4 Pola anti-leak yang sudah diterapkan di kode
+
+- **Pagination di semua daftar** (katalog, berita, galeri, admin) — tidak pernah `get()` tanpa batas untuk data pengguna.
+- **Sitemap di-stream** (`response()->stream()` + `lazy(500)`) — memori konstan berapa pun jumlah baris; respons dikirim bertahap, bukan dirakit sebagai satu string raksasa.
+- **Eager loading** (`with()`) pada semua relasi yang dipakai di loop — mencegah N+1 (hemat query & memori).
+- **`lazy(500)` untuk pembacaan batch** (sitemap, pembilangan) — chunk-by-chunk, bukan seluruh tabel.
+- **Profiler memanggil `gc_collect_cycles()`** sebelum pengukuran — memisahkan "menunggu GC" dari kebocoran sebenarnya.
+- **Log memori di setiap baris** (Monolog MemoryUsageProcessor) — pertumbuhan memori antar kejadian terlihat di `laravel.log`.
+
+### 12.5 Higiene memori untuk proses jangka panjang (worker antrean)
+
+Saat ini `QUEUE_CONNECTION=sync` (tidak ada worker). Bila nanti diganti ke `database`/`redis`, jalankan worker dengan pembatas — bukan worker abadi tanpa batas:
+
+```bash
+php artisan queue:work \
+  --max-jobs=100 \      # proses maks 100 job lalu restart diri
+  --max-time=3600 \     # maks 1 jam lalu restart diri
+  --memory=192          # berhenti bila melewati 192 MB (supervisor yang restart)
+```
+
+`queue:restart` juga sudah dijadwalkan harian jam 03:00 (`routes/console.php`) dan dijalankan lewat cron `schedule:run` (bagian 9.4) — memberi sinyal restart anggun ke worker yang sedang berjalan setiap deploy.
+
+### 12.6 Profiling lebih dalam (opsional, saat dibutuhkan saja)
+
+- **Laravel Debugbar** (sudah di `require-dev`): aktif otomatis saat `APP_DEBUG=true` dan `APP_ENV` bukan `production`. Menampilkan memori, durasi, jumlah query, dan model yang dimuat per halaman — alat pertama saat mengembangkan fitur baru.
+- **Xdebug + PHP profiling** (`php --enable-xdebug` di dev): profil fungsi-per-fungsi dengan QCacheGrind/Webgrind.
+- **`php artisan tinker` + `Profiler`**: eksperimen cepat atas operasi kustom:
+  ```php
+  >>> App\Support\Profiler::measure('uji', fn () => \App\Models\Product::query()->public()->with('unit')->get());
+  ```
+- Untuk monitoring produksi berkelanjutan, pertimbangkan **Laravel Pulse** (`composer require laravel/pulse`) — opsional, butuh migrasi tabelnya sendiri; tidak diaktifkan secara bawaan di proyek ini agar dependensi tetap minimal.
+
+---
+
+## 13. Pengujian & Kualitas Kode
+
+```bash
+composer install          # butuh dependensi dev (termasuk Debugbar untuk profiling visual)
 
 vendor/bin/pest           # seluruh test (SQLite in-memory, tanpa menyentuh data)
 vendor/bin/pint --test    # cek gaya kode
@@ -503,18 +610,19 @@ Cakupan test yang tersedia (`tests/Feature/`):
 - **AuthTest** — halaman login, login via email/username, password salah (pesan generik), akun nonaktif, rate limit, register 404, guard admin.
 - **PublicPagesTest** — semua halaman publik, katalog (harga tampil, produk nonaktif disembunyikan, habis tetap informatif), berita draft tersembunyi, kontak + honeypot, statistik hanya setelah approved, sitemap.
 - **StatisticWorkflowTest** — RBAC (editor tidak bisa approve, direktur/admin bisa), penolakan wajib alasan, versioning versi approved, audit log login.
+- **ProfilingTest** — middleware profiling (header debug aktif/nonaktif), command `bumdes:profile`, utilitas `Profiler` (pengukuran & validasi).
 
 ---
 
-## 13. Struktur Proyek
+## 14. Struktur Proyek
 
 ```
 ├── app/
-│   ├── Console/Commands/CreateAdminCommand.php   # php artisan bumdes:admin
+│   ├── Console/Commands/ # CreateAdminCommand (bumdes:admin), ProfileCommand (bumdes:profile)
 │   ├── Enums/            # Role, PostCategory, PostStatus, ProductStatus, StatisticPeriod, StatisticStatus
 │   ├── Http/
-│   │   ├── Controllers/  # Admin/, Auth/, Public*/ , SitemapController
-│   │   ├── Middleware/   # RoleMiddleware, EnsureUserIsActive, TrackDailyVisit
+│   │   ├── Controllers/  # Admin/, Auth/, Public*/ , SitemapController (streaming)
+│   │   ├── Middleware/   # RoleMiddleware, EnsureUserIsActive, TrackDailyVisit, ProfileRequest
 │   │   └── Requests/     # Validasi form (Post, Product, Statistic, User, ...)
 │   ├── Models/           # User, Setting, UnitCategory, Unit, Product, Post, Staff,
 │   │   │                 # GalleryAlbum, GalleryPhoto, Document, BusinessStatistic,
@@ -522,8 +630,9 @@ Cakupan test yang tersedia (`tests/Feature/`):
 │   │   └── Traits/GeneratesSlug.php   # slug otomatis (tanpa paket eksternal)
 │   ├── Policies/         # RBAC berbasis role
 │   ├── Providers/        # AppServiceProvider (rate limiter, composer view)
-│   └── Support/          # HtmlSanitizer, FileUpload, helpers.php
-├── config/               # app, auth, database, security, ...
+│   ├── Services/         # StatisticService (agregasi infografis)
+│   └── Support/          # HtmlSanitizer, FileUpload, Profiler, helpers.php
+├── config/               # app, auth, database, security, profiling, ...
 ├── database/
 │   ├── factories/        # User, Unit, Product, Post, ...
 │   ├── migrations/       # semua tabel
@@ -541,7 +650,7 @@ Cakupan test yang tersedia (`tests/Feature/`):
 
 ---
 
-## 14. Checklist Sebelum Go-Live
+## 15. Checklist Sebelum Go-Live
 
 - [ ] `composer install --no-dev` dijalankan di server.
 - [ ] `npm run build` dijalankan; `public/build` ada di server.
@@ -556,7 +665,9 @@ Cakupan test yang tersedia (`tests/Feature/`):
 - [ ] HTTPS aktif (AutoSSL/Certbot) + `SESSION_SECURE_COOKIE=true`.
 - [ ] `php artisan config:cache && route:cache && view:cache`.
 - [ ] Cron `schedule:run` terpasang.
+- [ ] `PROFILE_REQUESTS=false` di produksi (aktifkan hanya saat diagnosa — bagian 12).
 - [ ] Uji menyeluruh: login, input konten, unggah foto, formulir kontak terkirim, infografis tampil, unduh dokumen, tampilan mobile.
+- [ ] `php artisan bumdes:profile --iterations=3` → semua operasi berstatus "OK stabil" (tanpa indikasi leak).
 
 ---
 

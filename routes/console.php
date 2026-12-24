@@ -17,3 +17,9 @@ Schedule::command('model:prune --model=App\\Models\\AuditLog --days=730')->weekl
 Schedule::call(function () {
     \App\Models\Message::where('read_at', '<=', now()->subMonths(6))->delete();
 })->weeklyOn(1, '02:00');
+
+// Higiene memori worker: antrean saat ini "sync" (tanpa worker), namun jika
+// nanti diganti database/redis, restart worker harian mencegah akumulasi
+// memori jangka panjang. Pasangkan flag worker --max-jobs/--max-time/--memory
+// (lihat README bagian Profiling & Memory Leak).
+Schedule::command('queue:restart')->dailyAt('03:00');

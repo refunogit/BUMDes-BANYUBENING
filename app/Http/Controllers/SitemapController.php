@@ -7,41 +7,60 @@ use App\Models\GalleryAlbum;
 use App\Models\Post;
 use App\Models\Product;
 use App\Models\Unit;
-use Illuminate\Http\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
-/** Sitemap XML sederhana untuk SEO (PRD: SEO dasar, meta & sitemap). */
+/**
+ * Sitemap XML untuk SEO (PRD: SEO dasar, meta & sitemap).
+ *
+ * System design anti memory-leak: respons DI-STREAM dan setiap tabel dibaca
+ * dengan cursor lazy() (per 500 baris) — memori tetap konstan berapa pun
+ * jumlah unit/produk/berita, bukan memuat seluruh baris ke RAM.
+ */
 class SitemapController extends Controller
 {
-    public function index(): Response
+    public function index(): StreamedResponse
     {
         $baseUrl = rtrim((string) config('app.url'), '/');
 
-        $urls = collect([
-            ['loc' => $baseUrl, 'priority' => '1.0'],
-            ['loc' => $baseUrl.'/tentang', 'priority' => '0.8'],
-            ['loc' => $baseUrl.'/unit-usaha', 'priority' => '0.9'],
-            ['loc' => $baseUrl.'/produk', 'priority' => '0.9'],
-            ['loc' => $baseUrl.'/informasi', 'priority' => '0.8'],
-            ['loc' => $baseUrl.'/galeri', 'priority' => '0.6'],
-            ['loc' => $baseUrl.'/infografis', 'priority' => '0.8'],
-            ['loc' => $baseUrl.'/dokumen', 'priority' => '0.5'],
-            ['loc' => $baseUrl.'/kontak', 'priority' => '0.6'],
-        ]);
+        return response()->stream(function () use ($baseUrl) {
+            $url = function (string $loc, ?string $lastmod = null, string $priority = '0.5'): void {
+                echo '<url><loc>'.htmlspecialchars($loc, ENT_XML1, 'UTF-8').'</loc>';
+                if ($lastmod !== null && $lastmod !== '') {
+                    echo '<lastmod>'.$lastmod.'</lastmod>';
+                }
+                echo '<priority>'.$priority.'</priority></url>'."\n";
+            };
 
-        Unit::query()->where('is_active', true)->get(['slug', 'updated_at'])
-            ->each(fn ($u) => $urls->push(['loc' => $baseUrl.'/unit-usaha/'.$u->slug, 'lastmod' => optional($u->updated_at)->toAtomString(), 'priority' => '0.7']));
+            echo '<?xml version="1.0" encoding="UTF-8"?>'."\n";
+            echo '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'."\n";
 
-        Product::query()->where('status', ProductStatus::Tersedia->value)->get(['slug', 'updated_at'])
-            ->each(fn ($p) => $urls->push(['loc' => $baseUrl.'/produk/'.$p->slug, 'lastmod' => optional($p->updated_at)->toAtomString(), 'priority' => '0.6']));
+            foreach ([
+                ['', '1.0'],
+                ['/tentang', '0.8'],
+                ['/unit-usaha', '0.9'],
+                ['/produk', '0.9'],
+                ['/informasi', '0.8'],
+                ['/galeri', '0.6'],
+                ['/infografis', '0.8'],
+                ['/dokumen', '0.5'],
+                ['/kontak', '0.6'],
+            ] as [$path, $priority]) {
+                $url($baseUrl.$path, null, $priority);
+            }
 
-        Post::query()->published()->get(['slug', 'updated_at'])
-            ->each(fn ($p) => $urls->push(['loc' => $baseUrl.'/informasi/'.$p->slug, 'lastmod' => optional($p->updated_at)->toAtomString(), 'priority' => '0.7']));
+            Unit::query()->where('is_active', true)->lazy(500)
+                ->each(fn (Unit $u) => $url($baseUrl.'/unit-usaha/'.$u->slug, (string) $u->updated_at?->toAtomString(), '0.7'));
 
-        GalleryAlbum::query()->where('is_active', true)->get(['slug', 'updated_at'])
-            ->each(fn ($a) => $urls->push(['loc' => $baseUrl.'/galeri/'.$a->slug, 'lastmod' => optional($a->updated_at)->toAtomString(), 'priority' => '0.5']));
+            Product::query()->where('status', ProductStatus::Tersedia->value)->lazy(500)
+                ->each(fn (Product $p) => $url($baseUrl.'/produk/'.$p->slug, (string) $p->updated_at?->toAtomString(), '0.6'));
 
-        $xml = view('sitemap', ['urls' => $urls]);
+            Post::query()->published()->lazy(500)
+                ->each(fn (Post $p) => $url($baseUrl.'/informasi/'.$p->slug, (string) $p->updated_at?->toAtomString(), '0.7'));
 
-        return response($xml, 200, ['Content-Type' => 'application/xml; charset=UTF-8']);
+            GalleryAlbum::query()->where('is_active', true)->lazy(500)
+                ->each(fn (GalleryAlbum $a) => $url($baseUrl.'/galeri/'.$a->slug, (string) $a->updated_at?->toAtomString(), '0.5'));
+
+            echo '</urlset>';
+        }, 200, ['Content-Type' => 'application/xml; charset=UTF-8']);
     }
 }

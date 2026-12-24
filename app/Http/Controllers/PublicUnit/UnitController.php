@@ -28,8 +28,10 @@ class UnitController extends Controller
     {
         abort_unless($unit->is_active, 404);
 
+        // Eager load 'unit' mencegah N+1 pada kartu produk (memori & query hemat).
         $products = $unit->products()
             ->whereIn('status', [\App\Enums\ProductStatus::Tersedia->value, \App\Enums\ProductStatus::Habis->value])
+            ->with('unit:id,name,slug')
             ->orderBy('sort_order')
             ->get();
 

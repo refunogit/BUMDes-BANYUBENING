@@ -19,6 +19,9 @@ return Application::configure(basePath: dirname(__DIR__))
             'active' => \App\Http\Middleware\EnsureUserIsActive::class,
             'track-visit' => \App\Http\Middleware\TrackDailyVisit::class,
         ]);
+
+        // Profiling per-request (hanya aktif bila PROFILE_REQUESTS=true).
+        $middleware->web(append: [\App\Http\Middleware\ProfileRequest::class]);
     })
     ->withExceptions(function (Exceptions $exceptions) {
         //
