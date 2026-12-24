@@ -7,7 +7,7 @@
     <p class="mt-1 text-sm text-ink-500">Ringkasan pengelolaan konten & statistik {{ setting('site_name', 'BUMDes') }}.</p>
 
     {{-- Kartu ringkasan --}}
-    <div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
         <div class="card p-5">
             <p class="text-sm font-semibold text-ink-500">Unit Usaha</p>
             <p class="mt-1 text-3xl font-extrabold text-forest-700">{{ $totalUnits }}</p>
@@ -19,6 +19,11 @@
         <div class="card p-5">
             <p class="text-sm font-semibold text-ink-500">Informasi Terbit</p>
             <p class="mt-1 text-3xl font-extrabold">{{ $publishedPosts }}<span class="text-base font-semibold text-ink-500"> / {{ $totalPosts }} total</span></p>
+        </div>
+        <div class="card p-5">
+            <p class="text-sm font-semibold text-ink-500">Pengaduan Baru</p>
+            <p class="mt-1 text-3xl font-extrabold {{ $pendingComplaints > 0 ? 'text-amber-700' : '' }}">{{ $pendingComplaints }}</p>
+            <a href="{{ route('admin.complaints.index', ['status' => 'menunggu']) }}" class="mt-1 inline-block text-xs font-semibold text-forest-700 underline underline-offset-2">Tindak lanjuti →</a>
         </div>
         <div class="card p-5">
             <p class="text-sm font-semibold text-ink-500">Pesan Belum Dibaca</p>

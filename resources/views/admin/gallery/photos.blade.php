@@ -51,10 +51,7 @@
                                         <button type="submit" class="btn-outline btn-sm mt-6"><i data-lucide="save" class="h-3.5 w-3.5"></i></button>
                                     </div>
                                 </form>
-                                <form method="POST" action="{{ route('admin.gallery.photos.destroy', $photo) }}" onsubmit="return confirm('Hapus foto ini?')" class="mt-3">
-                                    @csrf @method('DELETE')
-                                    <button type="submit" class="btn-ghost btn-sm w-full text-red-700"><i data-lucide="trash-2" class="h-3.5 w-3.5"></i> Hapus Foto</button>
-                                </form>
+                                @include('admin.components.confirm-delete', ['action' => route('admin.gallery.photos.destroy', $photo), 'label' => 'Hapus Foto', 'class' => 'btn-ghost btn-sm w-full text-red-700', 'message' => 'Foto akan dihapus permanen dari server. Lanjutkan?'])
                             </div>
                         </div>
                     @endforeach

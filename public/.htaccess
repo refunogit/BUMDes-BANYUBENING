@@ -31,6 +31,14 @@
     Header set Referrer-Policy "strict-origin-when-cross-origin"
 </IfModule>
 
+# Paksa HTTPS hanya saat produksi (aktifkan baris berikut di server produksi
+# setelah sertifikat SSL terpasang, sesuai dokumentasi deployment):
+# <IfModule mod_rewrite.c>
+#     RewriteCond %{HTTPS} off
+#     RewriteCond %{HTTP:X-Forwarded-Proto} !https
+#     RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+# </IfModule>
+
 <FilesMatch "\.(env|json|config|md|sql|log)$">
     Order allow,deny
     Deny from all

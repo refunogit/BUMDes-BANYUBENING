@@ -2,6 +2,10 @@
 
 namespace App\Providers;
 
+use App\Models\BusinessStatistic;
+use App\Models\Complaint;
+use App\Models\Message;
+use App\Models\Setting;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -24,14 +28,15 @@ class AppServiceProvider extends ServiceProvider
 
         // Bagikan identitas & pengaturan situs ke seluruh view publik.
         view()->composer(['layouts.app', 'partials.footer', 'partials.navigation', 'contact.index'], function (View $view) {
-            $settings = \App\Models\Setting::all()->filter(fn ($s) => $s->is_public);
+            $settings = Setting::all()->filter(fn ($s) => $s->is_public);
             $view->with('siteSettings', $settings->mapWithKeys(fn ($s) => [$s->key => $s->value]));
         });
 
-        // Badge sidebar admin: pesan belum dibaca & statistik menunggu persetujuan.
+        // Badge sidebar admin: pesan belum dibaca, statistik & pengaduan menunggu.
         view()->composer('layouts.admin', function (View $view) {
-            $view->with('unreadCount', \App\Models\Message::query()->whereNull('read_at')->count());
-            $view->with('pendingCount', \App\Models\BusinessStatistic::query()->where('status', \App\Enums\StatisticStatus::Submitted->value)->count());
+            $view->with('unreadCount', Message::query()->whereNull('read_at')->count());
+            $view->with('pendingCount', BusinessStatistic::query()->where('status', \App\Enums\StatisticStatus::Submitted->value)->count());
+            $view->with('pendingComplaints', Complaint::query()->where('status', \App\Enums\ComplaintStatus::Pending->value)->count());
         });
 
         // Rate limiter login: kombinasi IP + identitas akun (AGENTS.md §3.3).
@@ -48,6 +53,11 @@ class AppServiceProvider extends ServiceProvider
         // Rate limiter formulir kontak publik.
         RateLimiter::for('contact', function (Request $request) {
             return Limit::perMinute(5)->by('contact:'.$request->ip());
+        });
+
+        // Anti-spam pengaduan: maks 3 pengiriman per 10 menit per alamat IP.
+        RateLimiter::for('complaints', function (Request $request) {
+            return Limit::perMinutes(10, 3)->by('complaints:'.$request->ip());
         });
     }
 }

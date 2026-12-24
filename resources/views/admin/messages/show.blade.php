@@ -31,10 +31,7 @@
             @if ($message->email)
                 <a href="mailto:{{ $message->email }}?subject=Re: {{ rawurlencode($message->subject ?? 'Kontak website') }}" class="btn-primary"><i data-lucide="reply" class="h-4 w-4"></i> Balas via Email</a>
             @endif
-            <form method="POST" action="{{ route('admin.messages.destroy', $message) }}" onsubmit="return confirm('Hapus pesan ini?')">
-                @csrf @method('DELETE')
-                <button type="submit" class="btn-danger"><i data-lucide="trash-2" class="h-4 w-4"></i> Hapus</button>
-            </form>
+            @include('admin.components.confirm-delete', ['action' => route('admin.messages.destroy', $message), 'class' => 'btn-danger', 'label' => 'Hapus Pesan'])
         </div>
     </div>
 @endsection

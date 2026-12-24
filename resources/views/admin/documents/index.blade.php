@@ -35,10 +35,7 @@
                             <div class="flex justify-end gap-2">
                                 <a href="{{ route('documents.download', $document) }}" class="btn-ghost btn-sm" title="Unduh"><i data-lucide="download" class="h-4 w-4"></i></a>
                                 <a href="{{ route('admin.documents.edit', $document) }}" class="btn-ghost btn-sm" title="Edit"><i data-lucide="pencil" class="h-4 w-4"></i></a>
-                                <form method="POST" action="{{ route('admin.documents.destroy', $document) }}" onsubmit="return confirm('Hapus dokumen ini?')">
-                                    @csrf @method('DELETE')
-                                    <button type="submit" class="btn-ghost btn-sm text-red-700" title="Hapus"><i data-lucide="trash-2" class="h-4 w-4"></i></button>
-                                </form>
+                                @include('admin.components.confirm-delete', ['action' => route('admin.documents.destroy', $document)])
                             </div>
                         </td>
                     </tr>

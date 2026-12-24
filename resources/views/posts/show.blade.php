@@ -22,6 +22,8 @@
             <h1 class="mt-4 text-3xl font-extrabold leading-tight sm:text-4xl">{{ $post->title }}</h1>
             <p class="mt-3 text-sm text-ink-500">
                 Diterbitkan {{ indonesian_date($post->published_at) }} @if($post->author) oleh {{ $post->author->name }} @endif
+                · {{ reading_minutes($post->body) }} menit baca
+                @if ($post->views_count) · dibaca {{ number_format($post->views_count, 0, ',', '.') }} kali @endif
             </p>
         </header>
 

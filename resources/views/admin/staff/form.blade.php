@@ -26,11 +26,7 @@
                 <textarea id="bio" name="bio" rows="3" maxlength="1000" class="textarea min-h-16">{{ old('bio', $staff->bio) }}</textarea>
             </div>
             <div>
-                <label for="photo" class="label">Foto</label>
-                @if ($staff->photo)
-                    <img src="{{ FileUpload::url($staff->photo) }}" alt="Foto saat ini" class="mt-1 h-32 w-32 rounded-full object-cover">
-                @endif
-                <input id="photo" type="file" name="photo" accept=".jpg,.jpeg,.png,.webp" class="mt-2 w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-forest-100 file:px-3 file:py-2 file:text-sm file:font-semibold file:text-forest-800">
+                @include('admin.components.image-uploader', ['name' => 'photo', 'label' => 'Foto Pengurus', 'current' => $staff->photo])
             </div>
             <div class="grid grid-cols-2 gap-4">
                 <div>

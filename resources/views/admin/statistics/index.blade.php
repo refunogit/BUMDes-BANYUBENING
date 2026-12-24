@@ -73,10 +73,7 @@
                                         <button type="button" class="btn-outline btn-sm" onclick="document.getElementById('approve-{{ $stat->id }}').showModal()">Setujui / Tolak</button>
                                     @endcan
                                 @endif
-                                <form method="POST" action="{{ route('admin.statistics.destroy', $stat) }}" onsubmit="return confirm('Hapus statistik ini?')">
-                                    @csrf @method('DELETE')
-                                    <button type="submit" class="btn-ghost btn-sm text-red-700" title="Hapus"><i data-lucide="trash-2" class="h-4 w-4"></i></button>
-                                </form>
+                                @include('admin.components.confirm-delete', ['action' => route('admin.statistics.destroy', $stat)])
                             </div>
                         </td>
                     </tr>

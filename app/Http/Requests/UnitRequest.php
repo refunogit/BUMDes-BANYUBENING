@@ -18,6 +18,7 @@ class UnitRequest extends FormRequest
             'name' => ['required', 'string', 'min:3', 'max:120'],
             'short_description' => ['nullable', 'string', 'max:200'],
             'description' => ['nullable', 'string', 'max:5000'],
+            'kontak_unit' => ['nullable', 'string', 'max:100'],
             'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:'.(int) config('security.upload_max_kb', 2048)],
             'is_active' => ['nullable', 'boolean'],
             'sort_order' => ['nullable', 'integer', 'min:0', 'max:999'],

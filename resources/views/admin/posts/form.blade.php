@@ -65,15 +65,9 @@
 
             <div class="card p-6">
                 <h2 class="font-bold">Gambar Utama</h2>
-                @if ($post->featured_image)
-                    <img src="{{ FileUpload::url($post->featured_image) }}" alt="Gambar saat ini" class="mt-3 h-40 w-full rounded-xl object-cover">
-                    <label class="mt-3 flex items-center gap-2 text-sm">
-                        <input type="checkbox" name="replace_image" value="1" class="h-4 w-4 rounded border-clay-300 text-forest-700">
-                        Ganti gambar
-                    </label>
-                @endif
-                <input type="file" name="featured_image" accept=".jpg,.jpeg,.png,.webp" class="mt-3 w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-forest-100 file:px-3 file:py-2 file:text-sm file:font-semibold file:text-forest-800">
-                <p class="mt-2 text-xs text-ink-500">JPG/PNG/WebP maks 2 MB.</p>
+                <div class="mt-3">
+                    @include('admin.components.image-uploader', ['name' => 'featured_image', 'label' => 'Gambar utama', 'current' => $post->featured_image])
+                </div>
             </div>
 
             <button type="submit" class="btn-primary w-full"><i data-lucide="save" class="h-4 w-4"></i> Simpan</button>

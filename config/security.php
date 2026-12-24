@@ -29,4 +29,11 @@ return [
 
     // Ukuran maksimal gambar unggahan (kilobyte). Default 2048 KB = 2 MB.
     'upload_max_kb' => env('UPLOAD_MAX_KB', 2048),
+
+    /*
+    | Kompresi otomatis (Intervention Image): lebar maksimum foto (px) dan
+    | kualitas WebP/JPEG. Foto HP 4-8 MB menjadi ~250 KB sebelum disimpan.
+    */
+    'image_max_width' => (int) env('IMAGE_MAX_WIDTH', 1200),
+    'image_quality' => (int) env('IMAGE_QUALITY', 80),
 ];

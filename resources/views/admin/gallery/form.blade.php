@@ -22,11 +22,7 @@
                 <textarea id="description" name="description" rows="3" maxlength="1000" class="textarea min-h-16">{{ old('description', $album->description) }}</textarea>
             </div>
             <div>
-                <label for="cover_image" class="label">Sampul Album</label>
-                @if ($album->cover_image)
-                    <img src="{{ FileUpload::url($album->cover_image) }}" alt="Sampul saat ini" class="mt-1 h-40 w-full rounded-xl object-cover">
-                @endif
-                <input id="cover_image" type="file" name="cover_image" accept=".jpg,.jpeg,.png,.webp" class="mt-2 w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-forest-100 file:px-3 file:py-2 file:text-sm file:font-semibold file:text-forest-800">
+                @include('admin.components.image-uploader', ['name' => 'cover_image', 'label' => 'Sampul Album', 'current' => $album->cover_image])
             </div>
             <div class="grid grid-cols-2 gap-4">
                 <div>

@@ -24,6 +24,12 @@
                         <i data-lucide="phone" class="h-5 w-5 shrink-0 text-forest-700" aria-hidden="true"></i>
                         <span class="text-ink-700">{{ setting('contact_phone', 'Telepon belum dikonfirmasi') }}</span>
                     </li>
+                    @if (wa_number(setting('contact_whatsapp')))
+                        <li class="flex gap-3">
+                            <i data-lucide="message-circle" class="h-5 w-5 shrink-0 text-forest-700" aria-hidden="true"></i>
+                            <span class="text-ink-700">WhatsApp: {{ setting('contact_whatsapp') }}</span>
+                        </li>
+                    @endif
                     <li class="flex gap-3">
                         <i data-lucide="mail" class="h-5 w-5 shrink-0 text-forest-700" aria-hidden="true"></i>
                         <span class="text-ink-700">{{ setting('contact_email', 'Email belum dikonfirmasi') }}</span>

@@ -23,10 +23,13 @@
                             @if ($setting->type === 'textarea')
                                 <textarea id="setting-{{ $setting->id }}" name="settings[{{ $setting->key }}]" rows="3" class="textarea">{{ old('settings.'.$setting->key, $setting->value) }}</textarea>
                             @elseif ($setting->type === 'image')
-                                @if ($setting->value)
-                                    <img src="{{ FileUpload::url($setting->value) }}" alt="Nilai saat ini" class="mb-2 h-20 rounded-lg object-contain">
-                                @endif
-                                <input type="file" name="files[{{ $setting->key }}]" accept=".jpg,.jpeg,.png,.webp,.svg" class="w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-forest-100 file:px-3 file:py-2 file:text-sm file:font-semibold file:text-forest-800">
+                                @include('admin.components.image-uploader', [
+                                    'name' => 'files['.$setting->key.']',
+                                    'label' => 'Ganti gambar',
+                                    'current' => $setting->value,
+                                    'accept' => '.jpg,.jpeg,.png,.webp,.svg',
+                                    'hint' => 'JPG/PNG/WebP/SVG, otomatis dikompresi (maks lebar 1200px, WebP 80%).',
+                                ])
                             @elseif ($setting->type === 'email')
                                 <input id="setting-{{ $setting->id }}" type="email" name="settings[{{ $setting->key }}]" value="{{ old('settings.'.$setting->key, $setting->value) }}" class="input">
                             @elseif ($setting->type === 'url')

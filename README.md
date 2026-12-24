@@ -23,6 +23,7 @@ Website profil resmi **BUMDes BANYU BENING** — informatif, transparan, mudah d
 13. [Pengujian & Kualitas Kode](#13-pengujian--kualitas-kode)
 14. [Struktur Proyek](#14-struktur-proyek)
 15. [Checklist Sebelum Go-Live](#15-checklist-sebelum-go-live)
+16. [Addendum Desember 2026 — Identitas Visual, Pengaduan, FAQ, & Hardening](#16-addendum-desember-2026--identitas-visual-pengaduan-faq--hardening)
 
 ---
 
@@ -34,7 +35,7 @@ Proyek ini adalah aplikasi web full-stack yang dibangun dari nol sesuai PRD & AG
 - **Bahasa antarmuka**: Indonesia.
 - **Sifat sistem**: informatif, bukan transaksional.
 - **Prinsip**: transparan (statistik hanya tampil setelah disetujui), mudah dikelola (panel admin lengkap dengan RBAC), aman (rate limit login, sanitasi rich text, audit log), responsif & aksesibel (target WCAG 2.2 AA).
-- **Tema visual**: "Modern Rural" — palet Forest (`#15803d`) + Ocean (`#0ea5e9`), font Inter, ikon Lucide, kartu bulat dan warna netral hangat.
+- **Tema visual**: "Modern Rural" — palet Emerald (`#047857`) + Slate (`#0f172a`) dengan aksen Amber hemat (`#d97706`), heading Plus Jakarta Sans, teks Inter 16px, ikon Lucide, kartu bulat dan warna netral (Addendum Desember 2026, lihat §16).
 
 ### Peran pengguna (RBAC)
 
@@ -56,26 +57,31 @@ Proyek ini adalah aplikasi web full-stack yang dibangun dari nol sesuai PRD & AG
 ## 2. Fitur Utama
 
 **Website publik**
-- **Beranda** — hero + tagline, kelompok unit usaha, produk ungulan, pengumuman & kegiatan terbaru, teaser galeri, ringkasan statistik tahun berjalan.
+- **Beranda** — hero gradient + dua CTA (Unit Usaha & Pengaduan), info bar berjalan, kelompok unit usaha (scroll reveal), produk ungulan, pengumuman & kegiatan terbaru, teaser galeri, **Angka Transparansi (animated counter)**.
 - **Tentang** — profil, visi & misi, sambutan Direktur, pengurus (Staff), legalitas & dokumen publik (tab).
-- **Unit Usaha** — daftar kelompok unit → detail unit → produk milik unit.
+- **Unit Usaha** — daftar kelompok unit → detail unit (dengan kontak unit) → produk milik unit.
 - **Katalog Produk** — pencarian + filter unit, harga ditampilkan publik, tanpa tombol beli/WhatsApp.
-- **Informasi** — berita, kegiatan, pengumuman (filter kategori + pencarian).
+- **Informasi** — berita, kegiatan, pengumuman (filter kategori + pencarian); kartu dengan badge kategori berwarna & estimasi waktu baca; detail menampilkan hitungan dibaca.
+- **Layanan & FAQ** (`/layanan`) — alur layanan + accordion FAQ yang dikelola admin.
+- **Pengaduan & Aspirasi** (`/pengaduan`) — formulir berhoneypot, **tiket unik `BMD-YYYY-NNN`** + tombol salin, **pelacakan publik** tiga status (Menunggu/Diproses/Selesai) + balasan resmi; identitas pelapor tidak pernah tampil di halaman publik.
 - **Galeri** — album foto dengan lightbox.
 - **Infografis** — grafik Chart.js (tren bulanan omzet/pendapatan/laba + kontribusi per unit) dengan filter unit & tahun; **hanya data berstatus "Disetujui"**.
 - **Dokumen** — daftar PDF publik (legalitas/laporan) yang bisa diunduh.
-- **Kontak** — formulir pesan (rate limit + honeypot anti-spam), informasi kontak, peta embed (opsional).
-- **Sitemap.xml** otomatis untuk SEO, halaman 404/403 kustom.
+- **Kontak** — formulir pesan (rate limit + honeypot anti-spam), informasi kontak (termasuk WhatsApp resmi bila dikonfirmasi), peta embed (opsional).
+- **Sitemap.xml** otomatis untuk SEO, halaman 404/403 kustom, floating WhatsApp + back-to-top.
 
-**Panel admin** (`/login` → `/admin`)
-- Dashboard ringkasan (unit, produk, berita, pesan, statistik menunggu persetujuan, aktivitas terbaru).
-- CRUD Berita/Informasi (draft → review admin → publish), upload gambar utama.
+**Panel admin** (`/admin/masuk` → `/admin`)
+- Dashboard ringkasan (unit, produk, berita, pesan, statistik menunggu persetujuan, **pengaduan menunggu**, aktivitas terbaru).
+- CRUD Berita/Informasi (draft → review admin → publish), upload gambar utama (drag & drop + pratinjau).
 - CRUD Kelompok Unit, Unit Usaha, Produk Katalog (harga + satuan).
 - CRUD Galeri (album + unggah banyak foto sekaligus, urutan, keterangan).
 - CRUD Dokumen (PDF, tandai publik/privat), CRUD Pengurus (Staff).
+- **Modul Pengaduan** — daftar/filter/detail, ubah status + balasan resmi (tampil di pelacakan publik).
+- **Modul Layanan & FAQ** dan **Angka Transparansi** (label/nilai/urutan untuk counter beranda).
 - Statistik dengan workflow persetujuan + versioning + riwayat (lihat bagian 8).
 - Manajemen Pengguna (role), Pengaturan Situs (identitas/kontak/legalitas/SEO/logo/hero), Kotak Pesan, Log Audit.
 - Profil pribadi (ganti nama/password).
+- UX: sidebar aktif emerald + drawer mobile, toast auto-hide, button loading anti double-submit, modal hapus dengan backdrop blur, upload drag & drop.
 
 ---
 
@@ -607,10 +613,21 @@ vendor/bin/phpstan analyse
 
 Cakupan test yang tersedia (`tests/Feature/`):
 
-- **AuthTest** — halaman login, login via email/username, password salah (pesan generik), akun nonaktif, rate limit, register 404, guard admin.
+- **AuthTest** — halaman login `/admin/masuk`, login via email/username, password salah (pesan generik), akun nonaktif, rate limit, register 404, guard admin.
 - **PublicPagesTest** — semua halaman publik, katalog (harga tampil, produk nonaktif disembunyikan, habis tetap informatif), berita draft tersembunyi, kontak + honeypot, statistik hanya setelah approved, sitemap.
 - **StatisticWorkflowTest** — RBAC (editor tidak bisa approve, direktur/admin bisa), penolakan wajib alasan, versioning versi approved, audit log login.
+- **ComplaintTest** — kirim pengaduan → kode tiket `BMD-YYYY-NNN` → lacak publik (tanpa identitas pelapor bocor); honeypot ditolak; throttle 3/10 menit/IP; admin ubah status + balasan muncul di pelacakan; RBAC modul pengaduan.
+- **FaqAndVillageStatisticTest** — admin kelola FAQ & Angka Transparansi (RBAC editor/admin), FAQ tampil di `/layanan`, statistik desa tampil di beranda.
 - **ProfilingTest** — middleware profiling (header debug aktif/nonaktif), command `bumdes:profile`, utilitas `Profiler` (pengukuran & validasi).
+
+### QC 4 Kategori (checklist manual, hasil dicatat di bagian 16)
+
+| Kategori | Cara menguji | Target |
+|---|---|---|
+| Fungsional E2E | alur publikasi konten; kirim pengaduan → tiket → lacak → balas; unggah gambar (kompresi) → ganti → hapus record (file fisik ikut hilang) | semua alur sukses tanpa error log |
+| Keamanan | `/register` 404; login hanya di `/admin/masuk`; 6 login gagal diblokir; honeypot pengaduan ditolak; upload `.php` ditolak (validasi MIME); lihat sumber halaman untuk cek header | semua lolos |
+| Performa | DevTools → throttling **Slow 3G** + disable cache; refresh beranda | LCP/muat < 3 detik; CSS build < 35 KB (`ls -la public/build/assets/*.css`) |
+| Responsivitas & aksesibilitas | buka 360/768/1366 px tanpa overflow horizontal; tabel admin digulir (`overflow-x-auto`); cek kontras & ukuran tombol | kontras ≥ 4.5:1; tombol ≥ 44×44 px |
 
 ---
 
@@ -619,19 +636,20 @@ Cakupan test yang tersedia (`tests/Feature/`):
 ```
 ├── app/
 │   ├── Console/Commands/ # CreateAdminCommand (bumdes:admin), ProfileCommand (bumdes:profile)
-│   ├── Enums/            # Role, PostCategory, PostStatus, ProductStatus, StatisticPeriod, StatisticStatus
+│   ├── Enums/            # Role, PostCategory, PostStatus, ProductStatus, StatisticPeriod, StatisticStatus, ComplaintStatus, ComplaintCategory
 │   ├── Http/
 │   │   ├── Controllers/  # Admin/, Auth/, Public*/ , SitemapController (streaming)
 │   │   ├── Middleware/   # RoleMiddleware, EnsureUserIsActive, TrackDailyVisit, ProfileRequest
-│   │   └── Requests/     # Validasi form (Post, Product, Statistic, User, ...)
+│   │   └── Requests/     # Validasi form (Post, Product, Statistic, User, Complaint, Faq, VillageStatistic, ...)
 │   ├── Models/           # User, Setting, UnitCategory, Unit, Product, Post, Staff,
 │   │   │                 # GalleryAlbum, GalleryPhoto, Document, BusinessStatistic,
-│   │   │                 # StatisticApproval, AuditLog, Message, DailyVisit
+│   │   │                 # StatisticApproval, AuditLog, Message, DailyVisit,
+│   │   │                 # Complaint, Faq, VillageStatistic
 │   │   └── Traits/GeneratesSlug.php   # slug otomatis (tanpa paket eksternal)
 │   ├── Policies/         # RBAC berbasis role
 │   ├── Providers/        # AppServiceProvider (rate limiter, composer view)
 │   ├── Services/         # StatisticService (agregasi infografis)
-│   └── Support/          # HtmlSanitizer, FileUpload, Profiler, helpers.php
+│   └── Support/          # HtmlSanitizer, FileUpload (kompresi Intervention), Profiler, helpers.php
 ├── config/               # app, auth, database, security, profiling, ...
 ├── database/
 │   ├── factories/        # User, Unit, Product, Post, ...
@@ -656,25 +674,69 @@ Cakupan test yang tersedia (`tests/Feature/`):
 - [ ] `npm run build` dijalankan; `public/build` ada di server.
 - [ ] `.env`: `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL` = domain final, DB & SMTP terisi, `php artisan key:generate`.
 - [ ] `php artisan migrate --force && php artisan db:seed --force` sukses.
-- [ ] Password admin awal dibuat kuat (≥10 karakter) & **diganti dari default**; akun demo dev tidak ada di produksi (seeder demo hanya jalan di `local/testing`).
-- [ ] `php artisan storage:link` sukses; unggahan gambar berfungsi.
-- [ ] **Semua nilai `TODO: KONFIRMASI BUMDes` di Pengaturan diganti dengan data resmi**: alamat, telepon, email, jam layanan, tagline (usulan → disetujui), profil, visi/misi, sambutan, legalitas, peta.
+- [ ] Password admin awal dibuat kuat (min. 8 karakter dengan huruf besar+kecil+angka) & **diganti dari default**; akun demo dev tidak ada di produksi (seeder demo hanya jalan di `local/testing`).
+- [ ] `php artisan storage:link` sukses; unggahan gambar berfungsi (kompresi WebP otomatis).
+- [ ] **Semua nilai `TODO: KONFIRMASI BUMDes` di Pengaturan diganti dengan data resmi**: alamat, telepon, email, WhatsApp, jam layanan, tagline (usulan → disetujui), profil, visi/misi, sambutan, legalitas, peta.
 - [ ] Pengurus, unit usaha, produk & harga riil diinput (konten `[CONTOH DEV]` dihapus).
-- [ ] Statistik riil diinput dan **disetujui** Direktur/Admin.
+- [ ] Statistik riil diinput dan **disetujui** Direktur/Admin; **Angka Transparansi & FAQ diisi data resmi** (modul admin "Angka Transparansi" dan "Layanan & FAQ").
 - [ ] Dokumen legalitas diunggah & ditandai publik bila memang boleh publik.
-- [ ] HTTPS aktif (AutoSSL/Certbot) + `SESSION_SECURE_COOKIE=true`.
+- [ ] HTTPS aktif (AutoSSL/Certbot) + `SESSION_SECURE_COOKIE=true` + `SESSION_ENCRYPT=true` + `SESSION_LIFETIME=60`.
+- [ ] Redirect HTTPS di `public/.htaccess` **diaktifkan** (hapus komentar blok rewrite HTTPS) dan `public/storage/.htaccess` ter-deploy (blokir eksekusi PHP di folder unggahan).
 - [ ] `php artisan config:cache && route:cache && view:cache`.
 - [ ] Cron `schedule:run` terpasang.
 - [ ] `PROFILE_REQUESTS=false` di produksi (aktifkan hanya saat diagnosa — bagian 12).
 - [ ] Uji menyeluruh: login, input konten, unggah foto, formulir kontak terkirim, infografis tampil, unduh dokumen, tampilan mobile.
 - [ ] `php artisan bumdes:profile --iterations=3` → semua operasi berstatus "OK stabil" (tanpa indikasi leak).
+- [ ] QC 4 kategori lolos (bagian 13): fungsional E2E, keamanan, performa Slow 3G < 3 dtk & CSS < 35 KB, responsivitas 360/768/1366.
+
+---
+
+## 16. Addendum Desember 2026 — Identitas Visual, Pengaduan, FAQ, & Hardening
+
+Addendum ini diimplementasikan penuh dan juga tercatat di `docs/PRD.md` §19 & `docs/AGENTS.md` §19 (sumber asli di `PRD.md`/`AGENTS.md` terpisah). Ringkasan perubahan:
+
+**Identitas visual final**
+- Primary Emerald-700 `#047857`, secondary Slate-900, aksen Amber-600 hemat, latar Slate-50.
+- Heading **Plus Jakarta Sans** 600–800 (tracking tight), teks **Inter** 16px leading ~1.65.
+
+**UI/UX publik**
+- Top Info Bar berjalan (hover menjeda) di atas header sticky glassmorphism (`bg-white/85 backdrop-blur-md`); menu aktif garis bawah emerald.
+- Hero gradient overlay + dua CTA; scroll reveal (Alpine Intersect); animated counter "Angka Transparansi" (tabel `statistik_desa`).
+- Kartu berita: hover lift, zoom foto, badge kategori (Hijau Kegiatan / Biru Berita / Kuning Pengumuman), estimasi waktu baca; hitungan dibaca di halaman detail.
+- FAQ accordion di `/layanan`; floating WhatsApp (hanya bila nomor dikonfirmasi) + back-to-top setelah 300 px.
+
+**Sistem Pengaduan (baru)**
+- Publik: `GET/POST /pengaduan` (throttle 3/10 menit/IP + honeypot `website`), tiket `BMD-YYYY-NNN` + tombol salin ("Tersalin ✓"), pelacakan `GET /pengaduan/lacak` menampilkan status Menunggu/Diproses/Selesai + balasan resmi — tanpa identitas pelapor.
+- Admin: daftar + filter, detail, ubah status & balasan; badge jumlah menunggu di sidebar & dashboard.
+- Lampiran: hanya jpg/jpeg/png/webp maks 2 MB.
+
+**Modul admin baru**
+- **Layanan & FAQ** (`admin/faqs`) — pertanyaan/jawaban/urutan.
+- **Angka Transparansi** (`admin/village-statistics`) — label/nilai/urutan untuk counter beranda.
+
+**Upload & storage lifecycle**
+- Semua gambar otomatis dikompresi (Intervention Image v3): lebar maks 1200 px → WebP kualitas 80 (±250 KB); SVG/GIF/AVIF dilewati; fallback simpan asli bila GD gagal.
+- File fisik lama dihapus saat foto diganti dan saat record dihapus (unit/produk/berita/pengurus/album/pengaduan).
+- Form admin memakai komponen drag & drop + pratinjau dimensi/ukuran.
+
+**Hardening keamanan**
+- Login hanya di **`/admin/masuk`**; `/login` redirect; tanpa registrasi.
+- Password: `Password::min(8)->mixedCase()->numbers()` (validasi user/profil & `bumdes:admin`).
+- `SESSION_ENCRYPT=true`, `SESSION_SECURE_COOKIE=true`, `SESSION_LIFETIME=60` (di `.env.example`).
+- Log `last_login_at` + IP tiap login; throttle login 5/menit; throttle pengaduan 3/10 menit.
+- `public/storage/.htaccess` mematikan eksekusi PHP pada folder unggahan; `public/.htaccess` menyediakan header `X-Frame-Options`/`X-Content-Type-Options` + blok redirect HTTPS produksi (aktifkan saat go-live).
+- Dokumentasi produksi: `APP_ENV=production`, `APP_DEBUG=false`, app inti di luar `public_html`.
+
+**Kualitas**
+- Test Pest baru: `ComplaintTest`, `FaqAndVillageStatisticTest` (+ suite lama).
+- QC 4 kategori (fungsional, keamanan, performa, responsivitas/aksesibilitas) — checklist di bagian 13.
 
 ---
 
 ## Dokumen Acuan
 
-- **PRD.md** v3.0 — kebutuhan produk (URL map, model data, workflow statistik, acceptance criteria).
-- **AGENTS.md** v3.0 — aturan teknis & keamanan (RBAC, autentikasi, sanitasi, testing).
+- **PRD.md** v3.1 (salinan repo: `docs/PRD.md`) — kebutuhan produk (URL map, model data, workflow statistik, acceptance criteria, addendum §19).
+- **AGENTS.md** v3.1 (salinan repo: `docs/AGENTS.md`) — aturan teknis & keamanan (RBAC, autentikasi, sanitasi, testing, addendum §19 + peta implementasi).
 
 Semua keputusan desain mengikuti kedua dokumen tersebut. Data yang belum dikonfirmasi tidak pernah ditampilkan sebagai fakta.
 

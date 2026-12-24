@@ -26,6 +26,9 @@
             <ul class="mt-3 space-y-2 text-sm text-forest-100/90">
                 <li class="flex gap-2"><i data-lucide="map-pin" class="h-4 w-4 shrink-0" aria-hidden="true"></i> {{ setting('contact_address', 'Alamat belum dikonfirmasi') }}</li>
                 <li class="flex gap-2"><i data-lucide="phone" class="h-4 w-4 shrink-0" aria-hidden="true"></i> {{ setting('contact_phone', 'Telepon belum dikonfirmasi') }}</li>
+                @if (wa_number(setting('contact_whatsapp')))
+                    <li class="flex gap-2"><i data-lucide="message-circle" class="h-4 w-4 shrink-0" aria-hidden="true"></i> WhatsApp: {{ setting('contact_whatsapp') }}</li>
+                @endif
                 <li class="flex gap-2"><i data-lucide="mail" class="h-4 w-4 shrink-0" aria-hidden="true"></i> {{ setting('contact_email', 'Email belum dikonfirmasi') }}</li>
             </ul>
         </div>

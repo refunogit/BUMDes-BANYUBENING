@@ -62,10 +62,7 @@
                             <div class="flex justify-end gap-2">
                                 <a href="{{ route('products.show', $product) }}" target="_blank" rel="noopener" class="btn-ghost btn-sm" title="Lihat publik"><i data-lucide="external-link" class="h-4 w-4"></i></a>
                                 <a href="{{ route('admin.products.edit', $product) }}" class="btn-ghost btn-sm" title="Edit"><i data-lucide="pencil" class="h-4 w-4"></i></a>
-                                <form method="POST" action="{{ route('admin.products.destroy', $product) }}" onsubmit="return confirm('Hapus produk ini?')">
-                                    @csrf @method('DELETE')
-                                    <button type="submit" class="btn-ghost btn-sm text-red-700" title="Hapus"><i data-lucide="trash-2" class="h-4 w-4"></i></button>
-                                </form>
+                                @include('admin.components.confirm-delete', ['action' => route('admin.products.destroy', $product)])
                             </div>
                         </td>
                     </tr>

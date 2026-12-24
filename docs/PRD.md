@@ -1,0 +1,1230 @@
+# PRD.md
+# Product Requirements Document
+## Website Profil BUMDes BANYU BENING
+
+| Metadata | Nilai |
+|---|---|
+| Nama produk | Website Profil BUMDes BANYU BENING |
+| Dokumen | Product Requirements Document (PRD) |
+| Versi | 3.0 — Final baseline |
+| Tanggal | 23 Desember 2026 |
+| Status | Final untuk baseline pengembangan; data operasional yang belum tersedia tetap menunggu konfirmasi |
+| Pemilik produk | BUMDes BANYU BENING |
+| Bahasa | Bahasa Indonesia |
+| Dokumen pendamping | `AGENTS.md` untuk instruksi developer dan AI coding agent |
+
+> **Tujuan dokumen:** menetapkan kebutuhan produk, ruang lingkup, pengalaman pengguna, fitur, aturan bisnis, kebutuhan data, standar kualitas, keamanan, serta kriteria penerimaan website BUMDes BANYU BENING. Dokumen ini menjadi acuan utama selama discovery, desain, implementasi, pengujian, dan serah terima.
+>
+> **Aturan akurasi:** nama BUMDes yang benar adalah BUMDes BANYU BENING. Jangan menggunakan identitas contoh dari dokumen lama atau referensi visual. Jangan mengarang alamat, unit usaha, harga, angka keuangan, statistik, legalitas, nama pengurus, maupun kontak. Informasi yang belum tersedia harus ditandai untuk konfirmasi dan tidak boleh dipublikasikan sebagai fakta.
+
+---
+
+# PRD, Panduan Implementasi, dan Standar Kerja
+## Website Profil BUMDes BANYU BENING
+
+| Metadata | Nilai |
+|---|---|
+| Nama produk | Website Profil BUMDes BANYU BENING |
+| Dokumen | PRD + AGENTS.md (dokumen tunggal) |
+| Versi dokumen | 3.0 |
+| Tanggal | 23 Desember 2026 |
+| Status | Baseline pengembangan; beberapa data operasional masih menunggu konfirmasi BUMDes |
+| Pemilik produk | BUMDes BANYU BENING |
+| Pengguna utama | Masyarakat/pengunjung, pengelola BUMDes, admin, editor, pihak yang menyetujui statistik |
+| Bahasa antarmuka | Bahasa Indonesia |
+| Referensi desain | `website_profil_pemerintah_desa_plipir.html` sebagai referensi pola visual dan struktur, bukan sumber identitas/data BUMDes |
+| Prinsip utama | Informatif, transparan, mudah dikelola, responsif, aman, dan tidak menjadi toko online |
+
+> **Instruksi untuk AI coding agent dan developer:** Dokumen ini adalah acuan utama proyek. Baca seluruh dokumen sebelum mengubah kode. Jangan mengarang identitas, alamat, unit usaha, harga, angka keuangan, statistik, legalitas, nama pengurus, atau data kontak. Jika data belum tersedia, gunakan placeholder yang jelas di lingkungan pengembangan dan tandai sebagai `TODO: KONFIRMASI BUMDes`. Jangan pernah mempublikasikan placeholder atau data contoh seolah-olah data resmi.
+
+---
+
+# 1. Ringkasan Produk
+
+BUMDes BANYU BENING membutuhkan website profil resmi untuk memperkenalkan identitas, potensi, kelompok unit usaha, unit usaha, katalog produk, kegiatan, pengumuman, galeri, serta infografis perkembangan BUMDes.
+
+Produk dibangun sebagai **satu aplikasi web dengan dua area**:
+
+1. **Website publik** pada root domain, dapat diakses tanpa login.
+2. **Dashboard admin** pada `/admin`, hanya dapat diakses pengguna terautentikasi dengan hak akses yang sesuai.
+
+Website merupakan media informasi dan transparansi publik. Website **bukan** sistem e-commerce dan tidak menyediakan transaksi online, keranjang, checkout, pembayaran, atau akun pelanggan.
+
+## 1.1 Tujuan Produk
+
+- Menyediakan pusat informasi resmi BUMDes BANYU BENING.
+- Menampilkan kelompok unit usaha secara terstruktur; setiap kelompok memiliki halaman tersendiri.
+- Menampilkan detail setiap unit usaha secara terpisah.
+- Menyediakan katalog produk dengan informasi dan harga yang dapat dikelola.
+- Mempublikasikan kegiatan dan pengumuman BUMDes.
+- Menyajikan infografis yang menarik dan mudah dipahami, termasuk grafik lingkaran/donut untuk komposisi unit usaha dan grafik keuangan agregat.
+- Memungkinkan admin mengelola konten tanpa harus mengubah kode.
+- Menjaga agar statistik yang tampil telah diperiksa dan disetujui.
+- Meningkatkan kredibilitas dan keterbukaan informasi BUMDes.
+
+## 1.2 Bukan Tujuan / Di Luar Cakupan MVP
+
+Fitur berikut tidak termasuk rilis awal:
+
+- Toko online, keranjang, checkout, pembayaran online, invoice transaksi.
+- Pemesanan atau pertanyaan produk melalui tombol WhatsApp di kartu/halaman katalog.
+- Akun pelanggan atau registrasi publik.
+- Simpan pinjam online, data nasabah, data pinjaman, atau saldo anggota.
+- Pencatatan akuntansi lengkap atau pengganti sistem keuangan internal.
+- Integrasi payment gateway.
+- Aplikasi mobile native.
+- Multi-bahasa.
+- Analitik pihak ketiga yang melacak perilaku pengunjung secara invasif.
+
+Kontak umum BUMDes pada halaman Kontak dapat disediakan sebagai informasi institusi apabila nomor resmi telah dikonfirmasi. Hal tersebut tidak boleh diubah menjadi tombol pemesanan produk di katalog.
+
+---
+
+# 2. Keputusan Produk yang Telah Disetujui
+
+Keputusan berikut berasal dari arahan dan konfirmasi pemilik produk dan harus diperlakukan sebagai requirement:
+
+| Area | Keputusan final |
+|---|---|
+| Identitas | Nama resmi yang digunakan adalah **BUMDes BANYU BENING**. Nama “BUMDes Jaya” pada PRD awal hanya contoh dan harus diganti. |
+| Tema visual | Konsep pedesaan dengan fokus persawahan, padi, tanaman, air, lanskap desa, dan aktivitas ekonomi masyarakat. |
+| Warna | Arah Forest–Ocean hijau/biru dari referensi tetap dipertahankan, dengan hijau sebagai warna utama dan biru sebagai pendukung. |
+| Unit usaha | Unit usaha dikelompokkan ke dalam kategori/kelompok. Kelompok memiliki halaman sendiri dan setiap unit usaha juga memiliki halaman detail sendiri. |
+| Katalog | Produk disajikan sebagai katalog informasi, bukan toko online. Harga produk ditampilkan secara publik. |
+| Tombol WhatsApp katalog | Tidak ada tombol WhatsApp untuk bertanya atau memesan produk pada katalog maupun detail produk. |
+| Status produk | Produk memiliki status `Tersedia`, `Habis`, dan `Tidak Aktif`. Produk habis tetap dapat ditampilkan dengan label habis; produk tidak aktif tidak ditampilkan di publik. |
+| Berita | Konten berita dibagi menjadi dua kategori utama: `Kegiatan` dan `Pengumuman`. |
+| Infografis | Terdapat halaman khusus **Infografis BUMDes** pada navigasi utama. |
+| Grafik unit usaha | Infografis menggunakan visualisasi yang menarik, termasuk grafik lingkaran/donut secara detail untuk komposisi kelompok/unit usaha. |
+| Grafik keuangan | Omzet, pendapatan, dan laba harus menjadi indikator yang berbeda dan tidak digabung sebagai satu metrik. |
+| Data keuangan publik | Hanya angka agregat/rekap per unit dan periode. Dilarang menampilkan transaksi individual atau identitas pelanggan. |
+| Persetujuan statistik | Statistik wajib melalui pemeriksaan dan persetujuan Direktur/Admin sebelum tampil di website publik. |
+| Filter infografis | Pengunjung dapat memfilter grafik berdasarkan unit usaha dan periode. |
+| Periode statistik | Admin menginput statistik secara berkala, sekurang-kurangnya berdasarkan periode bulanan dan/atau tahunan. |
+| Harga | Harga produk ditampilkan secara publik. |
+| Sifat sistem | Informatif, bukan transaksional. |
+
+## 2.1 Rekomendasi yang Belum Menjadi Keputusan Final
+
+Jangan menganggap hal-hal berikut sudah disetujui. Terapkan sebagai konfigurasi atau tandai untuk konfirmasi:
+
+- Tagline “Menggerakkan Potensi Desa, Membangun Ekonomi Bersama” adalah **usulan**, belum menjadi tagline resmi.
+- Lokasi administratif, alamat kantor, domain, nomor telepon/WhatsApp, email, jam layanan, tautan media sosial, dan titik peta belum dikonfirmasi.
+- Daftar nama kelompok unit usaha dan daftar unit usaha aktual belum diberikan.
+- Tahun berdiri, jumlah kelompok, jumlah unit aktif, jumlah produk, omzet, pendapatan, dan laba resmi belum diberikan.
+- Logo resmi belum diberikan. Simbol pada gambar hero yang dihasilkan AI hanya eksplorasi visual, bukan logo resmi.
+- Isi legalitas, nama pengurus, foto pengurus, sambutan Direktur, visi, dan misi harus diambil dari dokumen resmi BUMDes.
+- Detail hak akses final (termasuk apakah Direktur memiliki akun/role tersendiri atau menggunakan akun Admin) harus disepakati sebelum produksi.
+- Kebutuhan formulir kontak dan galeri album mengikuti rekomendasi PRD awal, tetapi harus dikonfirmasi dalam tahap discovery sebelum dianggap sebagai requirement final.
+
+---
+
+# 3. Pengguna dan Hak Akses
+
+## 3.1 Persona Pengguna
+
+1. **Pengunjung publik:** masyarakat, calon mitra, konsumen, pemerintah desa, dan pihak lain yang ingin mengetahui profil serta aktivitas BUMDes.
+2. **Editor:** pengelola konten yang memperbarui berita, kegiatan, pengumuman, galeri, katalog, dan informasi unit sesuai izin.
+3. **Administrator:** pengelola sistem dan konten dengan hak akses administratif.
+4. **Penyetuju statistik:** Direktur dan/atau Admin yang diberi kewenangan memeriksa serta menyetujui data statistik sebelum publikasi.
+
+## 3.2 Rekomendasi Role-Based Access Control
+
+Implementasikan otorisasi berbasis role dan policy, bukan hanya menyembunyikan menu di UI.
+
+| Kemampuan | Pengunjung | Editor | Admin | Direktur/Penyetuju |
+|---|---:|---:|---:|---:|
+| Melihat website publik | Ya | Ya | Ya | Ya |
+| Mengelola berita/kegiatan/pengumuman | Tidak | Ya | Ya | Sesuai kebutuhan |
+| Mengelola galeri | Tidak | Ya | Ya | Sesuai kebutuhan |
+| Mengelola kelompok, unit, katalog | Tidak | Ya* | Ya | Sesuai kebutuhan |
+| Menginput statistik | Tidak | Ya* | Ya | Ya |
+| Menyetujui/menolak statistik | Tidak | Tidak secara default | Ya | Ya |
+| Mengelola identitas dan pengaturan situs | Tidak | Tidak | Ya | Sesuai kebijakan |
+| Mengelola pengguna | Tidak | Tidak | Ya | Tidak secara default |
+| Melihat audit log | Tidak | Tidak | Ya | Jika diberi izin |
+
+`*` Hak Editor dapat dibatasi melalui permission granular. Editor tidak boleh menyetujui statistik yang dibuatnya sendiri kecuali kebijakan tertulis BUMDes secara eksplisit mengizinkannya.
+
+Jika BUMDes memilih hanya dua role, kewenangan persetujuan dapat diberikan kepada Admin. Jika Direktur perlu menyetujui secara mandiri, sediakan role `director` atau permission `statistics.approve`.
+
+## 3.3 Autentikasi
+
+- Login admin menggunakan email atau username dan password.
+- Tidak ada registrasi mandiri; route register tidak dibuat atau selalu menghasilkan 404.
+- Akun pertama dibuat melalui seeder/perintah CLI yang aman.
+- Akun berikutnya dibuat oleh Admin.
+- Password disimpan menggunakan hashing bawaan Laravel yang aman.
+- Minimum password disarankan 10 karakter; dukung password manager dan paste.
+- Regenerasi session setelah login; invalidasi session saat logout.
+- Rate limit login berdasarkan kombinasi IP dan identitas akun.
+- Pesan login gagal bersifat generik.
+- Akun nonaktif tidak dapat login.
+- Sediakan reset password yang aman dan pencatatan aktivitas penting.
+
+---
+
+# 4. Informasi Arsitektur dan Stack Teknologi
+
+## 4.1 Arsitektur
+
+Gunakan satu aplikasi Laravel dengan server-side rendering menggunakan Blade. Pisahkan route, controller, middleware, policy, view, dan layout untuk area publik, autentikasi, serta admin.
+
+```text
+Browser
+  |
+  +-- Website Publik (/)
+  |     +-- Beranda
+  |     +-- Profil
+  |     +-- Kelompok Unit Usaha
+  |     +-- Detail Unit Usaha
+  |     +-- Katalog Produk
+  |     +-- Infografis BUMDes
+  |     +-- Kegiatan & Pengumuman
+  |     +-- Galeri
+  |     +-- Kontak
+  |
+  +-- Dashboard Admin (/admin)
+        +-- Autentikasi
+        +-- Dashboard
+        +-- Profil & Identitas
+        +-- Kelompok Unit Usaha
+        +-- Unit Usaha
+        +-- Katalog Produk
+        +-- Statistik & Persetujuan
+        +-- Kegiatan & Pengumuman
+        +-- Galeri
+        +-- Legalitas
+        +-- Pesan (jika formulir kontak disetujui)
+        +-- Pengguna & Pengaturan
+
+                  |
+                  v
+             Laravel App
+                  |
+          +-------+--------+
+          |                |
+       Database         Storage
+      MySQL/MariaDB    Images/PDF
+```
+
+## 4.2 Stack Rekomendasi
+
+Gunakan versi stabil yang masih mendapat dukungan keamanan pada saat proyek dimulai. Jangan memaksakan versi yang sudah end-of-life.
+
+| Lapisan | Teknologi | Aturan |
+|---|---|---|
+| Backend | Laravel 12.x atau versi stabil lebih baru yang kompatibel | Gunakan Laravel conventions, Form Request, Policy, Eloquent, migration, seeder, queue bila diperlukan. |
+| Runtime | PHP 8.3+ atau versi minimum yang diwajibkan Laravel terpilih | Periksa kompatibilitas hosting dan dependency. |
+| Frontend | Blade + Tailwind CSS v4 + Vite | Build aset secara lokal; jangan memakai Tailwind Play CDN di produksi. |
+| Interaksi | Alpine.js 3 | Untuk dropdown, drawer, modal, tabs, filter ringan. Jangan menambah SPA tanpa alasan kuat. |
+| Grafik | Chart.js | Donut/pie, bar, line; gunakan aksesibilitas, legenda, tooltip, dan tabel data alternatif. |
+| Ikon | Lucide | Pin versi dependency; jangan memakai `@latest` dari CDN. |
+| Font | Inter | Self-host bila lisensi dan berkas tersedia; fallback system sans-serif. |
+| Database | MySQL 8+ atau MariaDB yang kompatibel | SQLite dapat dipakai untuk development/test sesuai konfigurasi. |
+| Rich text | Editor ringan yang dipelihara aktif (mis. Tiptap atau Trix) | Sanitasi HTML saat penyimpanan/rendering; jangan mempercayai HTML editor. |
+| Gambar | WebP/AVIF bila pipeline mendukung; JPEG/PNG sebagai input | Validasi MIME dan dimensi, optimasi, thumbnail, lazy-load. |
+| Testing | Pest atau PHPUnit | Feature, unit, policy, validation, dan browser tests bila tersedia. |
+| Code quality | Pint, PHPStan/Larastan, ESLint/Prettier bila relevan | Jalankan pada CI. |
+
+Jangan menambah dependency besar hanya untuk efek visual sederhana. Catat alasan setiap dependency baru.
+
+## 4.3 Konvensi Proyek
+
+- Ikuti struktur dan konvensi Laravel.
+- Gunakan nama class, method, tabel, dan kolom dalam bahasa Inggris yang konsisten.
+- Teks UI dan validasi untuk pengguna menggunakan Bahasa Indonesia.
+- Gunakan Form Request untuk validasi request yang kompleks.
+- Gunakan Policy/Gate untuk otorisasi.
+- Gunakan service/action class untuk alur bisnis yang kompleks, bukan controller gemuk.
+- Gunakan database transaction pada operasi multi-tabel yang harus atomik.
+- Gunakan pagination pada daftar data.
+- Hindari N+1 query dengan eager loading.
+- Hindari mass assignment yang tidak dibatasi.
+- Jangan menyimpan file upload di direktori yang dapat mengeksekusi script.
+- Jangan menaruh secret, credential, atau `.env` dalam repository.
+- Migration harus dapat dijalankan pada database kosong dan seeder tidak boleh memuat data fiktif yang terlihat resmi.
+
+---
+
+# 5. Struktur Navigasi dan Routing Website Publik
+
+## 5.1 Navigasi Utama
+
+Susunan navigasi yang direkomendasikan:
+
+1. Beranda
+2. Profil
+3. Unit Usaha
+   - Kelompok Unit Usaha
+   - Detail unit di dalam kelompok
+4. Katalog Produk
+5. Infografis BUMDes
+6. Kegiatan & Pengumuman
+7. Galeri
+8. Kontak
+
+Pada desktop, menu Unit Usaha dapat menggunakan dropdown/mega-menu yang menampilkan kelompok yang aktif. Pada mobile, gunakan accordion/drawer yang mudah digunakan dengan keyboard dan touch.
+
+## 5.2 Peta URL Publik
+
+| URL | Halaman | Isi utama |
+|---|---|---|
+| `/` | Beranda | Hero, ringkasan profil, kelompok unit unggulan, katalog pilihan, infografis ringkas, kegiatan/pengumuman terbaru, CTA. |
+| `/profil` | Profil BUMDes | Sejarah, sambutan, visi-misi, struktur organisasi, legalitas yang diizinkan tayang. |
+| `/unit-usaha` | Daftar kelompok | Daftar kategori/kelompok unit usaha. |
+| `/unit-usaha/kelompok/{slug}` | Detail kelompok | Profil kelompok, daftar unit di kelompok tersebut, ringkasan statistik yang disetujui. |
+| `/unit-usaha/{slug}` | Detail unit | Deskripsi, foto, layanan, produk terkait, statistik publik yang disetujui. |
+| `/katalog` | Katalog produk | Daftar produk, kategori/kelompok/unit terkait, filter, pencarian, harga, status. |
+| `/katalog/{slug}` | Detail produk | Foto, nama, deskripsi, harga, status, unit pengelola. Tidak ada tombol WA/pesan/checkout. |
+| `/infografis` | Infografis BUMDes | Ringkasan data, donut/pie, bar, line, filter unit dan periode, sumber/periode data. |
+| `/informasi` | Daftar kegiatan dan pengumuman (opsional) | Dapat menggunakan satu route `/berita` bila lebih konsisten. |
+| `/informasi/{slug}` | Detail informasi | Konten, kategori Kegiatan/Pengumuman, tanggal, gambar. |
+| `/galeri` | Galeri | Album/kategori, grid, lightbox jika fitur galeri disetujui. |
+| `/kontak` | Kontak | Alamat dan kontak resmi yang sudah diverifikasi; formulir kontak hanya jika disetujui. |
+| `/sitemap.xml` | Sitemap | Halaman publik dan konten yang diterbitkan. |
+| `/robots.txt` | Robots | Mengizinkan halaman publik dan mengecualikan admin. |
+| URL tidak dikenal | 404 | Halaman tidak ditemukan dengan tautan kembali. |
+
+Nama route boleh disesuaikan developer, tetapi jangan mengubah maksud navigasi tanpa persetujuan pemilik produk. Gunakan slug unik dan URL kanonik.
+
+---
+
+# 6. Spesifikasi Halaman Publik
+
+## 6.1 Beranda
+
+Urutan section yang direkomendasikan:
+
+1. **Header/navbar:** logo resmi (setelah tersedia), nama BUMDes BANYU BENING, menu utama, tombol kontak institusi bila data resmi tersedia.
+2. **Hero section:** visual persawahan/pedesaan, judul BUMDes BANYU BENING, deskripsi singkat, CTA “Jelajahi Unit Usaha” dan CTA sekunder menuju profil/infografis.
+3. **Ringkasan identitas:** deskripsi singkat, visi/arah BUMDes atau pesan institusi.
+4. **Kelompok Unit Usaha:** kartu per kelompok, bukan satu daftar unit campur.
+5. **Unit Unggulan:** beberapa unit aktif pilihan, masing-masing menuju halaman detail.
+6. **Katalog Produk:** produk pilihan dengan harga dan status.
+7. **Infografis Ringkas:** statistik yang telah disetujui; tampilkan tanggal/periode data.
+8. **Kegiatan & Pengumuman:** informasi terbaru dengan label kategori.
+9. **Galeri:** dokumentasi terpilih.
+10. **Kontak/footer:** alamat dan kontak resmi yang sudah dikonfirmasi, navigasi, identitas, copyright.
+
+Jangan hardcode angka statistik dalam hero. Semua angka berasal dari database dan hanya ditampilkan bila sudah disetujui serta memenuhi aturan publikasi. Jika belum ada data, sembunyikan metrik atau tampilkan pesan “Data belum tersedia”; jangan menampilkan angka contoh.
+
+### Hero visual
+
+- Tema: persawahan pedesaan Indonesia.
+- Elemen visual: hamparan sawah, tanaman padi, pematang, aliran air, perbukitan, aktivitas pertanian, suasana desa.
+- Arah visual: realistis, profesional, cerah, tidak terlalu ramai.
+- Palet: forest green sebagai dominan, ocean blue sebagai pendukung.
+- Gunakan overlay/gradient yang cukup untuk menjaga kontras teks.
+- Teks hero harus berupa HTML, bukan bagian dari gambar raster.
+- Gambar hero harus memiliki crop responsif desktop/mobile, focal point yang dapat diatur, dan fallback.
+- Gambar hasil generatif yang telah dibuat merupakan **referensi konsep**, bukan sumber logo, angka, tagline, tahun berdiri, atau informasi resmi. Jangan gunakan teks/angka yang tertanam di dalam gambar sebagai konten website.
+- Optimalkan hero image (format modern, ukuran sesuai breakpoint, `preload` secara selektif, jangan lazy-load gambar LCP).
+
+## 6.2 Profil
+
+Konten yang direkomendasikan:
+
+- Sejarah/latar belakang BUMDes.
+- Sambutan Direktur.
+- Visi dan misi.
+- Struktur organisasi.
+- Legalitas/dokumen pendukung yang sudah mendapat izin publikasi.
+
+Semua konten dikelola melalui admin. Jangan menyalin nama pejabat atau isi profil dari website Pemerintah Desa Plipir karena referensi tersebut bukan identitas BUMDes BANYU BENING.
+
+## 6.3 Unit Usaha dan Kelompok Unit
+
+Struktur hierarki:
+
+```text
+Unit Usaha
+  |
+  +-- Kelompok A
+  |     +-- Unit Usaha A1
+  |     +-- Unit Usaha A2
+  |
+  +-- Kelompok B
+  |     +-- Unit Usaha B1
+  |     +-- Unit Usaha B2
+  |
+  +-- Kelompok lainnya (dikelola admin)
+```
+
+Nama kelompok di atas hanya ilustrasi struktur, bukan daftar usaha resmi.
+
+Ketentuan:
+- Setiap kelompok memiliki nama, slug, deskripsi, gambar/cover, status aktif, urutan, dan metadata SEO.
+- Setiap kelompok memiliki halaman detail tersendiri.
+- Setiap unit usaha terhubung ke satu kelompok utama.
+- Setiap unit memiliki halaman detail sendiri.
+- Detail unit memuat deskripsi, foto, informasi layanan, produk terkait, lokasi/kontak jika disetujui, serta statistik yang telah disetujui.
+- Admin dapat membuat, mengubah, mengurutkan, mengaktifkan, dan menonaktifkan kelompok/unit.
+- Kelompok yang tidak memiliki unit aktif tidak perlu ditampilkan ke publik kecuali memang dibutuhkan untuk informasi arsip.
+
+## 6.4 Katalog Produk
+
+Katalog adalah direktori produk, bukan alur transaksi.
+
+Data yang ditampilkan:
+- Nama produk.
+- Foto utama dan foto tambahan (opsional).
+- Deskripsi.
+- Harga publik.
+- Unit usaha pengelola.
+- Status: Tersedia, Habis, Tidak Aktif.
+- Kategori/label bila diperlukan.
+
+Perilaku:
+- Produk `Tersedia`: tampil normal.
+- Produk `Habis`: tetap tampil dengan badge “Habis”.
+- Produk `Tidak Aktif`: tidak muncul pada katalog publik dan tidak dapat diakses melalui halaman detail publik; URL lama memberi 404 atau redirect yang sesuai.
+- Harga wajib dikelola dengan format mata uang Rupiah; dukung harga tetap dan label harga sesuai kebijakan produk.
+- Jika harga berubah, catat waktu pembaruan harga di admin.
+- Tidak ada tombol WhatsApp pada produk.
+- Tidak ada tombol pesan, keranjang, checkout, atau pembayaran.
+- Filter berdasarkan kelompok/unit, kategori, status yang boleh terlihat, dan pencarian nama produk.
+- Harga harus jelas apakah per unit, per paket, atau satuan tertentu. Jangan mengasumsikan satuan.
+
+## 6.5 Infografis BUMDes
+
+Halaman ini menjadi fitur transparansi yang menonjol. Semua grafik harus bersumber dari data yang tersimpan, tervalidasi, dan telah disetujui.
+
+### Ringkasan indikator
+
+- Jumlah kelompok unit usaha aktif.
+- Jumlah unit usaha aktif.
+- Jumlah produk aktif/tersedia.
+- Omzet.
+- Pendapatan.
+- Laba.
+
+Jumlah dan angka hanya muncul jika datanya valid. Untuk indikator keuangan, tampilkan periode, satuan Rupiah, unit terkait, dan tanggal pembaruan.
+
+### Jenis grafik
+
+1. **Donut/pie:** komposisi jumlah unit berdasarkan kelompok atau distribusi indikator yang definisinya jelas.
+2. **Bar chart:** perbandingan antar kelompok atau antar unit untuk metrik dan periode yang sama.
+3. **Line chart:** tren bulanan/tahunan.
+4. **Kartu KPI:** nilai ringkas omzet, pendapatan, dan laba yang dipisahkan.
+
+Jangan menggunakan pie/donut untuk membandingkan tren waktu. Pilih visualisasi sesuai jenis data.
+
+### Filter pengunjung
+
+- Filter kelompok/unit usaha.
+- Filter periode: bulanan dan tahunan.
+- Filter rentang tanggal bila datanya mendukung.
+- Default: seluruh unit dan periode terbaru yang datanya telah disetujui.
+- Filter harus dapat digunakan di layar sentuh dan keyboard.
+- Perubahan filter memperbarui grafik, ringkasan, label periode, dan tabel data secara konsisten.
+
+### Definisi metrik
+
+- **Omzet:** nilai total penjualan/peredaran usaha sesuai definisi pencatatan resmi BUMDes.
+- **Pendapatan:** nilai pendapatan sesuai akun/klasifikasi pencatatan BUMDes.
+- **Laba:** hasil perhitungan pendapatan dikurangi beban/biaya berdasarkan metode pembukuan yang disepakati.
+
+Sebelum implementasi final, minta BUMDes menetapkan definisi akuntansi dan sumber data untuk masing-masing indikator. Developer tidak boleh menentukan perlakuan akuntansi sendiri. Jangan menghitung laba dari data omzet saja.
+
+### Publikasi dan privasi
+
+- Hanya statistik berstatus `approved` yang boleh dibaca endpoint publik.
+- Statistik agregat berdasarkan unit dan periode; jangan tampilkan baris transaksi.
+- Jangan menampilkan nama pelanggan, nomor identitas, nomor rekening, data pinjaman, saldo individu, atau informasi rahasia.
+- Statistik yang belum disetujui, ditolak, atau ditarik kembali tidak boleh tampil.
+- Jika suatu periode belum lengkap, tampilkan status/periode yang akurat atau jangan tampilkan data.
+- Sediakan keterangan sumber data dan tanggal pembaruan bila relevan.
+- Gunakan agregasi server-side; jangan mengirim dataset internal yang tidak diperlukan ke browser.
+
+## 6.6 Kegiatan dan Pengumuman
+
+Gunakan dua kategori utama:
+- `Kegiatan`
+- `Pengumuman`
+
+Fitur:
+- Daftar informasi terbaru.
+- Filter kategori dan pencarian.
+- Paginasi.
+- Detail informasi berdasarkan slug.
+- Status draf/terbit/arsip.
+- Jadwal publikasi jika diperlukan.
+- Gambar utama, ringkasan, isi, tanggal, penulis/pengelola.
+- Konten draf tidak boleh dapat diakses publik walaupun URL slug diketahui.
+
+Jangan mempertahankan kategori lama seperti `Info Unit` sebagai kategori berita utama tanpa keputusan pemilik produk.
+
+## 6.7 Galeri
+
+Rekomendasi:
+- Galeri berbasis album/kategori.
+- Upload beberapa gambar.
+- Caption dan alt text.
+- Urutan gambar dapat diatur admin.
+- Lightbox mendukung tombol tutup, Escape, panah keyboard, dan kontrol touch.
+- Gambar memiliki ukuran thumbnail dan versi tayang.
+- Hindari menampilkan foto yang belum mendapat izin publikasi.
+
+Fitur album perlu dikonfirmasi pada tahap discovery jika belum diputuskan.
+
+## 6.8 Kontak
+
+Tampilkan hanya data resmi yang telah dikonfirmasi:
+- Alamat kantor.
+- Nomor telepon/WhatsApp institusi (bila disetujui).
+- Email.
+- Jam layanan.
+- Peta/embed lokasi.
+- Tautan media sosial.
+
+Formulir kontak merupakan rekomendasi yang perlu dikonfirmasi. Jika disetujui:
+- Validasi server-side.
+- Honeypot/rate limit anti-spam.
+- Pesan tersimpan di dashboard.
+- Retensi dan penghapusan pesan ditentukan.
+- Jangan mengumpulkan data pribadi yang tidak diperlukan.
+- Sediakan pemberitahuan privasi singkat.
+
+---
+
+# 7. Dashboard Admin
+
+## 7.1 Prinsip UX
+
+- Bahasa Indonesia, istilah konsisten, dan mudah digunakan pengurus non-teknis.
+- Sidebar desktop dan drawer mobile.
+- Form menggunakan label permanen, bukan placeholder sebagai satu-satunya label.
+- Pesan validasi spesifik dan mudah dipahami.
+- Tampilkan loading, success, error, empty state, dan konfirmasi aksi.
+- Hindari penghapusan permanen tanpa konfirmasi.
+- Sediakan pratinjau sebelum konten dipublikasikan.
+- Tabel mendukung pencarian, filter, sorting yang relevan, dan pagination.
+
+## 7.2 Menu Admin
+
+Menu yang direkomendasikan:
+
+- Dashboard
+- Profil BUMDes
+  - Identitas
+  - Sejarah, visi, misi
+  - Struktur organisasi
+  - Legalitas
+- Unit Usaha
+  - Kelompok unit usaha
+  - Daftar unit usaha
+- Katalog Produk
+- Infografis & Statistik
+  - Input statistik
+  - Daftar statistik
+  - Menunggu persetujuan
+  - Riwayat persetujuan
+- Kegiatan & Pengumuman
+- Galeri
+- Pesan Masuk (jika formulir kontak diaktifkan)
+- Pengaturan
+  - Identitas website
+  - Kontak dan lokasi
+  - SEO
+  - Pengguna dan role (Admin saja)
+- Profil Saya
+- Logout
+
+## 7.3 Dashboard
+
+Kartu ringkasan:
+- Jumlah kelompok aktif.
+- Jumlah unit usaha aktif.
+- Jumlah produk tersedia.
+- Jumlah konten terbit.
+- Statistik menunggu persetujuan.
+- Pesan belum dibaca (jika fitur pesan diaktifkan).
+
+Grafik kunjungan hanya boleh digunakan bila pencatatan kunjungan benar-benar diimplementasikan dan definisinya dijelaskan. Jangan menampilkan angka dummy.
+
+## 7.4 Pengelolaan Statistik
+
+Alur wajib:
+
+```text
+Draft / Input
+    |
+    v
+Submitted (diajukan untuk diperiksa)
+    |
+    +----> Rejected (ditolak, disertai alasan)
+    |
+    +----> Approved (disetujui)
+                 |
+                 v
+           Published/Public
+```
+
+Status minimum:
+- `draft`
+- `submitted`
+- `approved`
+- `rejected`
+- `withdrawn` (opsional untuk menarik data yang sudah disetujui)
+
+Ketentuan:
+- Input statistik harus memilih kelompok/unit, metrik, periode, nilai, satuan, sumber, dan catatan.
+- Cegah duplikasi kombinasi unit + metrik + periode + versi.
+- Persetujuan menyimpan ID penyetuju, waktu, dan catatan.
+- Perubahan data yang sudah disetujui harus membuat versi baru atau mengembalikan status ke draft/submitted; jangan mengubah data publik secara diam-diam.
+- Penyetuju dapat menyetujui atau menolak dan wajib memberikan alasan saat menolak.
+- Catat perubahan dan persetujuan dalam audit log.
+- Endpoint publik hanya mengambil data approved.
+- Gunakan transaksi database saat perubahan status dan pencatatan audit.
+
+## 7.5 CRUD dan Manajemen Konten
+
+Semua modul mengikuti pola:
+- Daftar dengan pencarian/filter/paginasi.
+- Tambah.
+- Edit.
+- Pratinjau bila relevan.
+- Aktif/nonaktif atau draf/terbit.
+- Soft delete dan restore bila data perlu dipulihkan.
+- Hapus permanen hanya untuk Admin dengan konfirmasi.
+- Validasi server-side dan otorisasi per aksi.
+
+## 7.6 Pengaturan
+
+Sediakan satu sumber kebenaran untuk:
+- Nama resmi website.
+- Logo dan favicon.
+- Tagline (jika sudah disetujui).
+- Alamat.
+- Nomor kontak resmi.
+- Email.
+- Jam layanan.
+- Lokasi/peta.
+- Media sosial.
+- Metadata SEO default.
+
+Jangan menyimpan nilai sensitif atau konfigurasi rahasia aplikasi di tabel settings.
+
+---
+
+# 8. Model Data dan Rekomendasi Database
+
+Skema berikut adalah rancangan konseptual yang harus disesuaikan melalui ERD dan migration sebelum coding. Gunakan foreign key, index, constraint, timestamps, dan soft deletes bila sesuai.
+
+## 8.1 Tabel Inti
+
+### `users`
+- `id`
+- `name`
+- `username` (unique)
+- `email` (unique)
+- `password`
+- `role` atau relasi role/permission
+- `is_active`
+- `last_login_at`
+- timestamps
+
+### `settings`
+- `id`
+- `key` (unique)
+- `value` (nullable/text/json sesuai kebutuhan)
+- `group`
+- timestamps
+
+### `unit_categories`
+- `id`
+- `name`
+- `slug` (unique)
+- `description`
+- `cover_image`
+- `sort_order`
+- `is_active`
+- SEO fields
+- timestamps, soft deletes
+
+### `units`
+- `id`
+- `unit_category_id` (FK)
+- `name`
+- `slug` (unique)
+- `summary`
+- `description`
+- `cover_image`
+- `manager_name` (nullable; publikasi sesuai persetujuan)
+- `contact_details` (nullable; jangan otomatis tampil)
+- `sort_order`
+- `is_active`
+- SEO fields
+- timestamps, soft deletes
+
+### `products`
+- `id`
+- `unit_id` (FK)
+- `name`
+- `slug` (unique)
+- `description`
+- `price` (decimal, nullable hanya jika kebijakan harga mengizinkan)
+- `price_unit` (nullable; mis. per kg/per paket)
+- `currency` (default IDR)
+- `status` (`available`, `out_of_stock`, `inactive`)
+- `main_image`
+- `sort_order`
+- `price_updated_at`
+- timestamps, soft deletes
+
+### `posts`
+- `id`
+- `author_id` (FK users)
+- `title`
+- `slug` (unique)
+- `category` (`activity`, `announcement`)
+- `excerpt`
+- `body`
+- `featured_image`
+- `status` (`draft`, `published`, `archived`)
+- `published_at`
+- SEO fields
+- timestamps, soft deletes
+
+### `galleries` dan/atau `gallery_albums`
+- Album: `id`, `title`, `slug`, `description`, `sort_order`, `is_active`
+- Foto: `id`, `album_id`, `title`, `image_path`, `caption`, `alt_text`, `sort_order`
+- timestamps, soft deletes
+
+### `staff`
+- `id`
+- `name`
+- `position`
+- `photo`
+- `sort_order`
+- `is_active`
+- timestamps
+
+### `documents`
+- `id`
+- `title`
+- `description`
+- `file_path`
+- `mime_type`
+- `is_public`
+- `approved_by` (nullable FK users)
+- `approved_at`
+- timestamps
+
+### `business_statistics`
+- `id`
+- `unit_id` (nullable untuk agregat tingkat BUMDes; gunakan aturan yang eksplisit)
+- `unit_category_id` (nullable bila statistik tingkat kelompok)
+- `metric` (`turnover`, `revenue`, `profit`, atau indikator operasional terdefinisi)
+- `period_type` (`monthly`, `yearly`)
+- `period_start`
+- `period_end`
+- `value` (decimal)
+- `currency` atau `unit_label`
+- `source_note`
+- `status` (`draft`, `submitted`, `approved`, `rejected`, `withdrawn`)
+- `created_by`
+- `submitted_at`
+- timestamps
+
+### `statistic_approvals` atau `statistic_versions`
+- `id`
+- `business_statistic_id`
+- `version`
+- `reviewer_id`
+- `decision` (`approved`, `rejected`)
+- `note`
+- `decided_at`
+- `snapshot` (opsional JSON untuk jejak versi)
+- timestamps
+
+### `audit_logs`
+- `id`
+- `actor_id`
+- `action`
+- `subject_type`
+- `subject_id`
+- `before` / `after` (JSON yang disaring dari data sensitif)
+- `ip_address` (retensi sesuai kebijakan)
+- `created_at`
+
+### `messages` (hanya jika formulir kontak disetujui)
+- `id`
+- `name`
+- `contact`
+- `subject`
+- `body`
+- `is_read`
+- `created_at`
+- `deleted_at` atau status arsip sesuai retensi
+
+### `daily_visits` (opsional)
+- `id`
+- `visit_date`
+- `count`
+- unique index pada tanggal
+- Definisikan apakah hitungan berupa request, sesi, atau pengunjung unik; jangan menyebutnya “pengunjung unik” jika sistem hanya menghitung page request.
+
+## 8.2 Aturan Integritas
+
+- Gunakan foreign key dan kebijakan penghapusan yang aman.
+- Slug harus unik.
+- Nilai uang disimpan sebagai decimal, bukan float.
+- Periode statistik disimpan sebagai tanggal awal/akhir atau periode terstruktur.
+- Gunakan constraint untuk status dan kombinasi periode bila relevan.
+- Semua timestamp disimpan konsisten (UTC disarankan) dan ditampilkan dengan zona waktu yang dikonfigurasi.
+- Jangan menyimpan transaksi individual dalam tabel statistik publik.
+- Jangan memasukkan data nasabah/simpan-pinjam ke database website publik.
+- Siapkan ERD sebelum migration final.
+
+---
+
+# 9. Keamanan, Privasi, dan Kepatuhan
+
+Persyaratan minimum:
+
+- HTTPS wajib di produksi.
+- `APP_DEBUG=false` dan konfigurasi production benar.
+- Session cookie `Secure`, `HttpOnly`, `SameSite=Lax` atau lebih ketat sesuai kebutuhan.
+- CSRF protection pada seluruh form yang mengubah data.
+- Validasi input server-side.
+- Escape output; sanitasi HTML rich text dengan allowlist.
+- Proteksi SQL injection melalui Eloquent/query binding.
+- Proteksi mass assignment melalui `$fillable`/`$guarded` yang tepat.
+- Rate limiting untuk login, form publik, dan endpoint sensitif.
+- Validasi upload berdasarkan MIME, ukuran, ekstensi, dan bila perlu dimensi; jangan percaya nama file dari browser.
+- Nama file dibuat acak; cegah path traversal.
+- PDF dan gambar disimpan pada storage yang aman.
+- Admin route diberi middleware auth dan policy.
+- Admin tidak diindeks mesin pencari.
+- Log aktivitas untuk login, perubahan role, publikasi konten, persetujuan statistik, perubahan data penting, dan penghapusan.
+- Backup database harian dan file secara berkala; lakukan uji restore.
+- Secret dan `.env` tidak boleh masuk version control.
+- Dependensi dipantau dan diperbarui.
+- Jangan menampilkan data keuangan rinci, data pelanggan, identitas individu, rekening, saldo, atau data pinjaman.
+- Sediakan kebijakan retensi dan penghapusan data pesan jika formulir kontak digunakan.
+- Terapkan prinsip minimisasi data pribadi.
+
+---
+
+# 10. UI/UX dan Design System
+
+## 10.1 Arah Art Direction
+
+**Tema utama: “Modern Rural – Rice Field & Community Economy”.**
+
+Gabungkan kesan profesional dan modern dengan identitas pedesaan:
+- Sawah hijau, padi, pematang, air, bukit, pepohonan, dan aktivitas masyarakat.
+- Bentuk organik/gelombang yang terinspirasi kontur sawah dan aliran air.
+- Ilustrasi/tekstur dekoratif tipis; jangan membuat UI terasa seperti poster wisata.
+- Foto asli BUMDes dan desa lebih diutamakan setelah tersedia.
+- Gunakan visual AI sebagai placeholder konsep, bukan dokumentasi faktual.
+
+## 10.2 Palet Warna
+
+Gunakan palet Forest–Ocean dari PRD awal sebagai titik awal:
+
+| Token | Warna | Penggunaan |
+|---|---|---|
+| Forest 50 | `#f0fdf4` | Background lembut |
+| Forest 100 | `#dcfce7` | Border lembut |
+| Forest 200 | `#bbf7d0` | Hover/background |
+| Forest 500 | `#22c55e` | Aksen hijau |
+| Forest 600 | `#16a34a` | Tombol/aksi utama |
+| Forest 700 | `#15803d` | Warna brand utama |
+| Forest 800 | `#166534` | Heading/overlay |
+| Forest 900 | `#14532d` | Hero/footer |
+| Ocean 50 | `#f0f9ff` | Background pendukung |
+| Ocean 100 | `#e0f2fe` | Border/background |
+| Ocean 500 | `#0ea5e9` | Aksen biru |
+| Ocean 600 | `#0284c7` | Aksi sekunder |
+| Ocean 700 | `#0369a1` | Heading/aksen |
+| Slate | Tailwind slate | Teks dan elemen netral |
+
+Warna akhir harus diuji kontrasnya. Jangan menggunakan warna hanya karena dekoratif jika mengurangi keterbacaan.
+
+## 10.3 Tipografi dan Komponen
+
+- Font utama Inter atau system sans-serif fallback.
+- H1 responsif, tegas, maksimal dua sampai tiga baris di desktop.
+- H2/H3 mengikuti hierarki semantik.
+- Container maksimum sekitar 1200–1280px.
+- Grid dan spacing konsisten menggunakan token.
+- Card rounded-xl/2xl, border halus, shadow secukupnya.
+- Tombol memiliki hover, focus, active, disabled, dan loading states.
+- Ikon Lucide dengan ukuran dan stroke konsisten.
+- Hindari glassmorphism berlebihan; gunakan hanya untuk elemen overlay yang memang memerlukan efek kaca.
+- Hindari animasi yang mengganggu atau menyebabkan motion sickness.
+
+## 10.4 Aksesibilitas
+
+Target minimal WCAG 2.2 AA:
+- Kontras teks normal minimal 4.5:1, teks besar minimal 3:1.
+- Semua kontrol dapat dioperasikan dengan keyboard.
+- Focus indicator terlihat.
+- Landmark dan heading semantik.
+- Label form jelas.
+- Alt text bermakna untuk gambar informatif; alt kosong untuk dekoratif.
+- Jangan menyampaikan status hanya melalui warna.
+- Grafik memiliki ringkasan teks dan tabel data alternatif.
+- Hormati `prefers-reduced-motion`.
+- Area sentuh cukup besar dan tidak terlalu rapat.
+- Dropdown, dialog, drawer, dan lightbox memiliki perilaku aksesibel.
+
+## 10.5 Responsivitas
+
+Uji setidaknya pada lebar:
+- 360px (ponsel kecil).
+- 390–430px (ponsel umum).
+- 768px (tablet).
+- 1024px (laptop kecil).
+- 1280px dan lebih (desktop).
+
+Periksa:
+- Navbar dan menu mobile.
+- Hero crop dan posisi teks.
+- Grid kartu.
+- Tabel statistik.
+- Grafik dan legenda.
+- Form admin.
+- Modal, dropdown, dan drawer.
+- Footer.
+
+Jangan hanya mengecilkan tampilan desktop. Susun ulang konten sesuai prioritas pada layar kecil.
+
+---
+
+# 11. Performa, SEO, dan Kualitas
+
+## 11.1 Performa
+
+Target awal:
+- Core Web Vitals: usahakan LCP ≤2.5 detik, INP ≤200ms, CLS ≤0.1 pada persentil ke-75 jika pengukuran lapangan tersedia.
+- Hero image dioptimalkan dan tidak menjadi file raksasa.
+- Gambar non-kritis lazy-loaded.
+- Set dimensi gambar untuk mencegah layout shift.
+- Build dan minify CSS/JS.
+- Gunakan pagination dan query yang efisien.
+- Cache konfigurasi, route, view, dan data publik yang sesuai.
+- Jangan mengirim semua data statistik mentah ke browser.
+- Grafik hanya memuat data sesuai filter/periode yang dipilih.
+
+## 11.2 SEO
+
+- Title dan meta description unik.
+- Canonical URL.
+- Open Graph.
+- Sitemap otomatis.
+- Robots.txt.
+- Slug yang mudah dibaca.
+- Structured data sesuai konten dan benar-benar valid.
+- Alt text gambar.
+- Satu H1 utama per halaman.
+- Konten draf, halaman admin, dan data privat tidak diindeks.
+- Jangan memasukkan placeholder ke metadata publik.
+
+## 11.3 Browser dan Perangkat
+
+Uji versi stabil terbaru Chrome, Firefox, Safari, Edge, Android Chrome, dan Safari iOS jika perangkat tersedia.
+
+---
+
+# 12. Testing dan Acceptance Criteria
+
+## 12.1 Backend dan Keamanan
+
+- [ ] Root domain membuka website publik.
+- [ ] `/admin` mengalihkan pengguna yang belum login ke halaman login.
+- [ ] Registrasi publik tidak tersedia.
+- [ ] Login menerima email atau username.
+- [ ] Session diregenerasi setelah login dan diinvalidasi saat logout.
+- [ ] Throttling login bekerja.
+- [ ] Role/policy diuji di backend, bukan hanya UI.
+- [ ] Pengguna nonaktif tidak dapat login.
+- [ ] Validasi upload, sanitasi rich text, CSRF, dan rate limit aktif.
+- [ ] Data draf tidak dapat diakses publik.
+- [ ] Slug unik.
+- [ ] Error produksi tidak membocorkan stack trace atau credential.
+
+## 12.2 Unit Usaha dan Katalog
+
+- [ ] Admin dapat membuat dan mengubah kelompok unit usaha.
+- [ ] Setiap kelompok memiliki halaman publik sendiri.
+- [ ] Admin dapat menghubungkan unit ke kelompok.
+- [ ] Setiap unit memiliki halaman detail sendiri.
+- [ ] Produk terhubung ke unit usaha.
+- [ ] Harga produk tampil sesuai konfigurasi.
+- [ ] Produk tersedia tampil dengan status tersedia.
+- [ ] Produk habis tetap tampil dengan badge habis.
+- [ ] Produk tidak aktif tidak dapat dilihat publik.
+- [ ] Tidak ada tombol WhatsApp, pemesanan, checkout, atau pembayaran pada katalog.
+
+## 12.3 Infografis dan Persetujuan
+
+- [ ] Omzet, pendapatan, dan laba tampil sebagai metrik terpisah.
+- [ ] Data agregat tidak memuat transaksi individual.
+- [ ] Filter unit dan periode bekerja.
+- [ ] Grafik dan tabel data menampilkan sumber/periode yang sama.
+- [ ] Data draft/submitted/rejected tidak tampil pada endpoint publik.
+- [ ] Hanya data approved yang tampil.
+- [ ] Persetujuan mencatat penyetuju, waktu, keputusan, dan catatan.
+- [ ] Perubahan pada data yang sudah disetujui menghasilkan jejak versi/audit.
+- [ ] Data kosong tidak diganti dengan angka dummy.
+- [ ] Grafik memiliki alternatif tabel/ringkasan yang aksesibel.
+- [ ] Data sensitif tidak dikirim ke browser.
+
+## 12.4 Konten dan UI
+
+- [ ] Kategori informasi hanya Kegiatan dan Pengumuman.
+- [ ] Semua halaman memiliki state loading, empty, error, dan success yang relevan.
+- [ ] Navbar aktif dan responsif.
+- [ ] Menu mobile dapat dioperasikan dengan keyboard dan touch.
+- [ ] Kontras dan focus state memenuhi target aksesibilitas.
+- [ ] Gambar memiliki alt text yang sesuai.
+- [ ] Halaman 404 tersedia.
+- [ ] Tidak ada teks atau angka placeholder yang terlihat di produksi.
+
+## 12.5 Skenario UAT
+
+1. Admin membuat kelompok unit usaha dan menerbitkannya; kelompok muncul di halaman `/unit-usaha`.
+2. Admin menambahkan unit ke kelompok; unit tampil pada halaman kelompok dan memiliki detail sendiri.
+3. Admin menambahkan produk beserta harga; produk muncul pada katalog.
+4. Admin mengubah status produk menjadi Habis; badge Habis muncul di publik.
+5. Admin mengubah status menjadi Tidak Aktif; produk tidak lagi muncul di katalog publik.
+6. Editor memasukkan statistik dan mengajukannya; data belum muncul di infografis.
+7. Direktur/Admin menyetujui statistik; data muncul pada grafik dan tabel publik.
+8. Pengunjung memfilter grafik berdasarkan unit dan periode; semua visualisasi memperbarui data yang sama.
+9. Editor mencoba menyetujui statistik tanpa permission; server menolak dengan 403.
+10. Pengguna belum login membuka `/admin`; diarahkan ke login.
+11. Pengunjung mencoba URL detail konten draf; server mengembalikan 404 atau respons aman yang setara.
+12. Admin memeriksa tampilan mobile dan desktop; tidak ada overflow horizontal yang tidak disengaja.
+
+---
+
+
+# 15. Rencana Tahapan Pengembangan
+
+## Fase 0 — Discovery dan Validasi
+
+- Konfirmasi alamat, domain, kontak, tagline, logo, profil, legalitas.
+- Kumpulkan daftar kelompok dan unit usaha aktual.
+- Kumpulkan katalog produk, harga, satuan, foto, dan status.
+- Sepakati definisi omzet, pendapatan, laba dan sumber pembukuannya.
+- Sepakati siapa yang boleh menginput dan menyetujui statistik.
+- Konfirmasi fitur formulir kontak, album galeri, jumlah role, dan kebijakan retensi data.
+- Finalisasi sitemap, ERD, wireframe, dan design system.
+
+**Exit criteria:** tidak ada keputusan kritis yang masih ambigu untuk modul yang akan dibangun.
+
+## Fase 1 — Fondasi
+
+- Setup Laravel, database, Vite, Tailwind, Alpine.
+- Layout publik, admin, auth.
+- Autentikasi, role/policy, logging dasar.
+- Design tokens dan komponen dasar.
+- CI/test baseline.
+
+## Fase 2 — Konten dan Profil
+
+- Profil BUMDes.
+- Struktur organisasi.
+- Legalitas.
+- Kegiatan dan pengumuman.
+- Galeri.
+- SEO dasar.
+
+## Fase 3 — Unit Usaha dan Katalog
+
+- CRUD kelompok.
+- CRUD unit.
+- Halaman kelompok.
+- Halaman detail unit.
+- CRUD produk.
+- Katalog publik dan status produk.
+
+## Fase 4 — Infografis dan Approval
+
+- Definisi metrik.
+- Input statistik.
+- Workflow persetujuan.
+- Audit trail.
+- Endpoint agregat.
+- Filter unit dan periode.
+- Donut/pie, bar, line, KPI, dan tabel alternatif.
+- Pengujian privasi dan akurasi.
+
+## Fase 5 — Penyelesaian dan Rilis
+
+- UAT bersama BUMDes.
+- Aksesibilitas dan responsive QA.
+- Performance dan SEO check.
+- Backup/restore test.
+- Deployment dan HTTPS.
+- Dokumentasi admin.
+- Serah terima.
+
+Urutan dapat disesuaikan berdasarkan prioritas, tetapi workflow persetujuan statistik dan definisi metrik harus selesai sebelum infografis keuangan dipublikasikan.
+
+---
+
+# 16. Checklist Informasi yang Harus Disediakan BUMDes
+
+Jangan mengarang data berikut. Tandai statusnya dan minta dari pemilik proyek.
+
+| Data | Status saat dokumen dibuat |
+|---|---|
+| Nama resmi | Terkonfirmasi: BUMDes BANYU BENING |
+| Logo resmi | Belum tersedia/menunggu |
+| Tagline | Usulan, belum dikonfirmasi |
+| Desa, kecamatan, kabupaten | Belum dikonfirmasi |
+| Alamat kantor | Belum dikonfirmasi |
+| Domain | Belum dikonfirmasi |
+| Nomor kontak institusi | Belum dikonfirmasi |
+| Email resmi | Belum dikonfirmasi |
+| Jam layanan | Belum dikonfirmasi |
+| Sejarah BUMDes | Menunggu materi resmi |
+| Visi dan misi | Menunggu materi resmi |
+| Nama Direktur dan pengurus | Menunggu data resmi |
+| Struktur organisasi | Menunggu data resmi |
+| Legalitas yang boleh dipublikasikan | Menunggu persetujuan |
+| Kelompok unit usaha | Menunggu daftar resmi |
+| Daftar unit usaha per kelompok | Menunggu daftar resmi |
+| Katalog produk | Menunggu daftar resmi |
+| Harga dan satuan produk | Menunggu data resmi |
+| Foto unit dan produk | Menunggu materi |
+| Definisi omzet/pendapatan/laba | Perlu kesepakatan BUMDes |
+| Sumber data statistik | Perlu ditentukan |
+| Periode pelaporan | Bulanan/tahunan disetujui sebagai pilihan input; kalender final perlu ditentukan |
+| Penyetuju statistik | Direktur/Admin disetujui; role teknis perlu ditetapkan |
+| Formulir kontak | Belum diputuskan |
+| Galeri berbasis album | Rekomendasi, perlu konfirmasi |
+| Jumlah akun dan role final | Perlu konfirmasi |
+
+---
+
+# 17. Catatan Rilis dan Pemeliharaan
+
+## Sebelum Rilis
+
+- [ ] Domain dan DNS dikonfigurasi.
+- [ ] Hosting memenuhi versi PHP dan ekstensi yang dibutuhkan.
+- [ ] `APP_ENV=production`, `APP_DEBUG=false`.
+- [ ] HTTPS dan redirect canonical aktif.
+- [ ] Database production dibuat dengan credential terpisah.
+- [ ] Migration dijalankan.
+- [ ] Akun Admin pertama dibuat dengan cara aman.
+- [ ] Storage permission benar dan upload diuji.
+- [ ] Build frontend production selesai.
+- [ ] Sitemap dan robots.txt diperiksa.
+- [ ] Admin route tidak terindeks.
+- [ ] Backup otomatis aktif dan restore diuji.
+- [ ] Konten placeholder dibersihkan.
+- [ ] Statistik publik telah mendapat persetujuan.
+- [ ] Tidak ada kredensial atau data rahasia di repository.
+
+## Pemeliharaan
+
+- Perbarui konten kegiatan dan pengumuman secara berkala.
+- Perbarui harga dan status produk sesuai kondisi aktual.
+- Input dan review statistik mengikuti jadwal pelaporan.
+- Audit akses akun secara berkala.
+- Nonaktifkan akun pengelola yang tidak lagi bertugas.
+- Perbarui dependency dan patch keamanan.
+- Periksa log error dan percobaan login.
+- Backup database dan file sesuai jadwal.
+- Uji restore secara berkala.
+- Periksa tautan, SEO, performa, dan tampilan mobile.
+
+---
+
+---
+
+# 19. Addendum v3.1 — Identitas Visual, UI/UX, Pengaduan, dan Hardening (24 Desember 2026)
+
+> Addendum ini adalah keputusan final pemilik produk; bila bertentangan dengan ketentuan terdahulu, addendum menang. Seluruh item di bawah sudah diimplementasikan pada branch kerja dan dirangkum juga di README.
+
+## 19.1 Identitas Visual Final
+
+| Elemen | Nilai final |
+|---|---|
+| Primary | Emerald-700 `#047857` (tombol utama, menu aktif, focus ring) |
+| Secondary | Slate-900 `#0f172a` (judul, overlay hero) |
+| Accent | Amber-600 `#d97706` — hemat, hanya badge/sorotan |
+| Latar | Slate-50 `#f8fafc` |
+| Font heading | Plus Jakarta Sans 600–800, tracking tight (≈ -0.02em) |
+| Font teks | Inter 16px, leading ≈ 1.65 |
+
+## 19.2 UI/UX Publik (wajib)
+
+1. **Top Info Bar**: jadwal layanan/pengumuman berjalan di atas header (marquee CSS ~28 dtk), berhenti saat hover.
+2. **Header sticky glassmorphism**: `sticky top-0 z-50 bg-white/85 backdrop-blur-md border-b border-slate-200/70`; menu aktif diberi garis bawah emerald (`border-b-2`).
+3. **Hero**: gradient overlay `from-slate-900/85 via-slate-900/60 to-transparent`; dua CTA — Unit Usaha (solid hijau) dan Pengaduan (outline putih).
+4. **Scroll reveal** dengan Alpine Intersect (`opacity-0 translate-y-4` → `opacity-100 translate-y-0 duration-500 ease-out`); hormati `prefers-reduced-motion`.
+5. **Animated counter** pada seksi Angka Transparansi beranda; sumber datanya tabel `statistik_desa`.
+6. **Kartu berita**: hover lift (`hover:-translate-y-1 hover:shadow-lg`), foto zoom (`group-hover:scale-105 duration-500`), badge kategori Hijau=Kegiatan, Biru=Berita, Kuning=Pengumuman, estimasi waktu baca (200 kata/menit); halaman detail menampilkan hitungan dibaca.
+7. **FAQ accordion** halaman `/layanan` dengan animasi halus (Alpine Collapse), lengkap dengan alur layanan.
+8. **Sistem Pengaduan publik**: formulir dengan focus ring emerald + counter karakter isi aduan + honeypot; tiket unik format `BMD-YYYY-NNN` dengan tombol salin (berubah "Tersalin ✓"); pelacakan publik tiga status (Menunggu/Diproses/Selesai) + balasan resmi pengurus; **identitas pelapor tidak pernah tampil di halaman publik**.
+9. **Floating WhatsApp resmi** + tombol kembali ke atas setelah 300 px; WA hanya muncul bila nomor sudah dikonfirmasi (bukan placeholder).
+
+## 19.3 UX Admin (wajib)
+
+1. Sidebar: item aktif `bg-emerald-50 text-emerald-700 border-r-4`; di HP menjadi drawer; badge jumlah (pesan belum dibaca, statistik menunggu, pengaduan menunggu).
+2. Upload gambar **drag & drop** dengan pratinjau (dimensi + ukuran KB); border emerald saat dragover.
+3. Tombol simpan berstatus **loading** (disabled + spinner + "Menyimpan...") untuk mencegah double-submit.
+4. **Toast** sukses: slide-in kanan atas, hilang otomatis 4 detik.
+5. **Modal hapus**: backdrop blur, panel scale-95 → scale-100, peringatan penghapusan permanen (menggantikan `confirm()` browser).
+
+## 19.4 Data (skema addendum)
+
+| Tabel / kolom | Tujuan |
+|---|---|
+| `pengaduan` | kode_tiket unik, nama/kontak pelapor, kategori_aduan (Layanan Unit Usaha / Infrastruktur Desa / Saran & Aspirasi / Lainnya), isi_aduan, lampiran nullable, status, balasan_admin, ip_address |
+| `layanan_faq` | pertanyaan, jawaban, urutan (FAQ halaman layanan) |
+| `statistik_desa` | label, nilai, urutan (Angka Transparansi beranda) |
+| `profil_bumdes` | dipetakan ke tabel `settings` yang sudah ada — tidak dibuat tabel baru |
+| `posts.views_count` | hitungan dibaca per berita |
+| `users.last_login_at`, `users.last_login_ip` | audit login |
+| `units.kontak_unit` | kontak penanggung jawab unit (tampil di halaman unit) |
+
+## 19.5 Storage Lifecycle
+
+- Setiap upload gambar otomatis dikompresi: lebar maksimum 1200 px, dikonversi WebP kualitas 80, target hasil ~250 KB (Intervention Image v3/GD; SVG/GIF/AVIF dilewati; fallback simpan asli bila GD gagal).
+- File fisik lama dihapus saat foto diganti dan saat record terkait dihapus.
+
+## 19.6 Keamanan (final)
+
+- Tetap tanpa registrasi mandiri; URL login non-standar dipilih **`/admin/masuk`** (spec mengizinkan `/bumdes-panel/masuk` atau di bawah `/admin`).
+- Policy password: `Password::min(8)->mixedCase()->numbers()` (menggantikan ketentuan min-10 lama) — berlaku di validasi user, profil, dan command `bumdes:admin`.
+- Throttle: login 5/menit per IP+identitas (sudah ada); pengaduan 3/10 menit per IP + honeypot.
+- `SESSION_ENCRYPT=true`, `SESSION_SECURE_COOKIE=true`, `SESSION_LIFETIME=60`.
+- Log `last_login_at` + IP setiap login; regenerasi sesi saat login (sudah ada).
+- `.htaccess` di `public/storage`: eksekusi PHP dimatikan; file executable dilayani sebagai teks biasa.
+- Header keamanan `X-Frame-Options: SAMEORIGIN` + `X-Content-Type-Options: nosniff` di `public/.htaccess`; redirect HTTPS disiapkan (diaktifkan saat produksi).
+- Produksi: `APP_ENV=production`, `APP_DEBUG=false`; app inti diletakkan di luar `public_html` — hanya folder `public/` diekspos.
+
+## 19.7 QC 4 Kategori (kriteria penerimaan addendum)
+
+1. **Fungsional E2E**: alur publikasi konten; alur pengaduan (kirim → tiket → lacak → balas); storage (kompresi otomatis + hapus file fisik).
+2. **Keamanan**: tanpa `/register`, login non-standar, throttle, honeypot, validasi MIME, sanitasi rich text, hardening sesi.
+3. **Performa**: muat halaman Slow 3G < 3 detik; CSS build < 35 KB; gambar terkompresi; lazy loading.
+4. **Responsivitas & aksesibilitas**: 360/768/1366 tanpa overflow horizontal; tabel admin `overflow-x-auto`; kontras ≥ 4.5:1; tombol ≥ 44×44 px.
+
+---
+
+# 18. Riwayat Versi
+
+| Versi | Perubahan |
+|---|---|
+| 2.1 | PRD awal dengan identitas contoh BUMDes Jaya, arsitektur Laravel, dan referensi desain Pemerintah Desa Plipir. |
+| 2.2 | Arah produk diperbarui berdasarkan arahan: nama BUMDes BANYU BENING, tema persawahan, kelompok unit usaha, katalog, kegiatan/pengumuman, dan infografis. |
+| 2.3 | Konfirmasi: setiap kelompok memiliki halaman; harga katalog ditampilkan; omzet/pendapatan dapat ditampilkan; input statistik periodik; halaman infografis khusus. |
+| 2.4 | Konfirmasi: omzet, pendapatan, laba dipisah; statistik agregat; approval Direktur/Admin; filter unit dan periode; katalog tanpa tombol WhatsApp; status produk tersedia/habis/tidak aktif. |
+| 3.0 | PRD lengkap final baseline dipisahkan ke `PRD.md`; instruksi developer, AI coding agent, dan daftar skills disediakan terpisah dalam `AGENTS.md`. |
+| 3.1 | Addendum: identitas visual final (Emerald/Slate/Amber, Plus Jakarta Sans + Inter), UI/UX publik (info bar, header glassmorphism, reveal, counter, kartu berita, FAQ, floating WA), sistem pengaduan bertiket BMD-YYYY-NNN, tabel pengaduan/layanan_faq/statistik_desa, kompresi gambar otomatis, hardening keamanan (SESSION, honeypot, .htaccess, password min-8 mixedCase), dan QC 4 kategori. |
+
+---
+
+## Prinsip Penutup
+
+**Bangun sistem yang benar sebelum membangun tampilan yang ramai.** Identitas dan data BUMDes harus akurat; unit usaha harus terstruktur; katalog harus informatif; infografis harus dapat dipertanggungjawabkan; dan dashboard harus aman serta mudah digunakan. Semua keputusan yang belum dikonfirmasi harus tetap terlihat sebagai pekerjaan discovery, bukan diselesaikan dengan asumsi developer.

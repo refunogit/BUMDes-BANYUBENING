@@ -64,10 +64,7 @@
                                     </form>
                                 @endif
                                 <a href="{{ route('admin.posts.edit', $post) }}" class="btn-ghost btn-sm" title="Edit"><i data-lucide="pencil" class="h-4 w-4"></i></a>
-                                <form method="POST" action="{{ route('admin.posts.destroy', $post) }}" onsubmit="return confirm('Hapus berita ini?')" >
-                                    @csrf @method('DELETE')
-                                    <button type="submit" class="btn-ghost btn-sm text-red-700" title="Hapus"><i data-lucide="trash-2" class="h-4 w-4"></i></button>
-                                </form>
+                                @include('admin.components.confirm-delete', ['action' => route('admin.posts.destroy', $post)])
                             </div>
                         </td>
                     </tr>

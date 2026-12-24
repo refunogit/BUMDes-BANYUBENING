@@ -44,6 +44,18 @@ Route::middleware(['track-visit'])->group(function () {
     Route::post('/kontak', [ContactController::class, 'store'])
         ->middleware('throttle:contact')
         ->name('contact.store');
+
+    // Layanan & FAQ (accordion)
+    Route::get('/layanan', [\App\Http\Controllers\PublicService\ServiceController::class, 'index'])->name('services.index');
+
+    // Pengaduan & Aspirasi: anti-spam 3 pengiriman per 10 menit per IP.
+    Route::get('/pengaduan', [\App\Http\Controllers\PublicComplaint\ComplaintController::class, 'create'])->name('complaints.create');
+    Route::post('/pengaduan', [\App\Http\Controllers\PublicComplaint\ComplaintController::class, 'store'])
+        ->middleware('throttle:complaints')
+        ->name('complaints.store');
+    Route::get('/pengaduan/lacak', [\App\Http\Controllers\PublicComplaint\ComplaintController::class, 'track'])
+        ->middleware('throttle:contact')
+        ->name('complaints.track');
 });
 
 Route::get('/sitemap.xml', [\App\Http\Controllers\SitemapController::class, 'index'])->name('sitemap');

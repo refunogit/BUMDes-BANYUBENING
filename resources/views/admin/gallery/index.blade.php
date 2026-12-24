@@ -26,10 +26,7 @@
                         <a href="{{ route('admin.gallery.edit-photos', $album) }}" class="btn-primary btn-sm"><i data-lucide="upload" class="h-3.5 w-3.5"></i> Foto</a>
                         <a href="{{ route('admin.gallery.edit', $album) }}" class="btn-outline btn-sm">Edit</a>
                         <a href="{{ route('gallery.show', $album) }}" target="_blank" rel="noopener" class="btn-ghost btn-sm">Lihat</a>
-                        <form method="POST" action="{{ route('admin.gallery.destroy', $album) }}" onsubmit="return confirm('Hapus album beserta semua fotonya?')">
-                            @csrf @method('DELETE')
-                            <button type="submit" class="btn-ghost btn-sm text-red-700">Hapus</button>
-                        </form>
+                        @include('admin.components.confirm-delete', ['action' => route('admin.gallery.destroy', $album), 'label' => 'Hapus', 'message' => 'Album beserta semua foto di dalamnya akan dihapus permanen dari server. Lanjutkan?'])
                     </div>
                 </div>
             </article>

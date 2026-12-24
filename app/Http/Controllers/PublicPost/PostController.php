@@ -43,6 +43,9 @@ class PostController extends Controller
     {
         abort_unless($post->status === PostStatus::Published, 404);
 
+        // Penghitung pembaca (views_count) — angka bulat sederhana.
+        $post->increment('views_count');
+
         $related = Post::query()
             ->published()
             ->where('category', $post->category)

@@ -36,12 +36,11 @@
                 <textarea id="description" name="description" rows="6" maxlength="5000" class="textarea">{{ old('description', $unit->description) }}</textarea>
             </div>
             <div>
-                <label for="image" class="label">Gambar Unit</label>
-                @if ($unit->image)
-                    <img src="{{ FileUpload::url($unit->image) }}" alt="Gambar saat ini" class="mt-1 h-40 w-full rounded-xl object-cover">
-                @endif
-                <input id="image" type="file" name="image" accept=".jpg,.jpeg,.png,.webp" class="mt-2 w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-forest-100 file:px-3 file:py-2 file:text-sm file:font-semibold file:text-forest-800">
-                <p class="mt-2 text-xs text-ink-500">JPG/PNG/WebP maks 2 MB.</p>
+                <label for="kontak_unit" class="label">Kontak Unit <span class="font-normal text-ink-500">(mis. nama &amp; no. HP penanggung jawab; tampil di halaman unit)</span></label>
+                <input id="kontak_unit" name="kontak_unit" value="{{ old('kontak_unit', $unit->kontak_unit) }}" maxlength="100" class="input">
+            </div>
+            <div>
+                @include('admin.components.image-uploader', ['name' => 'image', 'label' => 'Gambar Unit', 'current' => $unit->image])
             </div>
             <div class="grid grid-cols-2 gap-4">
                 <div>

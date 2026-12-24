@@ -26,6 +26,7 @@ class HomeController extends Controller
                 'latestActivities' => Post::query()->published()->where('category', PostCategory::Activity->value)->latest('published_at')->limit(3)->get(),
                 'announcements' => Post::query()->published()->where('category', PostCategory::Announcement->value)->latest('published_at')->limit(4)->get(),
                 'galleryAlbums' => GalleryAlbum::query()->where('is_active', true)->orderBy('sort_order')->limit(3)->with('photos')->get(),
+                'villageStats' => \App\Models\VillageStatistic::query()->orderBy('urutan')->orderBy('id')->get(),
             ];
         };
 

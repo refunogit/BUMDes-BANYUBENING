@@ -78,6 +78,9 @@ class LoginController extends Controller
         // Regenerasi session setelah login untuk mencegah session fixation (AGENTS.md §3.3).
         $request->session()->regenerate();
 
+        // Audit trail sederhana: waktu & IP login terakhir.
+        $user->forceFill(['last_login_at' => now(), 'last_login_ip' => $request->ip()])->save();
+
         AuditLog::record([
             'user_id' => $user->id,
             'action' => 'login',

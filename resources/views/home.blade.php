@@ -4,10 +4,13 @@
 @section('meta_description', setting('seo_description', 'Website profil resmi BUMDes.'))
 
 @section('content')
-    {{-- HERO --}}
-    <section class="relative overflow-hidden bg-forest-900 text-white">
+    {{-- HERO: foto + gradient overlay agar teks putih terbaca tajam --}}
+    <section class="relative overflow-hidden bg-slate-900 text-white">
         @if (setting('hero_image'))
-            <img src="{{ FileUpload::url(setting('hero_image')) }}" alt="" class="absolute inset-0 h-full w-full object-cover opacity-30" aria-hidden="true">
+            <img src="{{ FileUpload::url(setting('hero_image')) }}" alt="" class="absolute inset-0 h-full w-full object-cover" aria-hidden="true">
+            <div class="absolute inset-0 bg-gradient-to-r from-slate-900/85 via-slate-900/60 to-transparent" aria-hidden="true"></div>
+        @else
+            <div class="absolute inset-0 bg-gradient-to-br from-forest-900 via-forest-800 to-slate-900" aria-hidden="true"></div>
         @endif
         <div class="relative mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8 lg:py-28">
             <div class="max-w-3xl">
@@ -21,11 +24,11 @@
                     {{ setting('hero_subheadline') }}
                 </p>
                 <div class="mt-8 flex flex-wrap gap-3">
-                    <a href="{{ route('units.index') }}" class="btn bg-white text-forest-900 hover:bg-forest-50">
-                        <i data-lucide="layout-grid" class="h-4 w-4" aria-hidden="true"></i> Jelajahi Unit Usaha
+                    <a href="{{ route('units.index') }}" class="btn bg-forest-600 text-white hover:bg-forest-700">
+                        <i data-lucide="layout-grid" class="h-4 w-4" aria-hidden="true"></i> Lihat Unit Usaha &amp; Layanan
                     </a>
-                    <a href="{{ route('products.index') }}" class="btn border border-white/40 text-white hover:bg-white/10">
-                        <i data-lucide="store" class="h-4 w-4" aria-hidden="true"></i> Lihat Katalog Produk
+                    <a href="{{ route('complaints.create') }}" class="btn border border-white/60 text-white hover:bg-white/10">
+                        <i data-lucide="megaphone" class="h-4 w-4" aria-hidden="true"></i> Sampaikan Pengaduan / Aspirasi
                     </a>
                 </div>
             </div>
@@ -49,8 +52,29 @@
         </div>
     </section>
 
+    {{-- ANGKA TRANSPARANSI (Animated Counter) --}}
+    @if ($villageStats->isNotEmpty())
+        <section class="border-b border-clay-200 bg-white py-14" x-data aria-labelledby="judul-transparansi">
+            <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+                <h2 id="judul-transparansi" class="section-title section-accent">Angka Transparansi</h2>
+                <div class="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+                    @foreach ($villageStats as $stat)
+                        <div class="card reveal p-6 text-center"
+                             x-data="counter({{ $stat->nilai }})"
+                             x-intersect.once="shown = true; run()"
+                             :class="shown ? 'reveal-shown' : 'reveal-hidden'">
+                            <p class="font-heading text-4xl font-extrabold text-forest-700"><span x-text="value.toLocaleString('id-ID')">0</span></p>
+                            <p class="mt-2 text-sm font-semibold text-ink-500">{{ $stat->label }}</p>
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+        </section>
+    @endif
+
     {{-- KELOMPOK UNIT --}}
-    <section class="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8" aria-labelledby="judul-kelompok">
+    <section class="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8" aria-labelledby="judul-kelompok"
+             x-data="reveal" x-intersect.once="shown = true" :class="shown ? 'reveal-shown' : 'reveal-hidden'">
         <div class="flex items-end justify-between gap-4">
             <div>
                 <h2 id="judul-kelompok" class="section-title">Kelompok Unit Usaha</h2>
@@ -87,7 +111,8 @@
 
     {{-- PRODUK TERBARU --}}
     @if ($featuredProducts->isNotEmpty())
-        <section class="bg-white py-16" aria-labelledby="judul-produk">
+        <section class="bg-white py-16" aria-labelledby="judul-produk"
+                 x-data="reveal" x-intersect.once="shown = true" :class="shown ? 'reveal-shown' : 'reveal-hidden'">
             <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
                 <div class="flex items-end justify-between gap-4">
                     <div>

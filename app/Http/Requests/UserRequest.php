@@ -17,9 +17,13 @@ class UserRequest extends FormRequest
     {
         $user = $this->route('user');
 
-        $passwordRule = $this->isMethod('POST')
-            ? ['required', 'string', 'min:10', 'max:64', 'regex:/^\S.*\S$/']
-            : ['nullable', 'string', 'min:10', 'max:64', 'regex:/^\S.*\S$/'];
+        // Kebijakan kata sandi kuat: min 8 karakter, wajib huruf besar +
+        // huruf kecil + angka (Password::min(8)->mixedCase()->numbers()).
+        $passwordRule = [
+            'max:64',
+            \Illuminate\Validation\Rules\Password::min(8)->mixedCase()->numbers(),
+        ];
+        $passwordRule[] = $this->isMethod('POST') ? 'required' : 'nullable';
 
         return [
             'name' => ['required', 'string', 'min:3', 'max:120'],
@@ -40,8 +44,9 @@ class UserRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'password.min' => 'Password minimal 10 karakter.',
-            'password.regex' => 'Password tidak boleh diawali/diakhiri spasi.',
+            'password.min' => 'Password minimal 8 karakter.',
+            'password.mixedCase' => 'Password harus mengandung huruf besar dan huruf kecil.',
+            'password.numbers' => 'Password harus mengandung angka.',
         ];
     }
 }

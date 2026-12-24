@@ -25,6 +25,8 @@
 
     @include('partials.footer')
 
+    @include('partials.floating-actions')
+
     @stack('scripts')
 </body>
 </html>

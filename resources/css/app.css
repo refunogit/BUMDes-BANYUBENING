@@ -1,29 +1,35 @@
 /* ==========================================================================
-   BUMDes BANYU BENING — Tema "Modern Rural"
-   Palet: Forest (#15803d) + Ocean (#0ea5e9), netral hangat.
+   BUMDes BANYU BENING — Tema "Kelembagaan" (trust & readability)
+   Palet: Primary Hijau Zamrud #047857 (emerald-700), Secondary Navy
+   #0F172A (slate-900), Accent Kuning Emas #D97706 (amber-600, hemat),
+   Background #F8FAFC (slate-50).
+   Tipografi: Judul = Plus Jakarta Sans (600-800, tracking-tight),
+   Isi = Inter 16px leading 1.65 — jelas dibaca semua usia & HP murah.
    WCAG 2.2 AA: kontras teks minimal 4.5:1, fokus terlihat jelas.
    ========================================================================== */
 
 @import '@fontsource-variable/inter';
+@import '@fontsource-variable/plus-jakarta-sans';
 @import 'tailwindcss';
 
 @theme {
     --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+    --font-heading: 'Plus Jakarta Sans Variable', 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
 
-    /* Forest — warna primer */
-    --color-forest-50: #f0fdf4;
-    --color-forest-100: #dcfce7;
-    --color-forest-200: #bbf7d0;
-    --color-forest-300: #86efac;
-    --color-forest-400: #4ade80;
-    --color-forest-500: #22c55e;
-    --color-forest-600: #16a34a;
-    --color-forest-700: #15803d;
-    --color-forest-800: #166534;
-    --color-forest-900: #14532d;
-    --color-forest-950: #052e16;
+    /* forest-* = skala Emerald (primary hijau zamrud; forest-700 = #047857) */
+    --color-forest-50: #ecfdf5;
+    --color-forest-100: #d1fae5;
+    --color-forest-200: #a7f3d0;
+    --color-forest-300: #6ee7b7;
+    --color-forest-400: #34d399;
+    --color-forest-500: #10b981;
+    --color-forest-600: #059669;
+    --color-forest-700: #047857;
+    --color-forest-800: #065f46;
+    --color-forest-900: #064e3b;
+    --color-forest-950: #022c22;
 
-    /* Ocean — warna sekunder */
+    /* ocean-* = aksen biru info (badge Berita, elemen informatif) */
     --color-ocean-50: #f0f9ff;
     --color-ocean-100: #e0f2fe;
     --color-ocean-200: #bae6fd;
@@ -35,15 +41,20 @@
     --color-ocean-800: #075985;
     --color-ocean-900: #0c4a6e;
 
-    /* Netral hangat khas pedesaan */
-    --color-clay-50: #fafaf7;
-    --color-clay-100: #f4f3ee;
-    --color-clay-200: #e7e4da;
-    --color-clay-300: #d1ccbd;
+    /* clay-* = skala slate lembut (background putih & abu #F8FAFC) */
+    --color-clay-50: #f8fafc;
+    --color-clay-100: #f1f5f9;
+    --color-clay-200: #e2e8f0;
+    --color-clay-300: #cbd5e1;
 
-    --color-ink-900: #1c221e;
-    --color-ink-700: #37423b;
-    --color-ink-500: #5b6660;
+    /* ink = slate untuk teks utama & footer (navy #0F172A) */
+    --color-ink-900: #0f172a;
+    --color-ink-700: #334155;
+    --color-ink-500: #64748b;
+
+    /* accent kuning emas #D97706 — hemat: pengumuman & garis aksen judul */
+    --color-accent: #d97706;
+    --color-accent-soft: #fef3c7;
 }
 
 @layer base {
@@ -52,7 +63,13 @@
     }
 
     body {
-        @apply bg-clay-50 text-ink-900 antialiased;
+        @apply bg-clay-50 text-base leading-[1.65] text-ink-900 antialiased;
+    }
+
+    /* Judul Plus Jakarta Sans, tracking-tight (berwibawa & modern) */
+    h1, h2, h3, h4, .font-heading {
+        font-family: var(--font-heading);
+        letter-spacing: -0.02em;
     }
 
     /* Fokus keyboard terlihat (WCAG 2.2) */
@@ -66,9 +83,9 @@
 }
 
 @layer components {
-    /* Tombol */
+    /* Tombol — area klik min 44px untuk layar sentuh (QC aksesibilitas) */
     .btn {
-        @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60;
+        @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60;
     }
     .btn-primary {
         @apply btn bg-forest-700 text-white hover:bg-forest-800 active:bg-forest-900;
@@ -162,5 +179,55 @@
 @layer utilities {
     .text-balance {
         text-wrap: balance;
+    }
+
+    /* Garis aksen kuning emas di bawah judul seksi (dipakai hemat) */
+    .section-accent::after {
+        content: '';
+        display: block;
+        width: 3rem;
+        height: 3px;
+        margin-top: 0.6rem;
+        border-radius: 9999px;
+        background: var(--color-accent);
+    }
+
+    /* Marquee info bar: teks berjalan halus, pause saat hover */
+    @keyframes marquee {
+        from { transform: translateX(0); }
+        to { transform: translateX(-50%); }
+    }
+    .marquee > span {
+        display: inline-block;
+        padding-left: 100%;
+        animation: marquee 28s linear infinite;
+    }
+    .marquee:hover > span {
+        animation-play-state: paused;
+    }
+
+    /* Toast: geser dari kanan atas */
+    @keyframes toast-in {
+        from { transform: translateX(110%); opacity: 0; }
+        to { transform: translateX(0); opacity: 1; }
+    }
+    .animate-toast-in {
+        animation: toast-in 0.3s ease-out;
+    }
+
+    /* Scroll reveal fade-up (dikendalikan Alpine Intersect) */
+    .reveal {
+        @apply transition-all duration-500 ease-out;
+    }
+    .reveal-hidden {
+        @apply translate-y-4 opacity-0;
+    }
+    .reveal-shown {
+        @apply translate-y-0 opacity-100;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .marquee > span { animation: none; }
+        .reveal { transition: none; }
     }
 }

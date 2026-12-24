@@ -61,3 +61,43 @@ if (! function_exists('indonesian_date')) {
         return $result;
     }
 }
+
+if (! function_exists('reading_minutes')) {
+    /**
+     * Estimasi waktu baca (menit) dari konten HTML, kecepatan ±200 kata/menit.
+     * Ditampilkan sebagai "3 menit baca" pada kartu & detail informasi.
+     */
+    function reading_minutes(?string $html): int
+    {
+        $words = str_word_count(strip_tags(html_entity_decode((string) $html, ENT_QUOTES, 'UTF-8')));
+
+        return max(1, (int) ceil($words / 200));
+    }
+}
+
+if (! function_exists('wa_number')) {
+    /**
+     * Bersihkan nomor WhatsApp untuk link wa.me (08xx → 62xx).
+     * Mengembalikan null bila belum diisi / masih placeholder TODO,
+     * sehingga tombol WA hanya muncul setelah nomor resmi dikonfirmasi.
+     */
+    function wa_number(?string $raw): ?string
+    {
+        $raw = trim((string) $raw);
+        if ($raw === '' || str_contains($raw, 'TODO')) {
+            return null;
+        }
+
+        $digits = preg_replace('/\D/', '', $raw);
+
+        if ($digits === null || strlen($digits) < 8) {
+            return null;
+        }
+
+        if (str_starts_with($digits, '0')) {
+            return '62'.substr($digits, 1);
+        }
+
+        return $digits;
+    }
+}

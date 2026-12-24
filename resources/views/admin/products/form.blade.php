@@ -46,12 +46,7 @@
                 <textarea id="description" name="description" rows="5" maxlength="5000" class="textarea">{{ old('description', $product->description) }}</textarea>
             </div>
             <div>
-                <label for="image" class="label">Foto Produk</label>
-                @if ($product->image)
-                    <img src="{{ FileUpload::url($product->image) }}" alt="Foto saat ini" class="mt-1 h-40 w-full rounded-xl object-cover">
-                @endif
-                <input id="image" type="file" name="image" accept=".jpg,.jpeg,.png,.webp" class="mt-2 w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-forest-100 file:px-3 file:py-2 file:text-sm file:font-semibold file:text-forest-800">
-                <p class="mt-2 text-xs text-ink-500">JPG/PNG/WebP maks 2 MB.</p>
+                @include('admin.components.image-uploader', ['name' => 'image', 'label' => 'Foto Produk', 'current' => $product->image])
             </div>
             <div class="grid grid-cols-2 gap-4">
                 <div>

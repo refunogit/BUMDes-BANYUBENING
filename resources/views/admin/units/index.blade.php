@@ -57,10 +57,7 @@
                                 <a href="{{ route('units.show', $unit) }}" target="_blank" rel="noopener" class="btn-ghost btn-sm" title="Lihat publik"><i data-lucide="external-link" class="h-4 w-4"></i></a>
                                 <a href="{{ route('admin.products.index', ['unit' => $unit->id]) }}" class="btn-ghost btn-sm" title="Kelola produk"><i data-lucide="package" class="h-4 w-4"></i></a>
                                 <a href="{{ route('admin.units.edit', $unit) }}" class="btn-ghost btn-sm" title="Edit"><i data-lucide="pencil" class="h-4 w-4"></i></a>
-                                <form method="POST" action="{{ route('admin.units.destroy', $unit) }}" onsubmit="return confirm('Hapus unit ini? Seluruh produk di dalamnya juga akan terhapus.')">
-                                    @csrf @method('DELETE')
-                                    <button type="submit" class="btn-ghost btn-sm text-red-700" title="Hapus"><i data-lucide="trash-2" class="h-4 w-4"></i></button>
-                                </form>
+                                @include('admin.components.confirm-delete', ['action' => route('admin.units.destroy', $unit), 'message' => 'Unit usaha beserta seluruh produk di dalamnya dan fotonya di server akan dihapus permanen. Lanjutkan?'])
                             </div>
                         </td>
                     </tr>

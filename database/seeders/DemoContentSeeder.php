@@ -121,5 +121,26 @@ class DemoContentSeeder extends Seeder
                 'version' => 1,
             ]);
         }
+
+        // Angka transparansi contoh (statistik_desa) — ganti dengan data resmi BUMDes.
+        $villageStats = [
+            ['Tahun Berdiri [CONTOH DEV]', now()->year - 2020, 0],
+            ['Unit Usaha Aktif [CONTOH DEV]', 4, 1],
+            ['Mitra UMKM Desa [CONTOH DEV]', 18, 2],
+            ['Laporan Terpublikasi [CONTOH DEV]', 24, 3],
+        ];
+        foreach ($villageStats as [$label, $nilai, $urutan]) {
+            \App\Models\VillageStatistic::query()->create(['label' => $label, 'nilai' => $nilai, 'urutan' => $urutan]);
+        }
+
+        // FAQ layanan contoh (layanan_faq) — ganti dengan ketentuan resmi BUMDes.
+        $faqs = [
+            ['Bagaimana cara menyewa peralatan desa? [CONTOH DEV]', 'Hubungi kantor BUMDes pada jam layanan dengan membawa KTP, isi formulir peminjaman, dan biaya sesuai ketarifan yang berlaku. (Ganti dengan ketentuan resmi.)', 0],
+            ['Bagaimana prosedur kemitraan UMKM dengan BUMDes? [CONTOH DEV]', 'Ajukan proposal sederhana usaha Anda ke sekretariat BUMDes untuk dibahas dalam rapat pengurus. (Ganti dengan ketentuan resmi.)', 1],
+            ['Bagaimana cara membayar tagihan air bersih/PAMSIMAS? [CONTOH DEV]', 'Pembayaran dilakukan di kantor BUMDes sesuai jadwal meteran bulanan. (Ganti dengan ketentuan resmi.)', 2],
+        ];
+        foreach ($faqs as [$pertanyaan, $jawaban, $urutan]) {
+            \App\Models\Faq::query()->create(['pertanyaan' => $pertanyaan, 'jawaban' => $jawaban, 'urutan' => $urutan]);
+        }
     }
 }

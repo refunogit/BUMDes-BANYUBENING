@@ -27,10 +27,12 @@ class ProfileController extends Controller
         $data = $request->validate([
             'name' => ['required', 'string', 'min:3', 'max:120'],
             'current_password' => ['required', 'current_password'],
-            'password' => ['required', 'confirmed', Password::min(10)->max(64)],
+            'password' => ['required', 'confirmed', Password::min(8)->mixedCase()->numbers()->max(64)],
         ], [
             'current_password.current_password' => 'Password saat ini tidak cocok.',
-            'password.min' => 'Password minimal 10 karakter.',
+            'password.min' => 'Password minimal 8 karakter.',
+            'password.mixedCase' => 'Password harus mengandung huruf besar dan huruf kecil.',
+            'password.numbers' => 'Password harus mengandung angka.',
         ]);
 
         $user->forceFill([

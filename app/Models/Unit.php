@@ -25,6 +25,7 @@ class Unit extends Model
         'slug',
         'short_description',
         'description',
+        'kontak_unit',
         'image',
         'is_active',
         'sort_order',

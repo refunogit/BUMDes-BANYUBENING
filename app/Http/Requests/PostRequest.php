@@ -24,11 +24,7 @@ class PostRequest extends FormRequest
             'category' => ['required', Rule::enum(PostCategory::class)],
             'excerpt' => ['nullable', 'string', 'max:300'],
             'body' => ['nullable', 'string', 'max:60000', new ValidRichText],
-            'featured_image' => [
-                Rule::when($this->isMethod('POST') || $this->boolean('replace_image'), [
-                    'nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:'.(int) config('security.upload_max_kb', 2048),
-                ], ['nullable']),
-            ],
+            'featured_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:'.(int) config('security.upload_max_kb', 2048)],
             'status' => ['required', Rule::enum(PostStatus::class)],
             'published_at' => ['nullable', 'date'],
         ];

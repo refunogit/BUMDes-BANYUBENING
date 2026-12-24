@@ -39,7 +39,7 @@ class CreateAdminCommand extends Command
 
         $password = $this->option('password');
         if (! $password) {
-            $password = password('Password (min. 10 karakter, boleh paste dari password manager)', required: true, validate: fn ($v) => strlen($v) < 10 ? 'Password minimal 10 karakter.' : null);
+            $password = password('Password (min. 8 karakter: huruf besar + kecil + angka; boleh paste)', required: true, validate: fn ($v) => preg_match('/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/', (string) $v) ? null : 'Password minimal 8 karakter dengan huruf besar, huruf kecil, dan angka.');
         }
 
         $validator = Validator::make([
@@ -50,7 +50,9 @@ class CreateAdminCommand extends Command
             'email' => ['required', 'email:rfc', 'max:150'],
             'username' => ['nullable', 'string', 'min:3', 'max:40', 'alpha_dash'],
             'role' => ['required', 'in:'.implode(',', array_column(Role::cases(), 'value'))],
-            'password' => ['required', 'string', 'min:10', 'max:64'],
+            'password' => ['required', 'string', 'min:8', 'max:64', 'regex:/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).+$/'],
+        ], [
+            'password.regex' => 'Password harus minimal 8 karakter dengan huruf besar, huruf kecil, dan angka.',
         ]);
 
         if ($validator->fails()) {

@@ -39,10 +39,7 @@
                             <div class="flex justify-end gap-2">
                                 <a href="{{ route('admin.users.edit', $user) }}" class="btn-ghost btn-sm" title="Edit"><i data-lucide="pencil" class="h-4 w-4"></i></a>
                                 @if ($user->id !== auth()->id())
-                                    <form method="POST" action="{{ route('admin.users.destroy', $user) }}" onsubmit="return confirm('Hapus pengguna ini?')">
-                                        @csrf @method('DELETE')
-                                        <button type="submit" class="btn-ghost btn-sm text-red-700" title="Hapus"><i data-lucide="trash-2" class="h-4 w-4"></i></button>
-                                    </form>
+                                    @include('admin.components.confirm-delete', ['action' => route('admin.users.destroy', $user)])
                                 @endif
                             </div>
                         </td>

@@ -36,6 +36,7 @@ class Post extends Model
         'status' => PostStatus::class,
         'category' => PostCategory::class,
         'published_at' => 'datetime',
+        'views_count' => 'integer',
     ];
 
     public function author(): BelongsTo

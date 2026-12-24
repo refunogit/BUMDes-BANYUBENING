@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\ComplaintStatus;
 use App\Enums\StatisticStatus;
 use App\Models\AuditLog;
 use App\Models\BusinessStatistic;
+use App\Models\Complaint;
 use App\Models\Message;
 use App\Models\Post;
 use App\Models\Product;
@@ -24,6 +26,7 @@ class DashboardController extends Controller
             'unreadMessages' => Message::query()->whereNull('read_at')->count(),
             'pendingStatistics' => BusinessStatistic::query()->where('status', StatisticStatus::Submitted->value)->count(),
             'draftStatistics' => BusinessStatistic::query()->where('status', StatisticStatus::Draft->value)->count(),
+            'pendingComplaints' => Complaint::query()->where('status', ComplaintStatus::Pending->value)->count(),
             'recentStatistics' => BusinessStatistic::query()->latest()->limit(5)->with('unit')->get(),
             'recentActivity' => AuditLog::query()->latest('created_at')->limit(6)->with('user:id,name')->get(),
             'recentMessages' => Message::query()->latest()->limit(5)->get(['id', 'name', 'subject', 'read_at', 'created_at']),

@@ -25,10 +25,16 @@ use Illuminate\Support\Facades\Route;
 | Login via email/username. Register tidak ada (404) sesuai AGENTS.md.
 */
 
+/*
+| Security by obscurity: URL login khusus /admin/masuk. URL lama /login
+| diarahkan ke URL khusus. Rute /register tidak ada (404).
+*/
+Route::get('/login', fn () => redirect()->route('login'))->name('login.legacy');
+
 Route::middleware('guest')->group(function () {
-    Route::get('/login', [LoginController::class, 'create'])->name('login');
+    Route::get('/admin/masuk', [LoginController::class, 'create'])->name('login');
     // Rate limit login ditangani manual di LoginController (per IP + per identitas).
-    Route::post('/login', [LoginController::class, 'store'])->name('login.attempt');
+    Route::post('/admin/masuk', [LoginController::class, 'store'])->name('login.attempt');
 });
 
 // Logout & profil tetap memerlukan auth.
@@ -63,6 +69,13 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'active'])->group(fu
     Route::resource('staff', StaffController::class)->except('show');
 
     Route::resource('documents', DocumentController::class)->except('show');
+
+    // Layanan & FAQ + Angka Transparansi (statistik_desa)
+    Route::resource('faqs', \App\Http\Controllers\Admin\FaqController::class)->only('index', 'store', 'update', 'destroy');
+    Route::resource('village-statistics', \App\Http\Controllers\Admin\VillageStatisticController::class)->only('index', 'store', 'update', 'destroy');
+
+    // Pengaduan & Aspirasi Masyarakat
+    Route::resource('complaints', \App\Http\Controllers\Admin\ComplaintController::class)->only('index', 'show', 'update', 'destroy');
 
     // Statistik (workflow persetujuan)
     Route::resource('statistics', StatisticController::class);

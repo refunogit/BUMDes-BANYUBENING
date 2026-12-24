@@ -30,7 +30,11 @@
                 @endif
                 <div class="card mt-4 p-5">
                     <h2 class="font-bold">Butuh informasi?</h2>
-                    <p class="mt-2 text-sm text-ink-500">Hubungi pengelola BUMDes untuk detail layanan unit ini.</p>
+                    @if ($unit->kontak_unit)
+                        <p class="mt-2 text-sm text-ink-700"><i data-lucide="phone" class="mr-1.5 inline h-4 w-4 text-forest-700" aria-hidden="true"></i> Kontak unit: <strong>{{ $unit->kontak_unit }}</strong></p>
+                    @else
+                        <p class="mt-2 text-sm text-ink-500">Hubungi pengelola BUMDes untuk detail layanan unit ini.</p>
+                    @endif
                     <a href="{{ route('contact') }}" class="btn-primary mt-4 w-full"><i data-lucide="mail" class="h-4 w-4"></i> Hubungi Kami</a>
                 </div>
             </aside>
