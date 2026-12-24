@@ -18,6 +18,27 @@ it('halaman beranda tampil dan berisi identitas situs', function () {
         ->assertSee('Selamat Datang di BUMDes Contoh');
 });
 
+it('publik tanpa identitas: navbar placeholder tanpa nama dan tanpa favicon sebelum superadmin mengatur', function () {
+    $this->get(route('home'))
+        ->assertOk()
+        ->assertDontSee('BANYU BENING')
+        ->assertDontSee('rel="icon"', false)
+        ->assertDontSee('/brand/logo.png', false);
+});
+
+it('nama situs & favicon tampil setelah superadmin mengisi Pengaturan', function () {
+    Setting::factory()->create(['key' => 'site_name', 'value' => 'BUMDes Contoh']);
+    Setting::factory()->create(['key' => 'favicon', 'value' => 'favicon/contoh.png']);
+    Setting::factory()->create(['key' => 'logo', 'value' => 'logo/contoh.png']);
+
+    $this->get(route('home'))
+        ->assertOk()
+        ->assertSee('BUMDes Contoh')
+        ->assertSee('rel="icon"', false)
+        ->assertSee('favicon/contoh.png', false)
+        ->assertSee('logo/contoh.png', false);
+});
+
 it('halaman utama publik semuanya dapat diakses', function () {
     $routes = [
         'about', 'units.index', 'products.index', 'posts.index',

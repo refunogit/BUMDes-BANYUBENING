@@ -1,11 +1,11 @@
 @php
-    $siteName = setting('site_name', 'BUMDes BANYU BENING');
+    $siteName = setting('site_name', '');
 @endphp
 
 <footer class="mt-16 bg-forest-900 text-forest-50">
     <div class="mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:grid-cols-2 sm:px-6 lg:grid-cols-4 lg:px-8">
         <div class="sm:col-span-2 lg:col-span-1">
-            <p class="text-lg font-bold">{{ $siteName }}</p>
+            @if ($siteName) <p class="text-lg font-bold">{{ $siteName }}</p> @endif
             <p class="mt-3 text-sm leading-relaxed text-forest-100/90">{{ setting('tagline') }}</p>
             <p class="mt-4 text-xs text-forest-100/70">{{ setting('footer_note') }}</p>
         </div>
@@ -54,7 +54,7 @@
 
     <div class="border-t border-forest-800">
         <div class="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-4 text-xs text-forest-100/80 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
-            <p>&copy; {{ date('Y') }} {{ $siteName }}. Seluruh hak cipta.</p>
+            <p>&copy; {{ date('Y') }} @if($siteName) {{ $siteName }} &middot; @endif Seluruh hak cipta.</p>
             <p><a href="{{ route('login') }}" class="underline underline-offset-2 hover:text-white">Panel pengelola</a></p>
         </div>
     </div>

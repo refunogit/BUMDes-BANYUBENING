@@ -4,11 +4,14 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', 'Beranda') | {{ setting('site_name', 'BUMDes BANYU BENING') }}</title>
-    <meta name="description" content="@yield('meta_description', setting('seo_description', 'Website profil resmi BUMDes BANYU BENING.'))">
-    @php($favicon = setting('logo') ? FileUpload::url(setting('logo')) : '/favicon.png')
-    <link rel="icon" href="{{ $favicon }}" type="image/png">
-    <link rel="apple-touch-icon" href="{{ $favicon }}">
+    <title>@yield('title', 'Beranda')@if (setting('site_name')) | {{ setting('site_name') }}@endif</title>
+    <meta name="description" content="@yield('meta_description', setting('seo_description', 'Website profil resmi BUMDes.'))">
+    {{-- Favicon WAJIB diunggah Super Admin; bila belum, tab tanpa ikon khusus --}}
+    @if (setting('favicon'))
+        @php($favicon = FileUpload::url(setting('favicon')))
+        <link rel="icon" href="{{ $favicon }}" type="image/png">
+        <link rel="apple-touch-icon" href="{{ $favicon }}">
+    @endif
     {{-- Mode gelap/terang: terapkan sebelum render agar tidak berkedip --}}
     <script>
         (function () {

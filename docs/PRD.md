@@ -1355,6 +1355,16 @@ Jangan mengarang data berikut. Tandai statusnya dan minta dari pemilik proyek.
 
 ---
 
+## 21.12 Identitas 100% Diisi Admin, Login Profesional, Uji Coba Development (Addendum v3.3.4)
+
+- **Identitas kosong sejak instalasi (menggantikan perilaku lama)**: `site_name` dan `hero_headline` default KOSONG; logo TIDAK dipakai dari file bawaan (semua referensi `/brand/logo.png` dan `/favicon.png` dihapus dari view). Super admin WAJIB mengisi lewat panel: Pengaturan → Identitas (nama situs) & Sistem (logo, **favicon — setting baru terpisah**, foto hero). Sebelum diisi: navbar & panel menampilkan ikon placeholder (sprout), tab browser tanpa favicon khusus, judul tanpa nama, footer tanpa nama. Fallback generik "BUMDes" (tanpa nama desa) hanya di teks sekunder (meta halaman, pesan WhatsApp). config APP_NAME/MAIL_FROM_NAME default 'BUMDes'.
+- **Halaman login profesional** (rewrite `admin/auth/login.blade.php`): layar terbagi — panel kiri gradient hijau dengan logo/placeholder, judul "Panel Pengelola BUMDes", 3 keunggulan (keamanan berlapis, kelola tanpa coding, data warga dijaga) + keterangan pencatatan percobaan masuk; panel kanan kartu formulir (kop logo/nama kondisional, field identitas dengan ikon, password dengan **tombol Lihat/Tutup** (Alpine), checkbox ingat saya, status & error, petunjuk CLI `bumdes:admin` + rujukan README §21, tautan kembali ke publik). `noindex,nofollow`. Semua perilaku keamanan lama tetap (rate limit 5/menit IP+identitas, pesan generik, regenerasi sesi, wajib ganti sandi pertama).
+- **Uji coba development WAJIB sebelum hosting** (aturan alur kerja): README §20 — cara menjalankan `php artisan serve` + SQLite di komputer, `APP_ENV=local/APP_DEBUG=true` hanya di komputer; checklist uji 4 kelompok (tampilan kosong → fitur via panel → keamanan/celah → catat & perbaiki), termasuk `php artisan test`, rate limit login, privasi tagihan listrik, dan pemeriksaan `storage/logs/laravel.log`.
+- **Alur penggunaan linear** (README §21): 9 langkah berurutan tanpa lompat — instal dev → buat akun `bumdes:admin` (interaktif/`--email --username --password`, reset `--force`, aturan sandi) → login pertama wajib ganti sandi → Pengaturan (urutan sub-langkah: Identitas→Sistem→Kontak→SEO→Pengumuman→Aduan→Tema→Listrik) → konten (unit→produk→berita→galeri→pengurus→dokumen→FAQ→layanan digital) → listrik → keuangan + sakelar unduh → statistik submit→approve → uji ulang → baru hosting production (env, HTTPS, cron, php-intl, backup).
+- **QC**: PublicPagesTest +2 (tanpa identitas: navbar placeholder & tanpa favicon/nama bawaan; setelah diisi: nama + favicon + logo tampil), AuthTest +1 (elemen login profesional, tanpa nama bawaan).
+
+---
+
 # 18. Riwayat Versi
 
 | Versi | Perubahan |
@@ -1370,6 +1380,7 @@ Jangan mengarang data berikut. Tandai statusnya dan minta dari pemilik proyek.
 | 3.3.1 | Addendum Layanan Digital: promosi publik pulsa/paket data, token listrik, top up e-wallet, BPJS, internet/TV kabel, top up game — informatif (bukan transaksi), CRUD superadmin + audit, seeder 8 item, seksi beranda & /layanan. |
 | 3.3.2 | Katalog Layanan Loket (desain pemilik): pencarian + chip filter (Listrik & Air, E-Wallet & Pulsa, Internet & TV, BPJS & Pajak), tanda Populer, status Tersedia/Belum Tersedia, tombol WA per layanan, panduan transaksi 3 langkah, kategori baru PDAM & pajak PBB; transfer/tarik tunai dihilangkan (belum ada). |
 | 3.3.3 | Publik kosong tanpa data contoh (seed konten dihapus), unduh infografis PDF dari publik dengan sakelar ON/OFF di Pengaturan (OFF = 404), editor teks ala Word (font, ukuran, warna, rata, daftar, tautan) di 7 form + sanitasi HtmlSanitizer v2, batas panjang naik. |
+| 3.3.4 | Identitas & branding 100% via admin (nama/hero/logo/favicon default kosong, placeholder + favicon setting baru), halaman login profesional split-screen dengan lihat-sandi, aturan uji coba development WAJIB sebelum hosting (README §20), alur penggunaan linear 9 langkah (README §21). |
 
 ---
 

@@ -7,7 +7,7 @@
     <section class="bg-forest-900 py-14 text-white">
         <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <h1 class="text-3xl font-extrabold sm:text-4xl">Tentang Kami</h1>
-            <p class="mt-3 max-w-2xl text-forest-100">Profil, visi &amp; misi, pengurus, serta legalitas {{ setting('site_name', 'BUMDes BANYU BENING') }}.</p>
+            <p class="mt-3 max-w-2xl text-forest-100">Profil, visi &amp; misi, pengurus, serta legalitas {{ setting('site_name', 'BUMDes') }}.</p>
         </div>
     </section>
 

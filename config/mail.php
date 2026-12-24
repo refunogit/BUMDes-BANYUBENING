@@ -47,7 +47,7 @@ return [
 
     'from' => [
         'address' => env('MAIL_FROM_ADDRESS', 'no-reply@contoh-bumdes.id'),
-        'name' => env('MAIL_FROM_NAME', 'BUMDes BANYU BENING'),
+        'name' => env('MAIL_FROM_NAME', 'BUMDes'),
     ],
 
     'markdown' => [

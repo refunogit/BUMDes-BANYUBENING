@@ -8,7 +8,7 @@ return [
     |--------------------------------------------------------------------------
     */
 
-    'name' => env('APP_NAME', 'BUMDes BANYU BENING'),
+    'name' => env('APP_NAME', 'BUMDes'),
 
     'env' => env('APP_ENV', 'production'),
 

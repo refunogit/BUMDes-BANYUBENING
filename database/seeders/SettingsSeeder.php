@@ -15,9 +15,9 @@ class SettingsSeeder extends Seeder
     {
         $settings = [
             // group, key, value, label, type, is_public
-            ['identity', 'site_name', 'BUMDes BANYU BENING', 'Nama situs', 'text', true],
+            ['identity', 'site_name', '', 'Nama situs (WAJIB diisi Super Admin — tampil di navbar, footer, tab browser & dokumen)', 'text', true],
             ['identity', 'tagline', 'Menggerakkan Potensi Desa, Membangun Ekonomi Bersama', 'Tagline (USULAN - belum resmi, TODO: KONFIRMASI BUMDes)', 'text', true],
-            ['identity', 'hero_headline', 'Selamat Datang di BUMDes BANYU BENING', 'Judul besar beranda', 'text', true],
+            ['identity', 'hero_headline', '', 'Judul besar beranda (kosong = tampil teks Selamat Datang saja)', 'text', true],
             ['identity', 'hero_subheadline', 'Website profil resmi: potensi desa, unit usaha, katalog produk, kegiatan, dan transparansi perkembangan BUMDes.', 'Subjudul beranda', 'textarea', true],
             ['identity', 'about_profile', 'TODO: KONFIRMASI BUMDes — isi profil BUMDes (pendirian, legalitas, kepengurusan) dari dokumen resmi sebelum dipublikasikan.', 'Profil singkat', 'textarea', true],
             ['identity', 'about_vision', 'TODO: KONFIRMASI BUMDes — visi dari dokumen resmi BUMDes.', 'Visi', 'textarea', true],
@@ -37,9 +37,10 @@ class SettingsSeeder extends Seeder
             ['contact', 'map_embed_url', '', 'URL peta (Google Maps embed) - TODO: KONFIRMASI BUMDes', 'url', true],
             ['legal', 'legal_badan_hukum', 'TODO: KONFIRMASI BUMDes — nomor & tahun SK badan hukum', 'Badan hukum', 'text', true],
             ['legal', 'legal_nib', 'TODO: KONFIRMASI BUMDes — NIB', 'NIB', 'text', true],
-            ['seo', 'seo_description', 'Website profil resmi BUMDes BANYU BENING: unit usaha, katalog produk, kegiatan, dan infografis perkembangan.', 'Meta description', 'textarea', true],
+            ['seo', 'seo_description', 'Website profil resmi BUMDes: unit usaha, katalog produk, kegiatan, dan infografis perkembangan.', 'Meta description', 'textarea', true],
             ['seo', 'seo_keywords', 'BUMDes, Banyu Bening, unit usaha desa, katalog produk desa', 'Meta keywords', 'text', true],
-            ['system', 'logo', '', 'Logo (PNG/SVG, diunggah). Bila kosong, logo bawaan /brand/logo.png dipakai', 'image', true],
+            ['system', 'logo', '', 'Logo navbar & panel admin (PNG/SVG, WAJIB diunggah Super Admin; bila kosong tampil ikon placeholder tanpa nama)', 'image', true],
+            ['system', 'favicon', '', 'Favicon / ikon tab browser (PNG 64x64 atau lebih besar, WAJIB diunggah Super Admin; bila kosong tab tanpa ikon khusus)', 'image', true],
             ['system', 'hero_image', '', 'Foto hero beranda (diunggah)', 'image', true],
             ['system', 'footer_note', 'Website profil resmi - bukan toko online. Data statistik hanya ditampilkan setelah disetujui.', 'Catatan footer', 'textarea', true],
             ['system', 'infographic_download_enabled', '0', 'Tombol Unduh Infografis (PDF) di halaman publik /infografis — ON = tombol muncul untuk pengunjung, OFF = seakan tidak pernah ada', 'toggle', false],

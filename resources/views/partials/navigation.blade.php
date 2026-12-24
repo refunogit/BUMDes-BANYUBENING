@@ -1,6 +1,6 @@
 @php
-    $siteName = setting('site_name', 'BUMDes BANYU BENING');
-    $logoUrl = setting('logo') ? FileUpload::url(setting('logo')) : '/brand/logo.png';
+    $siteName = setting('site_name', '');
+    $logoUrl = setting('logo') ? FileUpload::url(setting('logo')) : null;
 
     // Menu dikelompokkan: [label, url|null, key-group, ikon, children[]]
     $menu = [
@@ -43,9 +43,15 @@
 <header class="sticky top-0 z-50 border-b border-slate-200/70 bg-white/85 backdrop-blur-md transition-all duration-300 dark:border-slate-700/70 dark:bg-slate-900/85">
     <nav class="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8" aria-label="Navigasi utama">
         <a href="{{ route('home') }}" class="flex shrink-0 items-center gap-2.5">
-            {{-- Logo tanpa bingkai: tinggi tetap, lebar menyesuaikan gambar --}}
-            <img src="{{ $logoUrl }}" alt="Logo {{ $siteName }}" class="h-11 w-auto max-w-56 object-contain object-left">
-            <span class="sr-only">{{ $siteName }}</span>
+            {{-- Logo tanpa bingkai: WAJIB diunggah Super Admin; bila belum ada, tampil ikon placeholder tanpa nama --}}
+            @if ($logoUrl)
+                <img src="{{ $logoUrl }}" alt="Logo {{ $siteName }}" class="h-11 w-auto max-w-56 object-contain object-left">
+            @else
+                <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-forest-100 text-forest-700 dark:bg-slate-800 dark:text-emerald-400" aria-hidden="true">
+                    <i data-lucide="sprout" class="h-6 w-6"></i>
+                </span>
+            @endif
+            @if ($siteName) <span class="sr-only">{{ $siteName }}</span> @endif
         </a>
 
         {{-- Menu desktop: dropdown dengan hover halus --}}

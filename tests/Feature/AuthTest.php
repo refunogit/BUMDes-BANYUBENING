@@ -8,6 +8,17 @@ it('menampilkan halaman login', function () {
     $this->get(route('login'))->assertOk()->assertSee('Email atau Username');
 });
 
+it('halaman login tampil profesional dengan tombol lihat sandi & tanpa nama bawaan', function () {
+    $this->get(route('login'))
+        ->assertOk()
+        ->assertSee('Masuk ke Panel Pengelola')
+        ->assertSee('Email atau Username')
+        ->assertSee('Lihat sandi')
+        ->assertSee('Ingat saya di perangkat ini')
+        ->assertSee('Tidak ada pendaftaran mandiri')
+        ->assertDontSee('BANYU BENING');
+});
+
 it('route register tidak tersedia (404)', function () {
     $this->get('/register')->assertNotFound();
 });

@@ -18,7 +18,7 @@
                     <i data-lucide="sprout" class="h-4 w-4" aria-hidden="true"></i> Profil Resmi
                 </p>
                 <h1 class="text-balance text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl lg:text-5xl">
-                    {{ setting('hero_headline', 'Selamat Datang di BUMDes BANYU BENING') }}
+                    {{ setting('hero_headline', 'Selamat Datang') }}
                 </h1>
                 <p class="mt-4 max-w-2xl text-base leading-relaxed text-forest-100 sm:text-lg">
                     {{ setting('hero_subheadline') }}

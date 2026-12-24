@@ -1487,6 +1487,17 @@ Jangan mengarang data berikut. Tandai statusnya dan minta dari pemilik proyek.
 
 ---
 
+## 21.12 Peta Implementasi v3.3.4
+
+- SettingsSeeder: `site_name` & `hero_headline` value ''; +`favicon` (system, image, is_public true); label logo/favicon ditandai WAJIB diunggah.
+- View kondisional: navigation ($logoUrl null → placeholder sprout; sr-only name conditional), layouts/app (favicon hanya bila `setting('favicon')`; title conditional), layouts/admin (logo placeholder, favicon conditional, sub-line "Nama belum diatur di Pengaturan"), footer (nama & copyright conditional), home hero_headline fallback 'Selamat Datang'.
+- `admin/auth/login.blade.php` REWRITE: split-screen (aside lg:flex hidden + main), Alpine show/hide password (`:type`), ikon user/key-round di field, ornamen SVG, noindex.
+- config/app.php & config/mail.php: default 'BUMDes' generik.
+- Tests: PublicPagesTest (+tanpa identitas, +setelah diisi), AuthTest (+tampilan login profesional).
+- README: ToC +§20 (uji coba development, checklist 4 kelompok) +§21 (alur linear 9 langkah, cara bumdes:admin lengkap); PRD/AGENTS §21.12.
+
+---
+
 # 18. Riwayat Versi
 
 | Versi | Perubahan |
@@ -1502,6 +1513,7 @@ Jangan mengarang data berikut. Tandai statusnya dan minta dari pemilik proyek.
 | 3.3.1 | Layanan Digital: migration 000119, enum DigitalServiceCategory, model+policy+request+controller, route resource, partial publik (beranda+/layanan), seeder 8 item, DigitalServiceTest. |
 | 3.3.2 | Katalog loket: migration 000120 (is_popular/is_available), enum +filterGroup/filterChips +pdam_air/pajak_pbb, partial Alpine search+filter (kartu server-rendered), admin fields/badges, seeder 9 item tanpa transfer/tarik tunai, tests 8 kasus. |
 | 3.3.3 | Kosongkan seed konten; setting infographic_download_enabled + route /infografis/unduh + view print publik; Alpine wysiwyg + partial + CSS; sanitasi 6 controller; render publik raw HTML tersanitasi; tests digital/finance. |
+| 3.3.4 | Identitas kosong: seeder site_name/hero '', setting favicon, view kondisional (nav/app/admin/footer), login split-screen rewrite, default config generik, tests public/auth +3, docs README 20-21. |
 
 ---
 

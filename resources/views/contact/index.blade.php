@@ -7,7 +7,7 @@
     <section class="bg-forest-900 py-14 text-white">
         <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <h1 class="text-3xl font-extrabold sm:text-4xl">Kontak</h1>
-            <p class="mt-3 max-w-2xl text-forest-100">Hubungi pengelola {{ setting('site_name', 'BUMDes BANYU BENING') }} untuk kerja sama, pertanyaan, atau informasi.</p>
+            <p class="mt-3 max-w-2xl text-forest-100">Hubungi pengelola {{ setting('site_name', 'BUMDes') }} untuk kerja sama, pertanyaan, atau informasi.</p>
         </div>
     </section>
 

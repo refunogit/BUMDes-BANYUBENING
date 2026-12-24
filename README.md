@@ -27,6 +27,8 @@ Website profil resmi **BUMDes BANYU BENING** — informatif, transparan, mudah d
 17. [Rencana Keamanan Standar BSSN — Status Implementasi](#17-rencana-keamanan-standar-bssn--status-implementasi)
 18. [Fitur v3.3 — Panel Baru, Listrik Desa, Infografis Animasi, Tema Otomatis & Lain-lain](#18-fitur-v33--panel-baru-listrik-desa-infografis-animasi-tema-otomatis--lain-lain)
 19. [Panduan Penggunaan Bahasa Sederhana (Untuk Semua Usia)](#19-panduan-penggunaan-bahasa-sederhana-untuk-semua-usia)
+20. [Uji Coba Versi Development (WAJIB Sebelum Hosting)](#20-uji-coba-versi-development-wajib-sebelum-hosting)
+21. [Alur Lengkap dari Nol: Instalasi → Akun Admin → Isi Data (Ikuti Urutan)](#21-alur-lengkap-dari-nol-instalasi--akun-admin--isi-data-ikuti-urutan)
 
 ---
 
@@ -914,6 +916,141 @@ Addendum ini diimplementasikan penuh dan juga tercatat di `docs/PRD.md` §19 & `
 - **Website error / kosong?** Pastikan `APP_DEBUG=false` lalu cek Log Audit & log server (bagian 11). Kalau masuk `/admin` lama, akan otomatis dibawa ke panel baru.
 - **Tema hari besar tidak muncul?** Cek Pengaturan → sakelar ON? Kalau Idul Fitri yang tidak muncul, pastikan **php-intl** aktif di hosting (bagian 18.4).
 - **Minta bantuan programmer**: semua alur yang mungkin dicari ada di bagian 5 (instalasi), 9 (hosting), dan 11 (pemeliharaan).
+
+---
+
+## 20. Uji Coba Versi Development (WAJIB Sebelum Hosting)
+
+> **Aturan main:** website TIDAK boleh langsung di-hosting. Jalankan dulu di komputer sebagai **versi development**, cek semua tampilan & fitur, baru pasang di hosting. Semua yang Anda anggap kurang/bercelah bisa diperbaiki saat masih di komputer — bukan setelah publik.
+
+### 20.1 Menjalankan Versi Development di Komputer
+
+Syarat: PHP **8.3+** (aktifkan ekstensi `intl`, `gd`, `sqlite3`/`pdo_sqlite`, `mbstring`), Composer, dan Git.
+
+1. Buka terminal di folder proyek, jalankan:
+   ```
+   composer install
+   ```
+2. Salin contoh konfigurasi lalu atur kunci aplikasi:
+   ```
+   cp .env.example .env
+   php artisan key:generate
+   ```
+3. Untuk uji coba, gunakan database SQLite (tanpa perlu MySQL):
+   ```
+   set DB_CONNECTION=sqlite      (Windows CMD)
+   export DB_CONNECTION=sqlite   (Linux/Mac)
+   ```
+   atau edit langsung `.env` → `DB_CONNECTION=sqlite`, lalu buat filenya:
+   ```
+   touch database/database.sqlite      (Linux/Mac)
+   type nul > database\database.sqlite  (Windows)
+   ```
+4. Buat semua tabel:
+   ```
+   php artisan migrate
+   ```
+5. Jalankan situs versi development:
+   ```
+   php artisan serve
+   ```
+   lalu buka di browser:
+   - Website publik: `http://127.0.0.1:8000`
+   - Panel admin: `http://127.0.0.1:8000/panel-admin-bumdes/masuk`
+
+Saat `APP_ENV=local` (bawaan `.env.example`), halaman error menampilkan detail untuk membantu Anda menemukan masalah. **Mode ini hanya untuk komputer Anda** — di hosting nanti wajib `APP_ENV=production` dan `APP_DEBUG=false` (lihat §21 langkah terakhir).
+
+### 20.2 Checklist Uji Coba (Kerjakan Berurutan)
+
+**A. Cek tampilan awal (harus kosong):**
+- [ ] Beranda tampil dengan hero polos tanpa nama desa & tanpa logo (ikon placeholder) — karena nama situs, logo, favicon **wajib diisi admin** lewat panel.
+- [ ] Katalog loket, galeri, berita, produk, unit, pengurus: tampil pesan "belum ada data" — **bukan data contoh**.
+- [ ] Tab browser tanpa favicon khusus (favicon belum diunggah).
+
+**B. Cek seluruh fitur lewat panel (isi data percobaan, lalu lihat hasilnya di publik):**
+- [ ] Pengaturan: nama situs, tagline, logo, favicon, foto hero, kontak, WhatsApp, peta, running text, Google Form aduan, sakelar unduh infografis, sakelar tema hari besar.
+- [ ] Konten: kategori unit → unit → produk → berita → galeri → pengurus → dokumen → FAQ → layanan digital.
+- [ ] Pembayaran Listrik: tambah pelanggan → isi tagihan bulan berjalan → cek di `/pembayaran-listrik` dengan nama+ID.
+- [ ] Laporan Keuangan: isi 4 laporan + catatan → lihat animasi di `/infografis` → coba tombol unduh dengan sakelar ON dan OFF.
+- [ ] Statistik: input → submit → approve → angka baru tampil di publik.
+- [ ] Mode gelap/terang, dropdown navbar, carousel pengurus, jam digital, tombol WhatsApp.
+
+**C. Cek keamanan/celah:**
+- [ ] `php artisan test` — seluruh pengujian otomatis (test Idul Fitri dilewati otomatis bila ekstensi `intl` tidak ada).
+- [ ] Akses `/panel-admin-bumdes` tanpa login → dibawa ke halaman masuk.
+- [ ] 5× salah password → dibatasi (rate limit); pesan kesalahan tidak membocorkan data.
+- [ ] Tagihan listrik: nama benar + ID salah (atau sebaliknya) → ditolak dengan pesan generik.
+- [ ] Cek log error di `storage/logs/laravel.log` setelah dipakai — tidak boleh ada error berulang.
+
+**D. Catat semua yang kurang** (tampilan, kata-kata, fitur, kecurigaan celah) → perbaiki di development → ulangi checklist → baru lanjut ke hosting.
+
+---
+
+## 21. Alur Lengkap dari Nol: Instalasi → Akun Admin → Isi Data (Ikuti Urutan)
+
+> Bagian ini adalah **satu rangkaian langkah berurutan**. Kerjakan dari nomor 1 ke bawah — jangan melompat, karena setiap langkah bergantung pada langkah sebelumnya.
+
+**Langkah 1 — Pasang versi development di komputer.**
+Ikuti seluruh langkah §20.1 (`composer install` → `.env` → `key:generate` → SQLite → `migrate` → `php artisan serve`). Pastikan checklist §20.2-A lolos (tampilan kosong).
+
+**Langkah 2 — Buat akun Super Admin (username & password).**
+Di terminal (masih di folder proyek), jalankan:
+```
+php artisan bumdes:admin
+```
+Perintah ini akan **bertanya satu per satu**: nama lengkap, email, username (boleh kosong; bila diisi, username ini bisa dipakai untuk login selain email), dan password. Aturan password: **minimal 8 karakter, harus ada huruf besar + huruf kecil + angka**.
+
+Cara cepat tanpa ditanya-tanya (semua langsung lewat opsi):
+```
+php artisan bumdes:admin --name="Nama Anda" --email=admin@bumdesanda.id --username=admin --password="Rahasia123"
+```
+Catatan penting:
+- Lupa password / mau ganti? Jalankan ulang dengan `--force`:
+  ```
+  php artisan bumdes:admin --email=admin@bumdesanda.id --password="RahasiaBaru123" --force
+  ```
+- Akun pertama otomatis berperan **superadmin** (satu-satunya peran; kuasai semua menu).
+- Tidak ada pendaftaran lewat website — akun hanya bisa dibuat lewat perintah ini di server.
+
+**Langkah 3 — Login pertama & wajib ganti password.**
+Buka `http://127.0.0.1:8000/panel-admin-bumdes/masuk` → masukkan email **atau** username + password → sistem **memaksa** Anda membuat password baru (aturan sama seperti di atas) sebelum masuk dashboard. Ini wajib untuk semua akun bawaan.
+
+**Langkah 4 — Lengkapi Pengaturan situs (menu Pengaturan, urut dari atas ke bawah).**
+1. **Identitas**: nama situs (tampil di navbar/footer/tab), tagline, judul & subjudul beranda, profil/visi/misi/sambutan.
+2. **Sistem**: unggah **logo** (tampil di navbar publik & panel), **favicon** (ikon tab browser), **foto hero** beranda, catatan footer.
+3. **Kontak**: alamat, telepon, **WhatsApp** (menyalakan semua tombol WA), email, jam layanan, **URL peta Google Maps**, media sosial.
+4. **SEO**: meta description & keywords.
+5. **Pengumuman**: bilah info atas & **running text** bawah navbar.
+6. **Aduan**: tautan **Google Form** untuk tombol Bot Aduan.
+7. **Tema hari besar**: sakelar ON/OFF + 3 teks ucapan (boleh dikosongkan — otomatis).
+8. **Layanan listrik**: biaya admin bank & biaya layanan bawaan.
+Klik **Simpan Pengaturan**, lalu segarkan halaman publik untuk melihat hasilnya.
+
+**Langkah 5 — Isi konten publik (semua lewat menu samping panel).**
+1. **Kelompok Unit** (kategori) → **Unit Usaha** → **Katalog Produk**.
+2. **Berita** (tulis isi dengan editor ala Word; tekan Terbitkan bila siap).
+3. **Galeri** (buat album + deskripsi → unggah foto).
+4. **Pengurus** (nama, jabatan, deskripsi, foto — tampil di carousel Tentang).
+5. **Dokumen** (SK, profil, laporan — file publik).
+6. **Layanan & FAQ** (ketentuan layanan per pertanyaan).
+7. **Layanan Digital** (katalog loket: listrik PLN & token, pulsa, e-wallet, BPJS, PDAM, pajak PBB, dll; tandai Populer; yang belum ada = "Belum Tersedia" agar tidak tampil).
+
+**Langkah 6 — Isi modul layanan warga.**
+1. **Pembayaran Listrik → Pelanggan** (nama + ID sekali saja) → **Kelola Tagihan** (nominal bulan berjalan). Reset otomatis tiap tanggal 1 00:05 WIB (cron di hosting).
+2. **Laporan Keuangan** (pilih periode → isi Laba Rugi, Arus Kas, Neraca, Perubahan Modal + Catatan) → bila ingin warga bisa mengunduh PDF, nyalakan **"Tombol Unduh Infografis di publik"** di Pengaturan.
+
+**Langkah 7 — Isi & setujui statistik.**
+Menu **Statistik**: tambah angka per bulan/unit → **Submit** → **Approve**. Angka baru tampil di publik **setelah** disetujui.
+
+**Langkah 8 — Uji coba menyeluruh (ulangi checklist §20.2).**
+Buka semua halaman publik sebagai pengunjung. Pastikan setiap data yang Anda input tampil benar dan tidak ada error di `storage/logs/laravel.log`.
+
+**Langkah 9 — Pasang di hosting (production) HANYA setelah langkah 1–8 rapi.**
+1. Upload source code ke hosting (tanpa folder `vendor` — jalankan `composer install --no-dev` di server; lihat §9).
+2. `.env` produksi: `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL=https://domainanda.id`, HTTPS aktif, database MySQL bila dipakai, `SESSION_ENCRYPT=true`, `SESSION_SECURE_COOKIE=true` (sudah tersedia di `.env.example`).
+3. `php artisan migrate --force` lalu buat akun admin di server (Langkah 2, versi server). **Jangan** gunakan password yang sama dengan development.
+4. Aktifkan **php-intl** (deteksi Idul Fitri) dan **cron scheduler**: `php artisan schedule:run` tiap menit (reset listrik tanggal 1, backup mingguan, pemantauan versi PHP).
+5. Setelah situs online: masuk panel → Simpan Pengaturan sekali lagi (cache), lalu pantau Log Audit & Dashboard.
 
 ---
 

@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'Dashboard') | Panel Admin</title>
-    <link rel="icon" href="/favicon.png" type="image/png">
+    @if (setting('favicon')) <link rel="icon" href="{{ FileUpload::url(setting('favicon')) }}" type="image/png"> @endif
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="min-h-full bg-clay-50 dark:bg-slate-950" x-data="{ sidebarOpen: false }">
@@ -14,11 +14,17 @@
         <aside id="sidebar" class="fixed inset-y-0 left-0 z-40 w-64 -translate-x-full border-r border-clay-200 dark:border-slate-700 bg-white dark:bg-slate-900 transition-transform duration-300 lg:translate-x-0"
                :class="sidebarOpen && '!translate-x-0'" aria-label="Menu admin">
             <div class="flex h-16 items-center gap-2.5 border-b border-clay-200 dark:border-slate-700 px-5">
-                {{-- Logo tanpa bingkai --}}
-                <img src="/brand/logo.png" alt="Logo" class="h-8 w-auto max-w-40 object-contain object-left">
+                {{-- Logo WAJIB diunggah Super Admin; bila belum ada, tampil ikon placeholder --}}
+                @if (setting('logo'))
+                    <img src="{{ FileUpload::url(setting('logo')) }}" alt="Logo" class="h-8 w-auto max-w-40 object-contain object-left">
+                @else
+                    <span class="flex h-9 w-9 items-center justify-center rounded-lg bg-forest-100 text-forest-700 dark:bg-slate-800 dark:text-emerald-400" aria-hidden="true">
+                        <i data-lucide="sprout" class="h-5 w-5"></i>
+                    </span>
+                @endif
                 <div class="leading-tight">
                     <p class="font-heading text-sm font-bold">Panel Admin</p>
-                    <p class="text-xs text-ink-500 dark:text-slate-400">{{ setting('site_name', 'BUMDes') }}</p>
+                    <p class="text-xs text-ink-500 dark:text-slate-400">{{ setting('site_name') ?: 'Nama belum diatur di Pengaturan' }}</p>
                 </div>
             </div>
 
