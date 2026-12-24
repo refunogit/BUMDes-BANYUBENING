@@ -46,23 +46,23 @@
             {{-- Ringkasan tahunan --}}
             <section class="mt-8 grid gap-4 sm:grid-cols-3" aria-label="Ringkasan {{ $summary['year'] }}">
                 <div class="card p-6">
-                    <p class="text-sm font-semibold text-ink-500">Total Omzet {{ $summary['year'] }}</p>
+                    <p class="text-sm font-semibold text-ink-500 dark:text-slate-400">Total Omzet {{ $summary['year'] }}</p>
                     <p class="mt-2 text-2xl font-extrabold text-forest-700">{{ rupiah($summary['omzet']) }}</p>
                 </div>
                 <div class="card p-6">
-                    <p class="text-sm font-semibold text-ink-500">Total Pendapatan {{ $summary['year'] }}</p>
+                    <p class="text-sm font-semibold text-ink-500 dark:text-slate-400">Total Pendapatan {{ $summary['year'] }}</p>
                     <p class="mt-2 text-2xl font-extrabold text-ocean-700">{{ rupiah($summary['revenue']) }}</p>
                 </div>
                 <div class="card p-6">
-                    <p class="text-sm font-semibold text-ink-500">Total Laba {{ $summary['year'] }}</p>
-                    <p class="mt-2 text-2xl font-extrabold text-ink-900">{{ rupiah($summary['profit']) }}</p>
+                    <p class="text-sm font-semibold text-ink-500 dark:text-slate-400">Total Laba {{ $summary['year'] }}</p>
+                    <p class="mt-2 text-2xl font-extrabold text-ink-900 dark:text-slate-100">{{ rupiah($summary['profit']) }}</p>
                 </div>
             </section>
 
             {{-- Grafik bulanan --}}
             <section class="card mt-8 p-6" aria-labelledby="judul-grafik-bulanan">
                 <h2 id="judul-grafik-bulanan" class="font-bold text-lg">Tren Bulanan {{ $selectedYear }}</h2>
-                <p class="text-sm text-ink-500">Perbandingan omzet, pendapatan, dan laba per bulan (data terverifikasi).</p>
+                <p class="text-sm text-ink-500 dark:text-slate-400">Perbandingan omzet, pendapatan, dan laba per bulan (data terverifikasi).</p>
                 <div class="mt-6 h-80"><canvas id="chart-monthly" role="img" aria-label="Grafik tren bulanan omzet, pendapatan, dan laba"></canvas></div>
             </section>
 
@@ -74,8 +74,11 @@
                 </section>
             @endif
 
-            <p class="mt-6 text-xs text-ink-500">Catatan: angka mungkin belum mencakup seluruh bulan tahun berjalan — hanya periode yang telah disetujui.</p>
+            <p class="mt-6 text-xs text-ink-500 dark:text-slate-400">Catatan: angka mungkin belum mencakup seluruh bulan tahun berjalan — hanya periode yang telah disetujui.</p>
         @endif
+
+        {{-- Laporan Keuangan animasi (data dari panel admin) --}}
+        @include('statistics._finance')
     </div>
 
     @push('scripts')

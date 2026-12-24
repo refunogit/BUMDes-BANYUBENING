@@ -5,12 +5,12 @@
 
 @section('content')
     <nav class="mx-auto max-w-7xl px-4 pt-6 text-sm sm:px-6 lg:px-8" aria-label="Breadcrumb">
-        <ol class="flex flex-wrap items-center gap-2 text-ink-500">
+        <ol class="flex flex-wrap items-center gap-2 text-ink-500 dark:text-slate-400">
             <li><a href="{{ route('home') }}" class="hover:underline">Beranda</a></li>
             <li aria-hidden="true">/</li>
             <li><a href="{{ route('products.index') }}" class="hover:underline">Katalog</a></li>
             <li aria-hidden="true">/</li>
-            <li class="font-semibold text-ink-700">{{ $product->name }}</li>
+            <li class="font-semibold text-ink-700 dark:text-slate-200">{{ $product->name }}</li>
         </ol>
     </nav>
 
@@ -19,7 +19,7 @@
             @if ($product->image)
                 <img src="{{ FileUpload::url($product->image) }}" alt="{{ $product->name }}" class="w-full rounded-3xl object-cover">
             @else
-                <div class="flex aspect-[4/3] items-center justify-center rounded-3xl bg-clay-100 text-clay-300">
+                <div class="flex aspect-[4/3] items-center justify-center rounded-3xl bg-clay-100 dark:bg-slate-800 text-clay-300">
                     <i data-lucide="package" class="h-16 w-16"></i>
                 </div>
             @endif
@@ -32,16 +32,16 @@
                 <p class="mt-5 text-3xl font-extrabold text-forest-700">
                     {{ rupiah($product->price) }}
                     @if ($product->price_note)
-                        <span class="text-sm font-medium text-ink-500">/ {{ $product->price_note }}</span>
+                        <span class="text-sm font-medium text-ink-500 dark:text-slate-400">/ {{ $product->price_note }}</span>
                     @endif
                 </p>
                 <div class="prose-content mt-6">
                     {!! $product->description !!}
                 </div>
 
-                <div class="mt-6 rounded-2xl border border-clay-200 bg-white p-5 text-sm text-ink-700">
+                <div class="mt-6 rounded-2xl border border-clay-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-5 text-sm text-ink-700 dark:text-slate-200">
                     <p class="flex items-center gap-2 font-semibold"><i data-lucide="info" class="h-4 w-4 text-ocean-600"></i> Cara mendapatkan produk ini</p>
-                    <p class="mt-2 leading-relaxed text-ink-500">Katalog ini bersifat informatif (bukan toko online). Pembelian/pemesanan dilakukan langsung di lokasi unit usaha. Detail kontak: <a href="{{ route('contact') }}" class="font-semibold text-forest-700 underline underline-offset-2">halaman kontak</a>.</p>
+                    <p class="mt-2 leading-relaxed text-ink-500 dark:text-slate-400">Katalog ini bersifat informatif (bukan toko online). Pembelian/pemesanan dilakukan langsung di lokasi unit usaha. Detail kontak: <a href="{{ route('contact') }}" class="font-semibold text-forest-700 underline underline-offset-2">halaman kontak</a>.</p>
                 </div>
             </div>
         </div>

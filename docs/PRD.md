@@ -1263,6 +1263,64 @@ Jangan mengarang data berikut. Tandai statusnya dan minta dari pemilik proyek.
 
 ---
 
+---
+
+# 21. Addendum v3.3 — Panel Baru, Listrik Desa, Infografis Animasi, Tema Otomatis, Dark Mode (24 Desember 2026)
+
+> Semua item diimplementasikan pada branch kerja. Rujukan penggunaan: README bagian 18 (ringkasan teknis) dan bagian 19 (bahasa sederhana).
+
+## 21.1 URL Panel Admin Baru
+
+- Panel: /panel-admin-bumdes, login: /panel-admin-bumdes/masuk, profil: /panel-admin-bumdes/profil.
+- URL lama /admin dan /admin/* di-redirect ke panel baru; /login tetap redirect ke route login. Nama route tidak berubah (admin.*) sehingga test dan view aman.
+
+## 21.2 Pembayaran Listrik Desa
+
+- Skema data (privasi terbatas): electricity_customers (customer_code unik, name, tariff, is_active) disimpan sekali; electricity_bills (FK pelanggan, period YYYY-MM, usage_kwh, base_amount, admin_bank_fee, service_fee, fine_amount) dihapus otomatis tiap awal bulan.
+- Hitung total: saat tampil = tagihan + admin bank + biaya layanan + (denda bila hari 21-akhir). Status dari tanggal: 1-15 aktif (ikon centang hijau), 16-20 tenggang (titik kuning), 21-akhir denda (seru merah).
+- Publik /pembayaran-listrik: form nama + ID (keduanya wajib cocok; ID case-insensitive; nama dinormalisasi spasi/huruf). Pesan gagal generik. Honeypot website; regex format ID; rate limit per IP; Eloquent parameterized (anti SQL injection); render escape (anti XSS).
+- Admin: CRUD pelanggan dan tagihan (input ulang periode sama = timpa); reset manual per periode (konfirmasi) + command bumdes:electricity:reset terjadwal tanggal 1 pukul 00:05; nilai bawaan admin bank dan biaya layanan dari Pengaturan.
+
+## 21.3 Laporan Keuangan (Infografis Animasi)
+
+- Data: financial_reports (period, report_type: laba_rugi|arus_kas|neraca|perubahan_modal, item_group, label, amount nullable, is_total, urutan) + financial_notes (period, title, description, urutan). Enum FinancialReportType.
+- Admin: admin/finance CRUD lengkap + unduh admin/finance/unduh?period= -> halaman cetak (kop, tabel, catatan, TTD, auto window.print) — hanya Super Admin (policy + auth).
+- Publik /infografis: seksi animasi — bar animasi berbasis IntersectionObserver (data-bar + CSS transition), donut aset Chart.js (animasi saat masuk viewport); TANPA tombol unduh di publik.
+- Angka 100% diisi Super Admin dari laporan resmi (belum ada data = seksi tidak tampil).
+
+## 21.4 Kalender Otomatis Tema Hari Besar (Zero-Maintenance)
+
+- App\Services\SeasonalThemeService (singleton): kalender tetap Tahun Baru (31 Des-2 Jan) dan Kemerdekaan (15-19 Ags); Idul Fitri H-1 s.d. H+3 tanggal 1 Syawal via IntlDateFormatter islamic-umalqura (fallback aman bila ekstensi intl tidak ada — dua tema kalender tetap tetap berjalan). Zona Asia/Jakarta.
+- Master toggle seasonal_enabled (Pengaturan, type toggle) — OFF = terkunci Default meski sedang hari besar; status blocked tampil di dashboard.
+- Greeting 3 kolom (greeting_new_year / greeting_independence / greeting_eid) — bawaan otomatis bila kosong.
+- Tampilan publik: partials/seasonal-banner (banner gradient + ornamen SVG ringan per tema); tercabut otomatis pada 00:00 WIB hari setelah rentang.
+- QC: SeasonalThemeTest dengan Carbon::setTestNow() (1 Jan, 31 Des, 3 Jan, 17 dan 20 Ags, 10 Okt, 19/20/24 Mar 2026 untuk Idul Fitri, toggle OFF, greeting kustom).
+
+## 21.5 UI/UX Publik
+
+- Logo dan favicon resmi di public/brand/logo.png dan public/favicon.png (tanpa bingkai; navbar/admin h-11/h-8 w-auto object-contain); logo tetap bisa diganti via Pengaturan.
+- Navbar dropdown: kelompok Profil/Layanan/Informasi; desktop hover (Alpine + transition), mobile akordeon x-collapse.
+- Dark/light mode: custom-variant dark + toggle ikon (Alpine themeToggle, localStorage bumdes-theme, script anti-FOUC di head); komponen CSS (card/input/btn/badge) ber-dark:.
+- Carousel pengurus pop-out di Tentang (Alpine staffCarousel: scroll-snap + panah + modal scale-95 ke scale-100).
+- Bot Aduan: kartu bot (lucide bot) + tombol topik -> Google Form (complaint_google_form_url, Pengaturan) + tombol Chat CS via WhatsApp (wa.me) — keduanya gratis dan stabil.
+- Running text bawah navbar (ticker_text) + info bar atas (sudah ada).
+- Jam digital di hero beranda (Alpine clock, WIB, tanggal lengkap).
+
+## 21.6 Panel Admin
+
+- Lonceng notifikasi header (badge gabungan pengaduan+statistik+pesan; dropdown 3 tautan modul) + jam digital header.
+- Kartu status tema otomatis di Dashboard (Status Saat Ini: ... aktif otomatis hingga ...) + pintasan Pengaturan.
+- Sidebar: menu baru Pembayaran Listrik dan Laporan Keuangan.
+- Pengaturan: type toggle (sakelar) ditambah di SettingController dan view.
+
+## 21.7 QC dan Tests v3.3
+
+- ElectricityTest (9 kasus): lookup cocok/gagal generik, status ikon per rentang tanggal (Carbon::setTestNow 10/18/25), honeypot + regex injection, RBAC nonaktif, updateOrCreate idempotent, reset manual dan command.
+- SeasonalThemeTest (6 kasus): time-travel tema tetap dan Hijriah, toggle OFF, greeting kustom.
+- FinanceAndPanelTest (7 kasus): CRUD laporan dan catatan, unduh khusus superadmin, publik tanpa unduh, redirect /admin, login /panel-admin-bumdes/masuk, RBAC nonaktif.
+
+---
+
 # 18. Riwayat Versi
 
 | Versi | Perubahan |
@@ -1274,6 +1332,7 @@ Jangan mengarang data berikut. Tandai statusnya dan minta dari pemilik proyek.
 | 3.0 | PRD lengkap final baseline dipisahkan ke `PRD.md`; instruksi developer, AI coding agent, dan daftar skills disediakan terpisah dalam `AGENTS.md`. |
 | 3.1 | Addendum: identitas visual final (Emerald/Slate/Amber, Plus Jakarta Sans + Inter), UI/UX publik (info bar, header glassmorphism, reveal, counter, kartu berita, FAQ, floating WA), sistem pengaduan bertiket BMD-YYYY-NNN, tabel pengaduan/layanan_faq/statistik_desa, kompresi gambar otomatis, hardening keamanan (SESSION, honeypot, .htaccess, password min-8 mixedCase), dan QC 4 kategori. |
 | 3.2 | Addendum keamanan standar BSSN: indikator EOL PHP, IP whitelist, wajib ganti sandi pertama, hardening .htaccess + HSTS, sanitasi pengaduan, audit login gagal, pemantauan anomali, isolasi sesi, backup mingguan — DAN keputusan peran tunggal superadmin (menggantikan RBAC §3.2). |
+| 3.3 | Addendum v3.3: panel /panel-admin-bumdes, modul Pembayaran Listrik Desa (privasi + reset bulanan), Laporan Keuangan animasi + unduh superadmin, kalender otomatis 3 tema hari besar (Hijriah), dark mode, navbar dropdown, carousel pengurus pop-out, bot aduan Google Form, lonceng notifikasi, jam digital, logo dan favicon resmi. |
 
 ---
 

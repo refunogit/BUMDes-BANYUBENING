@@ -19,7 +19,7 @@
                     <i data-lucide="search" class="h-4 w-4"></i> Lacak
                 </button>
             </form>
-            <p class="mt-3 text-xs text-ink-500">
+            <p class="mt-3 text-xs text-ink-500 dark:text-slate-400">
                 Belum punya tiket? <a href="{{ route('complaints.create') }}" class="font-semibold text-forest-700 underline underline-offset-2">Kirim pengaduan</a> terlebih dahulu.
             </p>
         </div>
@@ -32,12 +32,12 @@
             </div>
         @elseif ($complaint)
             <div class="card mt-6 overflow-hidden">
-                <div class="border-b border-clay-200 bg-clay-50 px-6 py-4">
+                <div class="border-b border-clay-200 dark:border-slate-700 bg-clay-50 dark:bg-slate-950 px-6 py-4">
                     <div class="flex flex-wrap items-center justify-between gap-3">
                         <p class="font-heading text-lg font-extrabold tracking-wide">{{ $complaint->kode_tiket }}</p>
                         <span class="badge {{ ['menunggu' => 'badge-warning', 'diproses' => 'badge-info', 'selesai' => 'badge-success'][$complaint->status->value] }}">{{ $complaint->status->label() }}</span>
                     </div>
-                    <p class="mt-1 text-sm text-ink-500">
+                    <p class="mt-1 text-sm text-ink-500 dark:text-slate-400">
                         Kategori: {{ $complaint->kategori_aduan->label() }} · Diterima {{ indonesian_date($complaint->created_at) }}
                     </p>
                 </div>
@@ -49,10 +49,10 @@
                         @foreach (['menunggu' => 'Menunggu', 'diproses' => 'Diproses', 'selesai' => 'Selesai'] as $statusKey => $statusLabel)
                             @php($reached = $loop->index <= $reachedIndex)
                             <li class="flex flex-1 flex-col items-center gap-1.5 text-center">
-                                <span class="flex h-8 w-8 items-center justify-center rounded-full {{ $reached ? 'bg-forest-600 text-white' : 'bg-clay-200 text-ink-500' }}" aria-hidden="true">
+                                <span class="flex h-8 w-8 items-center justify-center rounded-full {{ $reached ? 'bg-forest-600 text-white' : 'bg-clay-200 text-ink-500 dark:text-slate-400' }}" aria-hidden="true">
                                     <i data-lucide="{{ $reached ? 'check' : 'circle' }}" class="h-4 w-4"></i>
                                 </span>
-                                <span class="text-xs font-semibold {{ $reached ? 'text-forest-800' : 'text-ink-500' }}">{{ $statusLabel }}</span>
+                                <span class="text-xs font-semibold {{ $reached ? 'text-forest-800' : 'text-ink-500 dark:text-slate-400' }}">{{ $statusLabel }}</span>
                             </li>
                         @endforeach
                     </ol>
@@ -63,10 +63,10 @@
                             <p class="flex items-center gap-2 text-sm font-bold text-forest-800">
                                 <i data-lucide="message-square" class="h-4 w-4"></i> Balasan resmi pengurus
                             </p>
-                            <p class="mt-2 whitespace-pre-line text-sm leading-relaxed text-ink-700">{{ $complaint->balasan_admin }}</p>
+                            <p class="mt-2 whitespace-pre-line text-sm leading-relaxed text-ink-700 dark:text-slate-200">{{ $complaint->balasan_admin }}</p>
                         </div>
                     @elseif ($complaint->status->value !== 'selesai')
-                        <p class="mt-6 rounded-xl border border-clay-200 bg-clay-50 p-4 text-sm text-ink-500">
+                        <p class="mt-6 rounded-xl border border-clay-200 dark:border-slate-700 bg-clay-50 dark:bg-slate-950 p-4 text-sm text-ink-500 dark:text-slate-400">
                             Pengaduan Anda sedang ditangani oleh pengurus BUMDes. Balasan resmi akan tampil di halaman ini.
                         </p>
                     @endif

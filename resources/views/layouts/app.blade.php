@@ -6,11 +6,25 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'Beranda') | {{ setting('site_name', 'BUMDes BANYU BENING') }}</title>
     <meta name="description" content="@yield('meta_description', setting('seo_description', 'Website profil resmi BUMDes BANYU BENING.'))">
-    <link rel="icon" href="{{ FileUpload::url(setting('logo')) ?? '/favicon.svg' }}" type="image/svg+xml">
+    @php($favicon = setting('logo') ? FileUpload::url(setting('logo')) : '/favicon.png')
+    <link rel="icon" href="{{ $favicon }}" type="image/png">
+    <link rel="apple-touch-icon" href="{{ $favicon }}">
+    {{-- Mode gelap/terang: terapkan sebelum render agar tidak berkedip --}}
+    <script>
+        (function () {
+            var theme = localStorage.getItem('bumdes-theme');
+            if (theme === 'dark' || (theme === null && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+                document.documentElement.classList.add('dark');
+            }
+        })();
+    </script>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="flex min-h-full flex-col">
+<body class="flex min-h-full flex-col bg-white dark:bg-slate-900 text-ink-900 dark:bg-slate-950 dark:text-slate-100">
     @include('partials.navigation')
+
+    {{-- Banner tema hari besar otomatis (Tahun Baru / Idul Fitri / Kemerdekaan) --}}
+    @include('partials.seasonal-banner')
 
     <main id="konten-utama" class="flex-1">
         @if (session('status'))

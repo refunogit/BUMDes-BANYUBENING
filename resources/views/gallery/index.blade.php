@@ -23,13 +23,13 @@
                         @elseif ($album->photos->first())
                             <img src="{{ FileUpload::url($album->photos->first()->image) }}" alt="Album {{ $album->title }}" class="h-48 w-full object-cover transition-transform group-hover:scale-[1.02]">
                         @else
-                            <div class="flex h-48 items-center justify-center bg-clay-100 text-clay-300">
+                            <div class="flex h-48 items-center justify-center bg-clay-100 dark:bg-slate-800 text-clay-300">
                                 <i data-lucide="images" class="h-10 w-10"></i>
                             </div>
                         @endif
                         <div class="p-5">
                             <h2 class="font-bold group-hover:text-forest-700">{{ $album->title }}</h2>
-                            <p class="mt-1 text-sm text-ink-500 line-clamp-2">{{ $album->description }}</p>
+                            <p class="mt-1 text-sm text-ink-500 dark:text-slate-400 line-clamp-2">{{ $album->description }}</p>
                             <p class="mt-3 text-xs font-semibold text-ocean-700">{{ $album->photos->count() }} foto</p>
                         </div>
                     </a>

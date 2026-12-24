@@ -99,7 +99,7 @@ class CreateAdminCommand extends Command
         ]);
 
         $this->info("Akun berhasil dibuat: {$user->email} dengan role {$user->role->label()}.");
-        $this->line('Login di: '.config('app.url').'/admin/masuk');
+        $this->line('Login di: '.config('app.url').'/panel-admin-bumdes/masuk');
         $this->line('Saat login pertama, Anda akan diminta mengganti sandi bawaan.');
 
         return self::SUCCESS;

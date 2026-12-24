@@ -5,12 +5,12 @@
 
 @section('content')
     <nav class="mx-auto max-w-7xl px-4 pt-6 text-sm sm:px-6 lg:px-8" aria-label="Breadcrumb">
-        <ol class="flex flex-wrap items-center gap-2 text-ink-500">
+        <ol class="flex flex-wrap items-center gap-2 text-ink-500 dark:text-slate-400">
             <li><a href="{{ route('home') }}" class="hover:underline">Beranda</a></li>
             <li aria-hidden="true">/</li>
             <li><a href="{{ route('posts.index') }}" class="hover:underline">Informasi</a></li>
             <li aria-hidden="true">/</li>
-            <li class="max-w-64 truncate font-semibold text-ink-700">{{ $post->title }}</li>
+            <li class="max-w-64 truncate font-semibold text-ink-700 dark:text-slate-200">{{ $post->title }}</li>
         </ol>
     </nav>
 
@@ -20,7 +20,7 @@
                 {{ $post->category->label() }}
             </span>
             <h1 class="mt-4 text-3xl font-extrabold leading-tight sm:text-4xl">{{ $post->title }}</h1>
-            <p class="mt-3 text-sm text-ink-500">
+            <p class="mt-3 text-sm text-ink-500 dark:text-slate-400">
                 Diterbitkan {{ indonesian_date($post->published_at) }} @if($post->author) oleh {{ $post->author->name }} @endif
                 · {{ reading_minutes($post->body) }} menit baca
                 @if ($post->views_count) · dibaca {{ number_format($post->views_count, 0, ',', '.') }} kali @endif
@@ -36,14 +36,14 @@
         </div>
 
         @if ($related->isNotEmpty())
-            <section class="mt-14 border-t border-clay-200 pt-8" aria-labelledby="judul-terkait">
+            <section class="mt-14 border-t border-clay-200 dark:border-slate-700 pt-8" aria-labelledby="judul-terkait">
                 <h2 id="judul-terkait" class="text-xl font-bold">Informasi Terkait</h2>
                 <ul class="mt-4 space-y-3">
                     @foreach ($related as $item)
                         <li>
-                            <a href="{{ route('posts.show', $item) }}" class="flex items-center justify-between gap-4 rounded-xl border border-clay-200 bg-white p-4 transition-shadow hover:shadow-md">
+                            <a href="{{ route('posts.show', $item) }}" class="flex items-center justify-between gap-4 rounded-xl border border-clay-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-4 transition-shadow hover:shadow-md">
                                 <span class="font-semibold">{{ $item->title }}</span>
-                                <span class="shrink-0 text-xs text-ink-500">{{ indonesian_date($item->published_at) }}</span>
+                                <span class="shrink-0 text-xs text-ink-500 dark:text-slate-400">{{ indonesian_date($item->published_at) }}</span>
                             </a>
                         </li>
                     @endforeach

@@ -29,6 +29,8 @@ class SettingsSeeder extends Seeder
             ['contact', 'contact_email', 'TODO: KONFIRMASI BUMDes — email', 'Email', 'email', true],
             ['contact', 'contact_hours', 'TODO: KONFIRMASI BUMDes — jam layanan', 'Jam layanan', 'text', true],
             ['announcement', 'info_bar_text', '', 'Bilah info atas (pengumuman penting/jadwal pelayanan; kosongkan bila tidak ada)', 'textarea', true],
+            ['announcement', 'ticker_text', '', 'Running text pengumuman di bawah navbar (marquee); kosongkan bila tidak ada', 'textarea', true],
+            ['complaint', 'complaint_google_form_url', '', 'Tautan Google Form aduan warga (gratis) — dipakai tombol Bot Aduan di publik; isi seperti https://forms.gle/xxxx', 'url', true],
             ['contact', 'social_facebook', '', 'URL Facebook (isi bila ada)', 'url', true],
             ['contact', 'social_instagram', '', 'URL Instagram (isi bila ada)', 'url', true],
             ['contact', 'social_youtube', '', 'URL YouTube (isi bila ada)', 'url', true],
@@ -37,9 +39,17 @@ class SettingsSeeder extends Seeder
             ['legal', 'legal_nib', 'TODO: KONFIRMASI BUMDes — NIB', 'NIB', 'text', true],
             ['seo', 'seo_description', 'Website profil resmi BUMDes BANYU BENING: unit usaha, katalog produk, kegiatan, dan infografis perkembangan.', 'Meta description', 'textarea', true],
             ['seo', 'seo_keywords', 'BUMDes, Banyu Bening, unit usaha desa, katalog produk desa', 'Meta keywords', 'text', true],
-            ['system', 'logo', '', 'Logo (PNG/SVG, diunggah)', 'image', true],
+            ['system', 'logo', '', 'Logo (PNG/SVG, diunggah). Bila kosong, logo bawaan /brand/logo.png dipakai', 'image', true],
             ['system', 'hero_image', '', 'Foto hero beranda (diunggah)', 'image', true],
-            ['system', 'footer_note', 'Website profil resmi - bukan toko online. Data statistik hanya ditampilkan setelah disetujui Direktur/Admin.', 'Catatan footer', 'textarea', true],
+            ['system', 'footer_note', 'Website profil resmi - bukan toko online. Data statistik hanya ditampilkan setelah disetujui.', 'Catatan footer', 'textarea', true],
+            // Tema otomatis hari besar (Zero-Maintenance Auto-Calendar)
+            ['seasonal', 'seasonal_enabled', '1', 'Mode Tema Otomatis Hari Besar (ON=1 / OFF=0): Tahun Baru, Idul Fitri, Hari Kemerdekaan', 'toggle', false],
+            ['seasonal', 'greeting_new_year', '', 'Teks ucapan Tahun Baru (bawaan otomatis bila kosong)', 'textarea', true],
+            ['seasonal', 'greeting_independence', '', 'Teks ucapan Hari Kemerdekaan (bawaan otomatis bila kosong)', 'textarea', true],
+            ['seasonal', 'greeting_eid', '', 'Teks ucapan Idul Fitri (bawaan otomatis bila kosong)', 'textarea', true],
+            // Pembayaran Listrik Desa — nilai bawaan biaya
+            ['electricity', 'electricity_admin_bank_default', '2500', 'Biaya admin bank bawaan (Rp, terisi otomatis saat input tagihan)', 'text', false],
+            ['electricity', 'electricity_service_fee_default', '0', 'Biaya layanan bawaan (Rp, terisi otomatis saat input tagihan)', 'text', false],
         ];
 
         foreach ($settings as [$group, $key, $value, $label, $type, $isPublic]) {

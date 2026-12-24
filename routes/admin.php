@@ -3,6 +3,10 @@
 use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\DocumentController;
+use App\Http\Controllers\Admin\ElectricityBillController;
+use App\Http\Controllers\Admin\ElectricityCustomerController;
+use App\Http\Controllers\Admin\FaqController;
+use App\Http\Controllers\Admin\FinancialReportController;
 use App\Http\Controllers\Admin\GalleryAlbumController;
 use App\Http\Controllers\Admin\GalleryPhotoController;
 use App\Http\Controllers\Admin\MessageController;
@@ -14,6 +18,8 @@ use App\Http\Controllers\Admin\StatisticController;
 use App\Http\Controllers\Admin\UnitCategoryController;
 use App\Http\Controllers\Admin\UnitController;
 use App\Http\Controllers\Admin\UserController;
+use App\Http\Controllers\Admin\VillageStatisticController;
+use App\Http\Controllers\Admin\ComplaintController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\ProfileController;
 use Illuminate\Support\Facades\Route;
@@ -22,32 +28,32 @@ use Illuminate\Support\Facades\Route;
 |--------------------------------------------------------------------------
 | Panel Admin (dashboard pengelolaan)
 |--------------------------------------------------------------------------
+| URL panel: /panel-admin-bumdes (keputusan pemilik produk, 24 Des 2026).
 | Login via email/username. Register tidak ada (404) sesuai AGENTS.md.
 */
 
-/*
-| Security by obscurity: URL login khusus /admin/masuk. URL lama /login
-| diarahkan ke URL khusus. Rute /register tidak ada (404).
-*/
+// URL lama /admin dan /login diarahkan ke panel baru (tanpa blank page).
+Route::get('/admin', fn () => redirect('/panel-admin-bumdes'))->name('admin.legacy');
+Route::get('/admin/{any}', fn () => redirect('/panel-admin-bumdes'))->where('any', '.*')->name('admin.legacy.any');
 Route::get('/login', fn () => redirect()->route('login'))->name('login.legacy');
 
 // Pembatasan IP opsional (BSSN): aktif hanya bila ADMIN_IP_WHITELIST di-set.
 Route::middleware('admin.ip')->group(function () {
     Route::middleware('guest')->group(function () {
-        Route::get('/admin/masuk', [LoginController::class, 'create'])->name('login');
+        Route::get('/panel-admin-bumdes/masuk', [LoginController::class, 'create'])->name('login');
         // Rate limit login ditangani manual di LoginController (per IP + per identitas).
-        Route::post('/admin/masuk', [LoginController::class, 'store'])->name('login.attempt');
+        Route::post('/panel-admin-bumdes/masuk', [LoginController::class, 'store'])->name('login.attempt');
     });
 
     // Logout & profil tetap memerlukan auth.
     Route::middleware(['auth', 'active'])->group(function () {
         Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
-        Route::get('/admin/profil', [ProfileController::class, 'edit'])->name('admin.profile');
-        Route::put('/admin/profil', [ProfileController::class, 'update'])->name('admin.profile.update');
+        Route::get('/panel-admin-bumdes/profil', [ProfileController::class, 'edit'])->name('admin.profile');
+        Route::put('/panel-admin-bumdes/profil', [ProfileController::class, 'update'])->name('admin.profile.update');
     });
 });
 
-Route::prefix('admin')->name('admin.')->middleware(['auth', 'active', 'admin.ip', 'password.changed'])->group(function () {
+Route::prefix('panel-admin-bumdes')->name('admin.')->middleware(['auth', 'active', 'admin.ip', 'password.changed'])->group(function () {
     Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
 
     // Konten
@@ -74,11 +80,29 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'active', 'admin.ip'
     Route::resource('documents', DocumentController::class)->except('show');
 
     // Layanan & FAQ + Angka Transparansi (statistik_desa)
-    Route::resource('faqs', \App\Http\Controllers\Admin\FaqController::class)->only('index', 'store', 'update', 'destroy');
-    Route::resource('village-statistics', \App\Http\Controllers\Admin\VillageStatisticController::class)->only('index', 'store', 'update', 'destroy');
+    Route::resource('faqs', FaqController::class)->only('index', 'store', 'update', 'destroy');
+    Route::resource('village-statistics', VillageStatisticController::class)->only('index', 'store', 'update', 'destroy');
 
     // Pengaduan & Aspirasi Masyarakat
-    Route::resource('complaints', \App\Http\Controllers\Admin\ComplaintController::class)->only('index', 'show', 'update', 'destroy');
+    Route::resource('complaints', ComplaintController::class)->only('index', 'show', 'update', 'destroy');
+
+    // Pembayaran Listrik Desa (pelanggan & tagihan bulanan)
+    Route::resource('electricity-customers', ElectricityCustomerController::class)
+        ->only('index', 'store', 'update', 'destroy')
+        ->parameters(['electricity_customer' => 'customer']);
+    Route::get('electricity-bills/reset', [ElectricityBillController::class, 'resetForm'])->name('electricity-bills.reset-form');
+    Route::post('electricity-bills/reset', [ElectricityBillController::class, 'reset'])->name('electricity-bills.reset');
+    Route::resource('electricity-bills', ElectricityBillController::class)
+        ->only('index', 'store', 'update', 'destroy')
+        ->parameters(['electricity_bill' => 'bill']);
+
+    // Laporan Keuangan (infografis animasi) + unduh (khusus Super Admin)
+    Route::get('finance/unduh', [FinancialReportController::class, 'download'])->name('finance.download');
+    Route::resource('finance', FinancialReportController::class)->only('index', 'store', 'update', 'destroy')
+        ->parameters(['finance' => 'report']);
+    Route::post('finance-notes', [FinancialReportController::class, 'storeNote'])->name('finance-notes.store');
+    Route::put('finance-notes/{note}', [FinancialReportController::class, 'updateNote'])->name('finance-notes.update');
+    Route::delete('finance-notes/{note}', [FinancialReportController::class, 'destroyNote'])->name('finance-notes.destroy');
 
     // Statistik (workflow persetujuan)
     Route::resource('statistics', StatisticController::class);
@@ -86,7 +110,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'active', 'admin.ip'
     Route::post('statistics/{statistic}/approve', [StatisticController::class, 'approve'])->name('statistics.approve');
     Route::post('statistics/{statistic}/reject', [StatisticController::class, 'reject'])->name('statistics.reject');
 
-    // Sistem (admin saja)
+    // Sistem (superadmin saja)
     Route::resource('users', UserController::class)->except('show');
     Route::get('settings', [SettingController::class, 'index'])->name('settings.index');
     Route::put('settings', [SettingController::class, 'update'])->name('settings.update');

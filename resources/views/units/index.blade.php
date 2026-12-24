@@ -20,7 +20,7 @@
                     </span>
                     <div>
                         <h2 id="kategori-{{ $category->id }}" class="text-xl font-bold">{{ $category->name }}</h2>
-                        <p class="text-sm text-ink-500">{{ $category->description }}</p>
+                        <p class="text-sm text-ink-500 dark:text-slate-400">{{ $category->description }}</p>
                     </div>
                 </div>
 
@@ -30,13 +30,13 @@
                             @if ($unit->image)
                                 <img src="{{ FileUpload::url($unit->image) }}" alt="{{ $unit->name }}" class="h-40 w-full object-cover transition-transform group-hover:scale-[1.02]">
                             @else
-                                <div class="flex h-40 items-center justify-center bg-clay-100 text-clay-300">
+                                <div class="flex h-40 items-center justify-center bg-clay-100 dark:bg-slate-800 text-clay-300">
                                     <i data-lucide="store" class="h-10 w-10"></i>
                                 </div>
                             @endif
                             <div class="p-5">
                                 <h3 class="font-bold group-hover:text-forest-700">{{ $unit->name }}</h3>
-                                <p class="mt-2 text-sm text-ink-500 line-clamp-2">{{ $unit->short_description }}</p>
+                                <p class="mt-2 text-sm text-ink-500 dark:text-slate-400 line-clamp-2">{{ $unit->short_description }}</p>
                             </div>
                         </a>
                     @empty

@@ -33,6 +33,8 @@ class DashboardController extends Controller
             'recentMessages' => Message::query()->latest()->limit(5)->get(['id', 'name', 'subject', 'read_at', 'created_at']),
             // BSSN: indikator siklus hidup versi PHP server.
             'phpLifecycle' => PhpLifecycle::forCurrentVersion(),
+            // Kalender otomatis tema hari besar.
+            'season' => app(\App\Services\SeasonalThemeService::class)->current(),
         ]);
     }
 }

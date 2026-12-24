@@ -20,9 +20,9 @@
                 <span class="flex-1">
                     <span class="block font-bold">{{ $document->title }}</span>
                     @if ($document->description)
-                        <span class="mt-0.5 block text-sm text-ink-500">{{ $document->description }}</span>
+                        <span class="mt-0.5 block text-sm text-ink-500 dark:text-slate-400">{{ $document->description }}</span>
                     @endif
-                    <span class="mt-1 block text-xs text-ink-500">{{ $document->type }} · {{ indonesian_date($document->published_at) }}</span>
+                    <span class="mt-1 block text-xs text-ink-500 dark:text-slate-400">{{ $document->type }} · {{ indonesian_date($document->published_at) }}</span>
                 </span>
                 <span class="badge-neutral shrink-0">PDF</span>
             </a>

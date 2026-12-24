@@ -1377,6 +1377,75 @@ Jangan mengarang data berikut. Tandai statusnya dan minta dari pemilik proyek.
 
 ---
 
+---
+
+# 21. Addendum v3.3 — Panel Baru, Listrik Desa, Infografis Animasi, Tema Otomatis, Dark Mode (24 Desember 2026)
+
+> Semua item diimplementasikan pada branch kerja. Rujukan penggunaan: README bagian 18 (ringkasan teknis) dan bagian 19 (bahasa sederhana).
+
+## 21.1 URL Panel Admin Baru
+
+- Panel: /panel-admin-bumdes, login: /panel-admin-bumdes/masuk, profil: /panel-admin-bumdes/profil.
+- URL lama /admin dan /admin/* di-redirect ke panel baru; /login tetap redirect ke route login. Nama route tidak berubah (admin.*) sehingga test dan view aman.
+
+## 21.2 Pembayaran Listrik Desa
+
+- Skema data (privasi terbatas): electricity_customers (customer_code unik, name, tariff, is_active) disimpan sekali; electricity_bills (FK pelanggan, period YYYY-MM, usage_kwh, base_amount, admin_bank_fee, service_fee, fine_amount) dihapus otomatis tiap awal bulan.
+- Hitung total: saat tampil = tagihan + admin bank + biaya layanan + (denda bila hari 21-akhir). Status dari tanggal: 1-15 aktif (ikon centang hijau), 16-20 tenggang (titik kuning), 21-akhir denda (seru merah).
+- Publik /pembayaran-listrik: form nama + ID (keduanya wajib cocok; ID case-insensitive; nama dinormalisasi spasi/huruf). Pesan gagal generik. Honeypot website; regex format ID; rate limit per IP; Eloquent parameterized (anti SQL injection); render escape (anti XSS).
+- Admin: CRUD pelanggan dan tagihan (input ulang periode sama = timpa); reset manual per periode (konfirmasi) + command bumdes:electricity:reset terjadwal tanggal 1 pukul 00:05; nilai bawaan admin bank dan biaya layanan dari Pengaturan.
+
+## 21.3 Laporan Keuangan (Infografis Animasi)
+
+- Data: financial_reports (period, report_type: laba_rugi|arus_kas|neraca|perubahan_modal, item_group, label, amount nullable, is_total, urutan) + financial_notes (period, title, description, urutan). Enum FinancialReportType.
+- Admin: admin/finance CRUD lengkap + unduh admin/finance/unduh?period= -> halaman cetak (kop, tabel, catatan, TTD, auto window.print) — hanya Super Admin (policy + auth).
+- Publik /infografis: seksi animasi — bar animasi berbasis IntersectionObserver (data-bar + CSS transition), donut aset Chart.js (animasi saat masuk viewport); TANPA tombol unduh di publik.
+- Angka 100% diisi Super Admin dari laporan resmi (belum ada data = seksi tidak tampil).
+
+## 21.4 Kalender Otomatis Tema Hari Besar (Zero-Maintenance)
+
+- App\Services\SeasonalThemeService (singleton): kalender tetap Tahun Baru (31 Des-2 Jan) dan Kemerdekaan (15-19 Ags); Idul Fitri H-1 s.d. H+3 tanggal 1 Syawal via IntlDateFormatter islamic-umalqura (fallback aman bila ekstensi intl tidak ada — dua tema kalender tetap tetap berjalan). Zona Asia/Jakarta.
+- Master toggle seasonal_enabled (Pengaturan, type toggle) — OFF = terkunci Default meski sedang hari besar; status blocked tampil di dashboard.
+- Greeting 3 kolom (greeting_new_year / greeting_independence / greeting_eid) — bawaan otomatis bila kosong.
+- Tampilan publik: partials/seasonal-banner (banner gradient + ornamen SVG ringan per tema); tercabut otomatis pada 00:00 WIB hari setelah rentang.
+- QC: SeasonalThemeTest dengan Carbon::setTestNow() (1 Jan, 31 Des, 3 Jan, 17 dan 20 Ags, 10 Okt, 19/20/24 Mar 2026 untuk Idul Fitri, toggle OFF, greeting kustom).
+
+## 21.5 UI/UX Publik
+
+- Logo dan favicon resmi di public/brand/logo.png dan public/favicon.png (tanpa bingkai; navbar/admin h-11/h-8 w-auto object-contain); logo tetap bisa diganti via Pengaturan.
+- Navbar dropdown: kelompok Profil/Layanan/Informasi; desktop hover (Alpine + transition), mobile akordeon x-collapse.
+- Dark/light mode: custom-variant dark + toggle ikon (Alpine themeToggle, localStorage bumdes-theme, script anti-FOUC di head); komponen CSS (card/input/btn/badge) ber-dark:.
+- Carousel pengurus pop-out di Tentang (Alpine staffCarousel: scroll-snap + panah + modal scale-95 ke scale-100).
+- Bot Aduan: kartu bot (lucide bot) + tombol topik -> Google Form (complaint_google_form_url, Pengaturan) + tombol Chat CS via WhatsApp (wa.me) — keduanya gratis dan stabil.
+- Running text bawah navbar (ticker_text) + info bar atas (sudah ada).
+- Jam digital di hero beranda (Alpine clock, WIB, tanggal lengkap).
+
+## 21.6 Panel Admin
+
+- Lonceng notifikasi header (badge gabungan pengaduan+statistik+pesan; dropdown 3 tautan modul) + jam digital header.
+- Kartu status tema otomatis di Dashboard (Status Saat Ini: ... aktif otomatis hingga ...) + pintasan Pengaturan.
+- Sidebar: menu baru Pembayaran Listrik dan Laporan Keuangan.
+- Pengaturan: type toggle (sakelar) ditambah di SettingController dan view.
+
+## 21.7 QC dan Tests v3.3
+
+- ElectricityTest (9 kasus): lookup cocok/gagal generik, status ikon per rentang tanggal (Carbon::setTestNow 10/18/25), honeypot + regex injection, RBAC nonaktif, updateOrCreate idempotent, reset manual dan command.
+- SeasonalThemeTest (6 kasus): time-travel tema tetap dan Hijriah, toggle OFF, greeting kustom.
+- FinanceAndPanelTest (7 kasus): CRUD laporan dan catatan, unduh khusus superadmin, publik tanpa unduh, redirect /admin, login /panel-admin-bumdes/masuk, RBAC nonaktif.
+
+## 21.8 Peta Implementasi v3.3 (untuk developer/agent)
+
+- Migration: 000117_create_electricity_tables (customers + bills; unique [customer, period]), 000118_create_financial_reports_tables (reports + notes; index [period, report_type]).
+- Routes: routes/admin.php prefix panel-admin-bumdes + legacy /admin dan /admin/{any} redirect; baru: electricity-customers, electricity-bills (+reset), finance (+finance-notes, finance/unduh); routes/web.php baru: GET/POST /pembayaran-listrik.
+- Controllers: PublicElectricity\ElectricityCheckController (normalisasi nama, RateLimiter 10/menit/IP), Admin\ElectricityCustomerController, Admin\ElectricityBillController (updateOrCreate idempotent + resetForm/reset), Admin\FinancialReportController (+notes +download/print view), PublicStatistic\StatisticController +data finance.
+- Service: SeasonalThemeService (FIXED_RANGES + eidStart() pemindai IntlDateFormatter Februari-Juni; fallback null bila intl absen); composer view layouts.app mengirim season dan tickerText; DashboardController mengirim season.
+- Frontend: resources/js/app.js + komponen clock, themeToggle, staffCarousel, financeAnim + IntersectionObserver data-bar; resources/css/app.css + custom-variant dark, .scroll-snap, [data-bar], blok .dark komponen.
+- Views baru: partials/seasonal-banner, electricity/index, statistics/_finance, admin/electricity/{customers,bills,reset}, admin/finance/{index,print}; navigation ditulis ulang (dropdown + ticker + toggle tema); admin header (bell + clock + logo) dan sidebar (menu zap/landmark).
+- Settings baru (SettingsSeeder): ticker_text, complaint_google_form_url, seasonal_enabled, greeting_* (3), electricity_admin_bank_default, electricity_service_fee_default; type baru toggle (SettingController + view).
+- Aset: public/brand/logo.png, public/favicon.png, docs/referensi/infografis-laporan-keuangan.jpeg (referensi layout; angka contoh TIDAK dipakai sebagai data).
+
+---
+
 # 18. Riwayat Versi
 
 | Versi | Perubahan |
@@ -1388,6 +1457,7 @@ Jangan mengarang data berikut. Tandai statusnya dan minta dari pemilik proyek.
 | 3.0 | Konsolidasi PRD dan panduan kerja developer/AI coding agent menjadi satu file `AGENTS.md`, termasuk skills, arsitektur, UI/UX, keamanan, database, acceptance criteria, dan tahapan implementasi. |
 | 3.1 | Addendum final + peta implementasi: tema Emerald, komponen uploader/confirm-delete/toast, sistem pengaduan (model, request, route, view), FAQ & statistik desa, FileUpload kompresi Intervention v3, hardening keamanan, dan QC 4 kategori. |
 | 3.2 | Addendum BSSN + peta implementasi: middleware admin.ip & password.changed, PhpLifecycle, AuditLog login.failed, isolasi sesi, bumdes:backup, hardening .htaccess; peran tunggal superadmin. |
+| 3.3 | Addendum v3.3 + peta implementasi: migration 000117-000118, SeasonalThemeService, ElectricityCheckController, FinancialReportController, Alpine clock/themeToggle/staffCarousel/financeAnim, dark variant Tailwind, redirect panel legacy. |
 
 ---
 

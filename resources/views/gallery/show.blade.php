@@ -5,19 +5,19 @@
 
 @section('content')
     <nav class="mx-auto max-w-7xl px-4 pt-6 text-sm sm:px-6 lg:px-8" aria-label="Breadcrumb">
-        <ol class="flex flex-wrap items-center gap-2 text-ink-500">
+        <ol class="flex flex-wrap items-center gap-2 text-ink-500 dark:text-slate-400">
             <li><a href="{{ route('home') }}" class="hover:underline">Beranda</a></li>
             <li aria-hidden="true">/</li>
             <li><a href="{{ route('gallery.index') }}" class="hover:underline">Galeri</a></li>
             <li aria-hidden="true">/</li>
-            <li class="font-semibold text-ink-700">{{ $album->title }}</li>
+            <li class="font-semibold text-ink-700 dark:text-slate-200">{{ $album->title }}</li>
         </ol>
     </nav>
 
     <div class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
         <header>
             <h1 class="text-3xl font-extrabold sm:text-4xl">{{ $album->title }}</h1>
-            <p class="mt-3 max-w-3xl text-ink-500">{{ $album->description }}</p>
+            <p class="mt-3 max-w-3xl text-ink-500 dark:text-slate-400">{{ $album->description }}</p>
         </header>
 
         @if ($album->photos->isEmpty())
@@ -30,7 +30,7 @@
                             <img src="{{ FileUpload::url($photo->image) }}" alt="{{ $photo->caption ?? $album->title }}" loading="lazy" class="h-48 w-full object-cover transition-transform hover:scale-[1.03]">
                         </button>
                         @if ($photo->caption)
-                            <figcaption class="mt-2 text-xs text-ink-500">{{ $photo->caption }}</figcaption>
+                            <figcaption class="mt-2 text-xs text-ink-500 dark:text-slate-400">{{ $photo->caption }}</figcaption>
                         @endif
                     </figure>
                 @endforeach

@@ -22,6 +22,14 @@
 
                             @if ($setting->type === 'textarea')
                                 <textarea id="setting-{{ $setting->id }}" name="settings[{{ $setting->key }}]" rows="3" class="textarea">{{ old('settings.'.$setting->key, $setting->value) }}</textarea>
+                            @elseif ($setting->type === 'toggle')
+                                <label class="flex items-center gap-3">
+                                    <input type="hidden" name="settings[{{ $setting->key }}]" value="0">
+                                    <input type="checkbox" name="settings[{{ $setting->key }}]" value="1"
+                                           {{ old('settings.'.$setting->key, $setting->value) === '1' ? 'checked' : '' }}
+                                           class="h-5 w-5 rounded border-clay-300 text-forest-700">
+                                    <span class="text-sm font-semibold">{{ old('settings.'.$setting->key, $setting->value) === '1' ? 'ON — aktif' : 'OFF — mati' }}</span>
+                                </label>
                             @elseif ($setting->type === 'image')
                                 @include('admin.components.image-uploader', [
                                     'name' => 'files['.$setting->key.']',

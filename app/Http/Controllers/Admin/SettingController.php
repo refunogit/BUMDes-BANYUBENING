@@ -58,6 +58,13 @@ class SettingController extends Controller
                 continue;
             }
 
+            // Sakelar tema otomatis (toggle): checkbox bernilai 1/0.
+            if ($setting->type === 'toggle') {
+                $setting->value = $value === '1' || $value === 1 || $value === true ? '1' : '0';
+
+                continue;
+            }
+
             $setting->value = is_string($value) ? trim($value) : $value;
         }
 

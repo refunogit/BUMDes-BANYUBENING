@@ -34,7 +34,7 @@
             @foreach ($tabs as $value => $label)
                 <a href="{{ route('posts.index', array_filter(['kategori' => $value, 'q' => $search])) }}"
                    @if (($selectedCategory ?? null) === $value) aria-current="page" @endif
-                   class="btn btn-sm {{ ($selectedCategory ?? null) === $value ? 'bg-forest-700 text-white' : 'bg-white border border-clay-200 text-ink-700 hover:bg-forest-50' }}">
+                   class="btn btn-sm {{ ($selectedCategory ?? null) === $value ? 'bg-forest-700 text-white' : 'bg-white dark:bg-slate-900 border border-clay-200 dark:border-slate-700 text-ink-700 dark:text-slate-200 hover:bg-forest-50' }}">
                     {{ $label }}
                 </a>
             @endforeach

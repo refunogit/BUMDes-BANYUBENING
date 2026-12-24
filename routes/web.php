@@ -48,6 +48,12 @@ Route::middleware(['track-visit'])->group(function () {
     // Layanan & FAQ (accordion)
     Route::get('/layanan', [\App\Http\Controllers\PublicService\ServiceController::class, 'index'])->name('services.index');
 
+    // Pembayaran Listrik Warga (lookup nama + ID pelanggan)
+    Route::get('/pembayaran-listrik', [\App\Http\Controllers\PublicElectricity\ElectricityCheckController::class, 'index'])->name('electricity.check');
+    Route::post('/pembayaran-listrik', [\App\Http\Controllers\PublicElectricity\ElectricityCheckController::class, 'check'])
+        ->middleware('throttle:contact')
+        ->name('electricity.submit');
+
     // Pengaduan & Aspirasi: anti-spam 3 pengiriman per 10 menit per IP.
     Route::get('/pengaduan', [\App\Http\Controllers\PublicComplaint\ComplaintController::class, 'create'])->name('complaints.create');
     Route::post('/pengaduan', [\App\Http\Controllers\PublicComplaint\ComplaintController::class, 'store'])

@@ -21,11 +21,11 @@
                             :aria-expanded="open === {{ $index }}"
                             class="flex w-full items-center justify-between gap-4 p-5 text-left transition-colors hover:bg-forest-50">
                         <span class="font-heading font-semibold">{{ $faq->pertanyaan }}</span>
-                        <i data-lucide="chevron-down" class="h-4 w-4 shrink-0 text-ink-500 transition-transform duration-300"
+                        <i data-lucide="chevron-down" class="h-4 w-4 shrink-0 text-ink-500 dark:text-slate-400 transition-transform duration-300"
                            :class="open === {{ $index }} && 'rotate-180'" aria-hidden="true"></i>
                     </button>
                     <div x-show="open === {{ $index }}" x-collapse x-cloak>
-                        <p class="px-5 pb-5 leading-relaxed text-ink-700">{{ $faq->jawaban }}</p>
+                        <p class="px-5 pb-5 leading-relaxed text-ink-700 dark:text-slate-200">{{ $faq->jawaban }}</p>
                     </div>
                 </div>
             @empty
@@ -35,9 +35,9 @@
             @endforelse
         </div>
 
-        <div class="mt-8 rounded-2xl border border-clay-200 bg-white p-6">
+        <div class="mt-8 rounded-2xl border border-clay-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-6">
             <h2 class="font-heading font-bold">Pertanyaan Anda belum terjawab?</h2>
-            <p class="mt-2 text-sm text-ink-500">
+            <p class="mt-2 text-sm text-ink-500 dark:text-slate-400">
                 Kirim pertanyaan melalui <a href="{{ route('contact') }}" class="font-semibold text-forest-700 underline underline-offset-2">halaman kontak</a>,
                 atau sampaikan sebagai aspirasi lewat <a href="{{ route('complaints.create') }}" class="font-semibold text-forest-700 underline underline-offset-2">formulir pengaduan &amp; aspirasi</a>.
             </p>

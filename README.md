@@ -25,6 +25,8 @@ Website profil resmi **BUMDes BANYU BENING** — informatif, transparan, mudah d
 15. [Checklist Sebelum Go-Live](#15-checklist-sebelum-go-live)
 16. [Addendum Desember 2026 — Identitas Visual, Pengaduan, FAQ, & Hardening](#16-addendum-desember-2026--identitas-visual-pengaduan-faq--hardening)
 17. [Rencana Keamanan Standar BSSN — Status Implementasi](#17-rencana-keamanan-standar-bssn--status-implementasi)
+18. [Fitur v3.3 — Panel Baru, Listrik Desa, Infografis Animasi, Tema Otomatis & Lain-lain](#18-fitur-v33--panel-baru-listrik-desa-infografis-animasi-tema-otomatis--lain-lain)
+19. [Panduan Penggunaan Bahasa Sederhana (Untuk Semua Usia)](#19-panduan-penggunaan-bahasa-sederhana-untuk-semua-usia)
 
 ---
 
@@ -70,7 +72,7 @@ Proyek ini adalah aplikasi web full-stack yang dibangun dari nol sesuai PRD & AG
 - **Kontak** — formulir pesan (rate limit + honeypot anti-spam), informasi kontak (termasuk WhatsApp resmi bila dikonfirmasi), peta embed (opsional).
 - **Sitemap.xml** otomatis untuk SEO, halaman 404/403 kustom, floating WhatsApp + back-to-top.
 
-**Panel admin** (`/admin/masuk` → `/admin`)
+**Panel admin** (`/panel-admin-bumdes/masuk` → `/panel-admin-bumdes`)
 - Dashboard ringkasan (unit, produk, berita, pesan, statistik menunggu persetujuan, **pengaduan menunggu**, aktivitas terbaru).
 - CRUD Berita/Informasi (draft → review admin → publish), upload gambar utama (drag & drop + pratinjau).
 - CRUD Kelompok Unit, Unit Usaha, Produk Katalog (harga + satuan).
@@ -254,7 +256,7 @@ php artisan bumdes:admin --email=admin@bumdesbanyubening.local \
 **Aturan password (penting, standar BSSN):**
 - Minimal **8 karakter dengan kombinasi huruf besar + huruf kecil + angka** — gunakan password manager dan simpan dengan aman.
 - Password disimpan dengan **hashing bcrypt** bawaan Laravel — tidak pernah tersimpan sebagai teks biasa, dan tidak bisa "dilihat kembali" oleh siapa pun. Lupa password = reset lewat perintah di atas.
-- Login bisa memakai **email atau username** + password di `https://domain-anda.id/admin/masuk`.
+- Login bisa memakai **email atau username** + password di `https://domain-anda.id/panel-admin-bumdes/masuk`.
 - **Wajib ganti sandi bawaan saat login pertama** — akun baru diblok ke halaman Profil sampai sandinya diganti (BSSN: penguatan kredensial).
 - Percobaan login gagal dibatasi 5×/menit per IP dan per identitas; terlampaui → terkunci sementara 60 detik (diatur `LOGIN_MAX_ATTEMPTS`). Percobaan gagal **tercatat di Log Audit**.
 
@@ -266,7 +268,7 @@ php artisan bumdes:admin --email=admin@bumdesbanyubening.local \
 
 1. Buka `https://domain-anda.id/login`.
 2. Masukkan **email atau username** dan password → **Masuk**.
-3. Setelah login Anda diarahkan ke **Dashboard admin** (`/admin`).
+3. Setelah login Anda diarahkan ke **Dashboard admin** (`/panel-admin-bumdes`).
 
 ### 7.2 Mengelola konten
 
@@ -612,7 +614,7 @@ vendor/bin/phpstan analyse
 
 Cakupan test yang tersedia (`tests/Feature/`):
 
-- **AuthTest** — halaman login `/admin/masuk`, login via email/username, password salah (pesan generik), akun nonaktif, rate limit, register 404, guard admin.
+- **AuthTest** — halaman login `/panel-admin-bumdes/masuk`, login via email/username, password salah (pesan generik), akun nonaktif, rate limit, register 404, guard admin.
 - **PublicPagesTest** — semua halaman publik, katalog (harga tampil, produk nonaktif disembunyikan, habis tetap informatif), berita draft tersembunyi, kontak + honeypot, statistik hanya setelah approved, sitemap.
 - **StatisticWorkflowTest** — workflow statistik (draft → submitted → approved), penolakan wajib alasan, versioning versi approved, audit log login, RBAC akun nonaktif ditolak.
 - **ComplaintTest** — kirim pengaduan → kode tiket `BMD-YYYY-NNN` → lacak publik (tanpa identitas pelapor bocor); honeypot ditolak; throttle 3/10 menit/IP; admin ubah status + balasan muncul di pelacakan; RBAC modul pengaduan.
@@ -625,7 +627,7 @@ Cakupan test yang tersedia (`tests/Feature/`):
 | Kategori | Cara menguji | Target |
 |---|---|---|
 | Fungsional E2E | alur publikasi konten; kirim pengaduan → tiket → lacak → balas; unggah gambar (kompresi) → ganti → hapus record (file fisik ikut hilang) | semua alur sukses tanpa error log |
-| Keamanan | `/register` 404; login hanya di `/admin/masuk`; 6 login gagal diblokir; honeypot pengaduan ditolak; upload `.php` ditolak (validasi MIME); lihat sumber halaman untuk cek header | semua lolos |
+| Keamanan | `/register` 404; login hanya di `/panel-admin-bumdes/masuk`; 6 login gagal diblokir; honeypot pengaduan ditolak; upload `.php` ditolak (validasi MIME); lihat sumber halaman untuk cek header | semua lolos |
 | Performa | DevTools → throttling **Slow 3G** + disable cache; refresh beranda | LCP/muat < 3 detik; CSS build < 35 KB (`ls -la public/build/assets/*.css`) |
 | Responsivitas & aksesibilitas | buka 360/768/1366 px tanpa overflow horizontal; tabel admin digulir (`overflow-x-auto`); cek kontras & ukuran tombol | kontras ≥ 4.5:1; tombol ≥ 44×44 px |
 
@@ -635,7 +637,7 @@ Cakupan test yang tersedia (`tests/Feature/`):
 
 ```
 ├── app/
-│   ├── Console/Commands/ # CreateAdminCommand (bumdes:admin), ProfileCommand (bumdes:profile), BackupCommand (bumdes:backup)
+│   ├── Console/Commands/ # CreateAdminCommand, ProfileCommand, BackupCommand, ElectricityResetCommand
 │   ├── Enums/            # Role, PostCategory, PostStatus, ProductStatus, StatisticPeriod, StatisticStatus, ComplaintStatus, ComplaintCategory
 │   ├── Http/
 │   │   ├── Controllers/  # Admin/, Auth/, Public*/ , SitemapController (streaming)
@@ -648,7 +650,7 @@ Cakupan test yang tersedia (`tests/Feature/`):
 │   │   └── Traits/GeneratesSlug.php   # slug otomatis (tanpa paket eksternal)
 │   ├── Policies/         # RBAC berbasis role
 │   ├── Providers/        # AppServiceProvider (rate limiter, composer view)
-│   ├── Services/         # StatisticService (agregasi infografis)
+│   ├── Services/         # StatisticService (agregasi), SeasonalThemeService (kalender hari besar)
 │   └── Support/          # HtmlSanitizer, FileUpload (kompresi Intervention), Profiler, helpers.php
 ├── config/               # app, auth, database, security, profiling, ...
 ├── database/
@@ -709,7 +711,7 @@ Peta perencanaan keamanan mengacu standar BSSN, diterapkan sesuai keputusan pemi
 
 | Item BSSN | Status |
 |---|---|
-| Penyembunyian rute masuk standar | ✅ `/login` diarahkan (redirect) ke **`/admin/masuk`**; `register` tidak ada (404) |
+| Penyembunyian rute masuk standar | ✅ `/login` diarahkan (redirect) ke **`/panel-admin-bumdes/masuk`**; `register` tidak ada (404) |
 | Penghapusan pendaftaran mandiri | ✅ Tanpa route registrasi; akun dibuat CLI `bumdes:admin` |
 | Enkripsi jalur komunikasi (HTTPS/TLS) | ✅ Blok redirect HTTPS siap aktif di `public/.htaccess` + README §10; cookie `SESSION_SECURE_COOKIE=true` |
 | Pembatasan IP opsional (whitelist) | ✅ `ADMIN_IP_WHITELIST` (IP lengkap / CIDR / prefix) → middleware `admin.ip` melindungi halaman login **dan** seluruh panel; kosong = mati |
@@ -777,7 +779,7 @@ Addendum ini diimplementasikan penuh dan juga tercatat di `docs/PRD.md` §19 & `
 - Form admin memakai komponen drag & drop + pratinjau dimensi/ukuran.
 
 **Hardening keamanan**
-- Login hanya di **`/admin/masuk`**; `/login` redirect; tanpa registrasi.
+- Login hanya di **`/panel-admin-bumdes/masuk`**; `/login` redirect; tanpa registrasi.
 - Password: `Password::min(8)->mixedCase()->numbers()` (validasi user/profil & `bumdes:admin`).
 - `SESSION_ENCRYPT=true`, `SESSION_SECURE_COOKIE=true`, `SESSION_LIFETIME=60` (di `.env.example`).
 - Log `last_login_at` + IP tiap login; throttle login 5/menit; throttle pengaduan 3/10 menit.
@@ -787,6 +789,108 @@ Addendum ini diimplementasikan penuh dan juga tercatat di `docs/PRD.md` §19 & `
 **Kualitas**
 - Test Pest baru: `ComplaintTest`, `FaqAndVillageStatisticTest` (+ suite lama).
 - QC 4 kategori (fungsional, keamanan, performa, responsivitas/aksesibilitas) — checklist di bagian 13.
+
+---
+
+## 18. Fitur v3.3 — Panel Baru, Listrik Desa, Infografis Animasi, Tema Otomatis & Lain-lain
+
+### 18.1 URL Panel Baru `/panel-admin-bumdes`
+
+- Dashboard admin pindah ke **`https://domain-anda.id/panel-admin-bumdes`**, login di **`/panel-admin-bumdes/masuk`**, profil di `/panel-admin-bumdes/profil`.
+- URL lama `/admin` dan `/login` **otomatis dialihkan** — tidak ada halaman kosong.
+
+### 18.2 Pembayaran Listrik Warga
+
+**Cara kerja ringkas:**
+1. Super Admin daftarkan pelanggan **sekali saja** (nama + ID pelanggan + tarif/daya). Nama & ID tersimpan permanen, tidak perlu diketik ulang tiap bulan.
+2. Tiap bulan admin cukup mengisi nominal: pemakaian (KWH), tagihan listrik, admin bank, biaya layanan, denda. **Admin bank & biaya layanan otomatis terisi dari nilai bawaan di Pengaturan.**
+3. Warga membuka `/pembayaran-listrik`, mengetik **nama + ID pelanggan**, lalu total tagihan tampil otomatis.
+4. **Status berubah sendiri sesuai tanggal:** tanggal 1–15 = 🟢 Masa Aktif (ikon centang hijau), 16–20 = 🟡 Masa Tenggang (lingkaran kuning), 21–akhir = 🔴 Masa Denda (tanda seru merah, denda ikut ditambah ke total).
+5. **Reset otomatis tanggal 1 pukul 00:05 WIB** — tagihan bulan lama terhapus; data pelanggan tetap. Bisa juga manual: panel → Pembayaran Listrik → Reset Bulanan.
+
+**Privasi & keamanan:** hanya **nama + ID pelanggan** yang disimpan (tanpa KTP/alamat); tagihan hanya tampil bila nama & ID **keduanya cocok** (orang lain tidak bisa mengintip); pesan gagal generik (tidak membocorkan ID mana yang benar); rate limit per IP; honeypot anti-bot; query memakai Eloquent (parameterized — aman dari SQL injection); regex membatasi format ID.
+
+### 18.3 Laporan Keuangan (Infografis Animasi)
+
+- Panel → **Laporan Keuangan**: CRUD lengkap 4 laporan (Laba Rugi, Arus Kas, Neraca, Perubahan Modal) + Catatan atas Laporan, per periode bulanan. Angka wajib dari laporan resmi BUMDes.
+- **Publik** (`/infografis`): animasi saat di-scroll — angka & bar (balok) menyala perlahan, donut (lingkaran) aset berputar halus. **Tidak ada tombol unduh di publik.**
+- **Unduh/Cetak PDF**: hanya Super Admin — panel → Laporan Keuangan → tombol "Unduh / Cetak PDF" (dialog cetak browser; pilih *Save as PDF*). Berisi kop, keempat laporan, catatan, dan kolom tanda tangan.
+
+### 18.4 Kalender Otomatis Tema Hari Besar (Zero-Maintenance)
+
+- **Service** `SeasonalThemeService` menghitung sendiri (zona Asia/Jakarta, 00:00 WIB):
+  - **Tahun Baru**: 31 Des – 2 Jan (kembali normal 3 Jan).
+  - **Hari Kemerdekaan RI**: 15 Ags – 19 Ags (normal 20 Ags).
+  - **Idul Fitri**: H-1 s.d. H+3 tanggal 1 Syawal — terdeteksi otomatis via kalender Hijriah Umm al-Qura (butuh ekstensi **php-intl** aktif di hosting; bila tidak ada, dua tema lain tetap berjalan).
+- **Panel admin**: Pengaturan → sakelar ON/OFF satu tombol + 3 kolom teks ucapan (bawaan terisi otomatis, boleh diedit) + kartu status real-time di Dashboard ("Status Saat Ini: Tema Hari Kemerdekaan Aktif Otomatis hingga 19 Agustus").
+- Banner ucapan + ornamen pinggir SVG ringan muncul/menghilang sendiri — tanpa sentuhan admin sepanjang tahun.
+
+### 18.5 UI/UX Publik Baru
+
+| Fitur | Keterangan |
+|---|---|
+| **Logo & favicon resmi** | Logo bawaan `public/brand/logo.png` di navbar publik & admin (tanpa bingkai); favicon `public/favicon.png`. Bisa diganti unggahan sendiri di Pengaturan → Logo |
+| **Navbar dropdown** | Menu dikelompokkan: Profil ▾ (Tentang, Dokumen), Layanan ▾ (Unit Usaha, Katalog, **Pembayaran Listrik**, Layanan & FAQ), Informasi ▾ (Berita, Galeri, Infografis) — dropdown hover halus di desktop, akordeon di HP |
+| **Dark/light mode** | Ikon bulan/matahari di navbar; tersimpan di perangkat pengunjung; seluruh halaman publik ikut menyesuaikan |
+| **Carousel pengurus** | Halaman Tentang → tab Pengurus: kartu foto geser (scroll-snap) + tombol panah; **klik foto → pop-out** (kartu membesar seperti timbul) menampilkan foto besar + jabatan + bio |
+| **Bot Aduan (gratis)** | Tombol bot mengambang → kartu pilihan topik → membuka **Google Form aduan** (link diisi Super Admin di Pengaturan; gratis & stabil tanpa batasan); tersedia juga tombol "Chat CS via WhatsApp" (`wa.me` — juga gratis, tanpa API berbayar) |
+| **Running text bawah navbar** | Pengumuman berjalan di bawah navbar — isi di Pengaturan → "Running text pengumuman" |
+| **Jam digital** | Beranda: jam-jam-menit-detik WIB live dengan tanggal lengkap |
+| **Info bar atas** | Tetap ada (pengumuman/jadwal layanan) |
+
+### 18.6 Panel Admin Baru
+
+| Fitur | Keterangan |
+|---|---|
+| **Lonceng notifikasi 🔔** | Header panel: jumlah gabungan pengaduan menunggu + statistik menunggu + pesan belum dibaca; dropdown dengan tautan langsung ke modul terkait |
+| **Jam digital** | Jam-menit-detik WIB live di header panel |
+| **Status tema otomatis** | Kartu status kalender hari besar di Dashboard + pintasan ke Pengaturan |
+| **CRUD Pembayaran Listrik** | Pelanggan & tagihan bulanan lengkap + tombol reset |
+| **CRUD Laporan Keuangan** | Empat laporan + catatan per periode + unduh PDF |
+| **Upload gambar/hero** | Pengaturan → Logo & Foto hero beranda (drag & drop, terkompresi otomatis) |
+| **Alamat Maps** | Pengaturan → "URL peta (Google Maps embed)" — tampil di halaman Kontak |
+
+### 18.7 Catatan Teknis v3.3
+
+- Tabel baru: `electricity_customers`, `electricity_bills`, `financial_reports`, `financial_notes` + `users.password_changed_at`.
+- Command baru: `bumdes:electricity:reset` (terjadwal tanggal 1, 00:05 WIB).
+- Middleware/route: prefix panel `panel-admin-bumdes`, redirect legacy `/admin`.
+- Komponen Alpine baru: `clock` (jam digital), `themeToggle` (dark mode), `staffCarousel` (carousel + pop-out), `financeAnim` (infografis).
+- Tailwind: `@custom-variant dark` + komponen CSS ber-`dark:` sehingga seluruh halaman publik mendukung mode gelap.
+- CDN/paket: Chart.js & Alpine tetap dibundel via Vite (lebih cepat & aman daripada CDN pihak ketiga); kalender Hijriah pakai `IntlDateFormatter` bawaan PHP (tanpa paket tambahan).
+
+---
+
+## 19. Panduan Penggunaan Bahasa Sederhana (Untuk Semua Usia)
+
+> Bagian ini ditulis dengan kata-kata paling mudah. Panduan di atas lebih teknis; bagian ini cukup untuk langsung pakai.
+
+### A. Kalau Anda **warga desa** (pengunjung website)
+
+1. **Buka alamat website** BUMDes dengan HP atau komputer.
+2. **Ingin tahu produk dan harga?** Tekan menu **Layanan ▾ → Katalog Produk**. Produk dengan tulisan **hijau "Tersedia"** masih ada; yang **merah "Habis"** sedang kosong.
+3. **Ingin cek tagihan listrik?** Tekan **Layanan ▾ → Pembayaran Listrik**. Ketik **nama Anda** dan **ID pelanggan Anda** (ada di kartu anggota atau nota bulan lalu), lalu tekan tombol **"Lihat Tagihan Saya"**. Angka total langsung muncul, beserta status: **centang hijau** (masa aktif, tanggal 1–15), **titik kuning** (masa tenggang, 16–20), atau **tanda seru merah** (masa denda, 21 ke atas — denda sudah dihitung).
+4. **Ingin menyampaikan keluhan/saran?** Tekan tombol **bot hijau** di pojok kanan bawah layar, pilih keluhan, isi Google Form yang terbuka. Atau tekan **tombol WhatsApp** untuk mengobrol langsung dengan petugas.
+5. **Layar terasa silau di malam hari?** Tekan ikon **bulan 🌙** di pojok kanan atas — seluruh halaman berubah gelap. Tekan lagi untuk kembali terang.
+6. **Melihat gambar pengurus?** Buka **Profil ▾ → Tentang Kami → tab Pengurus**. Ketuk fotonya, foto akan membesar seperti timbul.
+7. **Melihat laporan uang BUMDes?** Buka **Informasi ▾ → Infografis**. Grafiknya bergerak sendiri saat halaman digulir.
+
+### B. Kalau Anda **Super Admin** (pengelola dashboard)
+
+1. **Masuk ke dashboard**: buka `/panel-admin-bumdes/masuk`, ketik email atau username + password. Login pertama kali → **wajib ganti password** dulu.
+2. **Lihat perintah penting**: angka di **lonceng 🔔** artinya ada tugas menunggu (pengaduan, statistik, pesan). Klik loncengnya untuk membuka.
+3. **Isi tagihan listrik tiap bulan**: menu **Pembayaran Listrik → Kelola Tagihan**. Pilih pelanggan (namanya sudah ada), isi angkanya, simpan. *Tanggal 1 otomatis dibersihkan.*
+4. **Isi laporan keuangan**: menu **Laporan Keuangan**, pilih periode, isi baris angkanya (laba rugi, arus kas, neraca, perubahan modal, catatan). Tekan **Unduh / Cetak PDF** kalau perlu arsip.
+5. **Kelola konten website** (berita, produk, galeri, pengurus, dokumen, FAQ, angka transparansi): semua ada di menu samping, tinggal klik **Tambah**, isi form, **Simpan**. Semua foto yang diunggah otomatis dipadatkan supaya website tetap cepat.
+6. **Atur pengumuman berjalan, link Google Form aduan, nomor WhatsApp, peta, logo, foto besar beranda**: menu **Pengaturan**.
+7. **Tema hari besar** (Tahun Baru, Idul Fitri, 17-an): otomatis! Kalau ingin mematikan: **Pengaturan → Mode Tema Otomatis Hari Besar → OFF**.
+
+### C. Kalau terjadi masalah
+
+- **Lupa password?** Jalankan `php artisan bumdes:admin --email=email-anda --force` di server (bagian 6).
+- **Website error / kosong?** Pastikan `APP_DEBUG=false` lalu cek Log Audit & log server (bagian 11). Kalau masuk `/admin` lama, akan otomatis dibawa ke panel baru.
+- **Tema hari besar tidak muncul?** Cek Pengaturan → sakelar ON? Kalau Idul Fitri yang tidak muncul, pastikan **php-intl** aktif di hosting (bagian 18.4).
+- **Minta bantuan programmer**: semua alur yang mungkin dicari ada di bagian 5 (instalasi), 9 (hosting), dan 11 (pemeliharaan).
 
 ---
 

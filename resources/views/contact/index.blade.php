@@ -18,31 +18,31 @@
                 <ul class="mt-4 space-y-4 text-sm">
                     <li class="flex gap-3">
                         <i data-lucide="map-pin" class="h-5 w-5 shrink-0 text-forest-700" aria-hidden="true"></i>
-                        <span class="text-ink-700">{{ setting('contact_address', 'Alamat belum dikonfirmasi — TODO: KONFIRMASI BUMDes') }}</span>
+                        <span class="text-ink-700 dark:text-slate-200">{{ setting('contact_address', 'Alamat belum dikonfirmasi — TODO: KONFIRMASI BUMDes') }}</span>
                     </li>
                     <li class="flex gap-3">
                         <i data-lucide="phone" class="h-5 w-5 shrink-0 text-forest-700" aria-hidden="true"></i>
-                        <span class="text-ink-700">{{ setting('contact_phone', 'Telepon belum dikonfirmasi') }}</span>
+                        <span class="text-ink-700 dark:text-slate-200">{{ setting('contact_phone', 'Telepon belum dikonfirmasi') }}</span>
                     </li>
                     @if (wa_number(setting('contact_whatsapp')))
                         <li class="flex gap-3">
                             <i data-lucide="message-circle" class="h-5 w-5 shrink-0 text-forest-700" aria-hidden="true"></i>
-                            <span class="text-ink-700">WhatsApp: {{ setting('contact_whatsapp') }}</span>
+                            <span class="text-ink-700 dark:text-slate-200">WhatsApp: {{ setting('contact_whatsapp') }}</span>
                         </li>
                     @endif
                     <li class="flex gap-3">
                         <i data-lucide="mail" class="h-5 w-5 shrink-0 text-forest-700" aria-hidden="true"></i>
-                        <span class="text-ink-700">{{ setting('contact_email', 'Email belum dikonfirmasi') }}</span>
+                        <span class="text-ink-700 dark:text-slate-200">{{ setting('contact_email', 'Email belum dikonfirmasi') }}</span>
                     </li>
                     <li class="flex gap-3">
                         <i data-lucide="clock" class="h-5 w-5 shrink-0 text-forest-700" aria-hidden="true"></i>
-                        <span class="text-ink-700">{{ setting('contact_hours', 'Jam layanan belum dikonfirmasi') }}</span>
+                        <span class="text-ink-700 dark:text-slate-200">{{ setting('contact_hours', 'Jam layanan belum dikonfirmasi') }}</span>
                     </li>
                 </ul>
             </div>
 
             @if (setting('map_embed_url'))
-                <div class="overflow-hidden rounded-2xl border border-clay-200">
+                <div class="overflow-hidden rounded-2xl border border-clay-200 dark:border-slate-700">
                     <iframe src="{{ setting('map_embed_url') }}" class="h-72 w-full" title="Peta lokasi" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
                 </div>
             @endif
@@ -51,7 +51,7 @@
         <div class="lg:col-span-2">
             <div class="card p-6 sm:p-8">
                 <h2 class="font-bold text-lg">Kirim Pesan</h2>
-                <p class="mt-1 text-sm text-ink-500">Kami akan merespons pesan Anda secepatnya.</p>
+                <p class="mt-1 text-sm text-ink-500 dark:text-slate-400">Kami akan merespons pesan Anda secepatnya.</p>
 
                 <form method="POST" action="{{ route('contact.store') }}" class="mt-6 grid gap-5 sm:grid-cols-2">
                     @csrf

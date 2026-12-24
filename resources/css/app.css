@@ -12,6 +12,9 @@
 @import '@fontsource-variable/plus-jakarta-sans';
 @import 'tailwindcss';
 
+/* Mode gelap berbasis class .dark di <html> (dipilih pengunjung, bukan sistem). */
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
     --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
     --font-heading: 'Plus Jakarta Sans Variable', 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
@@ -230,4 +233,42 @@
         .marquee > span { animation: none; }
         .reveal { transition: none; }
     }
+
+    /* Carousel pengurus: geser halus per kartu */
+    .scroll-snap {
+        scroll-snap-type: x mandatory;
+        scrollbar-width: thin;
+        scrollbar-color: theme('colors.forest.300') transparent;
+    }
+    .scroll-snap > * { scroll-snap-align: start; }
+
+    /* Bar animasi infografis laporan keuangan */
+    [data-bar] {
+        width: 0%;
+        transition: width 1.1s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Kartu pop-out (foto pengurus dibesarkan) */
+    .pop-card { will-change: transform; }
+
+    /* ---- Mode gelap: komponen umum ikut menyesuaikan ---- */
+    .dark .card {
+        @apply bg-slate-900 border-slate-700;
+    }
+    .dark .input, .dark .textarea, .dark .select {
+        @apply bg-slate-800 border-slate-600 text-slate-100;
+    }
+    .dark .input:focus, .dark .textarea:focus, .dark .select:focus {
+        @apply ring-emerald-500/40 border-emerald-500;
+    }
+    .dark .label { @apply text-slate-300; }
+    .dark .btn-ghost { @apply text-slate-200 hover:bg-slate-800; }
+    .dark .btn-outline { @apply border-slate-600 text-slate-200 hover:bg-slate-800 hover:border-emerald-500; }
+    .dark .badge-warning { @apply bg-amber-900/40 text-amber-300 ring-amber-600/40; }
+    .dark .badge-info { @apply bg-sky-900/40 text-sky-300 ring-sky-600/40; }
+    .dark .badge-success { @apply bg-emerald-900/40 text-emerald-300 ring-emerald-600/40; }
+    .dark .badge-danger { @apply bg-red-900/40 text-red-300 ring-red-600/40; }
+    .dark .badge-neutral { @apply bg-slate-800 text-slate-300 ring-slate-600/40; }
+    .dark .section-title { @apply text-slate-100; }
+    .dark .todo-placeholder { @apply border-slate-700 bg-slate-900 text-slate-400; }
 }

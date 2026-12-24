@@ -17,6 +17,10 @@ Schedule::command('model:prune --model=App\\Models\\AuditLog --days=730')->weekl
 // Pastikan cron server aktif: * * * * * php artisan schedule:run (README §Pemeliharaan).
 Schedule::command('bumdes:backup')->weeklyOn(0, '01:00');
 
+// Privasi warga — tagihan listrik bulan lama terhapus otomatis tiap awal bulan
+// (data pelanggan tetap). Berjalan 00:05 WIB tanggal 1.
+Schedule::command('bumdes:electricity:reset')->monthlyOn(1, '00:05');
+
 // Hapus pesan kontak masuk spam (terbaca & lebih tua dari 6 bulan).
 Schedule::call(function () {
     \App\Models\Message::where('read_at', '<=', now()->subMonths(6))->delete();

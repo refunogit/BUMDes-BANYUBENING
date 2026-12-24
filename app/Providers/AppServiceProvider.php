@@ -16,7 +16,8 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        //
+        // Kalender otomatis tema hari besar (Zero-Maintenance Auto-Calendar).
+        $this->app->singleton(\App\Services\SeasonalThemeService::class);
     }
 
     public function boot(): void
@@ -28,6 +29,9 @@ class AppServiceProvider extends ServiceProvider
 
         // Bagikan identitas & pengaturan situs ke seluruh view publik.
         view()->composer(['layouts.app', 'partials.footer', 'partials.navigation', 'contact.index'], function (View $view) {
+            // Tema hari besar otomatis + running text bawah navbar.
+            $view->with('season', app(\App\Services\SeasonalThemeService::class)->current());
+            $view->with('tickerText', \App\Models\Setting::get('ticker_text', ''));
             $settings = Setting::all()->filter(fn ($s) => $s->is_public);
             $view->with('siteSettings', $settings->mapWithKeys(fn ($s) => [$s->key => $s->value]));
         });

@@ -26,6 +26,22 @@
         <p><strong>Siklus hidup PHP:</strong> {{ $phpMsg }}</p>
     </div>
 
+    {{-- Kalender otomatis tema hari besar: status berjalan real-time --}}
+    <div class="mt-3 flex flex-wrap items-center gap-3 rounded-xl border px-4 py-3 text-sm {{ ($season['theme'] ?? null) ? 'border-emerald-300 bg-emerald-50 text-emerald-900' : 'border-clay-200 bg-white text-ink-700' }}" role="status">
+        <i data-lucide="{{ ($season['theme'] ?? null) ? 'party-popper' : 'sun' }}" class="h-4.5 w-4.5 shrink-0" aria-hidden="true"></i>
+        <p>
+            <strong>Tema otomatis hari besar:</strong>
+            @if (($season['blocked'] ?? false))
+                Status saat ini: Tampilan Normal (Default) — {{ $season['detected'] }} terdeteksi tetapi sakelar utama OFF.
+            @elseif ($season['theme'])
+                Status saat ini: <strong>{{ $season['label'] }}</strong> aktif otomatis @if ($season['ends_at']) hingga {{ indonesian_date($season['ends_at']) }} @endif, lalu kembali Default sendiri.
+            @else
+                Status saat ini: Tampilan Normal (Default) — tanpa banner hari besar.
+            @endif
+        </p>
+        <a href="{{ route('admin.settings.index') }}" class="ml-auto shrink-0 text-xs font-bold text-forest-700 underline underline-offset-2">Atur sakelar &amp; ucapan →</a>
+    </div>
+
     {{-- Kartu ringkasan --}}
     <div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
         <div class="card p-5">
