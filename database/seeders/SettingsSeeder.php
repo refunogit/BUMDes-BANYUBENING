@@ -1,0 +1,50 @@
+<?php
+
+namespace Database\Seeders;
+
+use App\Models\Setting;
+use Illuminate\Database\Seeder;
+
+/**
+ * Pengaturan situs awal. Nilai yang BELUM dikonfirmasi BUMDes
+ * diisi placeholder dan wajib diupdate via panel admin sebelum go-live.
+ */
+class SettingsSeeder extends Seeder
+{
+    public function run(): void
+    {
+        $settings = [
+            // group, key, value, label, type, is_public
+            ['identity', 'site_name', 'BUMDes BANYU BENING', 'Nama situs', 'text', true],
+            ['identity', 'tagline', 'Menggerakkan Potensi Desa, Membangun Ekonomi Bersama', 'Tagline (USULAN - belum resmi, TODO: KONFIRMASI BUMDes)', 'text', true],
+            ['identity', 'hero_headline', 'Selamat Datang di BUMDes BANYU BENING', 'Judul besar beranda', 'text', true],
+            ['identity', 'hero_subheadline', 'Website profil resmi: potensi desa, unit usaha, katalog produk, kegiatan, dan transparansi perkembangan BUMDes.', 'Subjudul beranda', 'textarea', true],
+            ['identity', 'about_profile', 'TODO: KONFIRMASI BUMDes — isi profil BUMDes (pendirian, legalitas, kepengurusan) dari dokumen resmi sebelum dipublikasikan.', 'Profil singkat', 'textarea', true],
+            ['identity', 'about_vision', 'TODO: KONFIRMASI BUMDes — visi dari dokumen resmi BUMDes.', 'Visi', 'textarea', true],
+            ['identity', 'about_mission', 'TODO: KONFIRMASI BUMDes — misi dari dokumen resmi BUMDes.', 'Misi', 'textarea', true],
+            ['identity', 'about_welcome', 'TODO: KONFIRMASI BUMDes — sambutan Direktur dari dokumen resmi BUMDes.', 'Sambutan Direktur', 'textarea', true],
+            ['contact', 'contact_address', 'TODO: KONFIRMASI BUMDes — alamat kantor', 'Alamat kantor', 'textarea', true],
+            ['contact', 'contact_phone', 'TODO: KONFIRMASI BUMDes — nomor telepon', 'Nomor telepon', 'text', true],
+            ['contact', 'contact_email', 'TODO: KONFIRMASI BUMDes — email', 'Email', 'email', true],
+            ['contact', 'contact_hours', 'TODO: KONFIRMASI BUMDes — jam layanan', 'Jam layanan', 'text', true],
+            ['contact', 'social_facebook', '', 'URL Facebook (isi bila ada)', 'url', true],
+            ['contact', 'social_instagram', '', 'URL Instagram (isi bila ada)', 'url', true],
+            ['contact', 'social_youtube', '', 'URL YouTube (isi bila ada)', 'url', true],
+            ['contact', 'map_embed_url', '', 'URL peta (Google Maps embed) - TODO: KONFIRMASI BUMDes', 'url', true],
+            ['legal', 'legal_badan_hukum', 'TODO: KONFIRMASI BUMDes — nomor & tahun SK badan hukum', 'Badan hukum', 'text', true],
+            ['legal', 'legal_nib', 'TODO: KONFIRMASI BUMDes — NIB', 'NIB', 'text', true],
+            ['seo', 'seo_description', 'Website profil resmi BUMDes BANYU BENING: unit usaha, katalog produk, kegiatan, dan infografis perkembangan.', 'Meta description', 'textarea', true],
+            ['seo', 'seo_keywords', 'BUMDes, Banyu Bening, unit usaha desa, katalog produk desa', 'Meta keywords', 'text', true],
+            ['system', 'logo', '', 'Logo (PNG/SVG, diunggah)', 'image', true],
+            ['system', 'hero_image', '', 'Foto hero beranda (diunggah)', 'image', true],
+            ['system', 'footer_note', 'Website profil resmi - bukan toko online. Data statistik hanya ditampilkan setelah disetujui Direktur/Admin.', 'Catatan footer', 'textarea', true],
+        ];
+
+        foreach ($settings as [$group, $key, $value, $label, $type, $isPublic]) {
+            Setting::query()->updateOrCreate(
+                ['key' => $key],
+                ['group' => $group, 'value' => $value, 'label' => $label, 'type' => $type, 'is_public' => $isPublic],
+            );
+        }
+    }
+}

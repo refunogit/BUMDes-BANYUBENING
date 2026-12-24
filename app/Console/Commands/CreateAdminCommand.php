@@ -1,0 +1,100 @@
+<?php
+
+namespace App\Console\Commands;
+
+use App\Enums\Role;
+use App\Models\User;
+use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Validator;
+
+use function Laravel\Prompts\password;
+use function Laravel\Prompts\text;
+
+/**
+ * Membuat / mereset akun admin pertama dari CLI (aman, tanpa registrasi mandiri).
+ *
+ * Pemakaian:
+ *   php artisan bumdes:admin                        # interaktif
+ *   php artisan bumdes:admin --email=a@b.c --name="Nama" --username=admin --password=... --force
+ */
+class CreateAdminCommand extends Command
+{
+    protected $signature = 'bumdes:admin
+        {--name= : Nama lengkap admin}
+        {--email= : Email admin}
+        {--username= : Username (opsional, untuk login selain email)}
+        {--password= : Password minimal 10 karakter}
+        {--role=admin : Role: admin | editor | director}
+        {--force : Perbarui akun bila email sudah ada}';
+
+    protected $description = 'Membuat atau mereset akun admin/pengguna BUMDes (akun pertama via CLI)';
+
+    public function handle(): int
+    {
+        $name = $this->option('name') ?? text('Nama lengkap', required: true, maxlength: 120);
+        $email = $this->option('email') ?? text('Email', required: true, maxlength: 150);
+        $username = $this->option('username') ?? text('Username (boleh dikosongkan)', maxlength: 40);
+        $role = $this->option('role') ?? 'admin';
+
+        $password = $this->option('password');
+        if (! $password) {
+            $password = password('Password (min. 10 karakter, boleh paste dari password manager)', required: true, validate: fn ($v) => strlen($v) < 10 ? 'Password minimal 10 karakter.' : null);
+        }
+
+        $validator = Validator::make([
+            'name' => $name, 'email' => $email, 'username' => $username,
+            'role' => $role, 'password' => $password,
+        ], [
+            'name' => ['required', 'string', 'min:3', 'max:120'],
+            'email' => ['required', 'email:rfc', 'max:150'],
+            'username' => ['nullable', 'string', 'min:3', 'max:40', 'alpha_dash'],
+            'role' => ['required', 'in:'.implode(',', array_column(Role::cases(), 'value'))],
+            'password' => ['required', 'string', 'min:10', 'max:64'],
+        ]);
+
+        if ($validator->fails()) {
+            foreach ($validator->errors()->all() as $error) {
+                $this->error($error);
+            }
+
+            return self::FAILURE;
+        }
+
+        $user = User::withTrashed()->where('email', $email)->first();
+
+        if ($user) {
+            if (! $this->option('force') && ! $this->confirm("Email {$email} sudah terdaftar. Reset nama/password/role akun ini?")) {
+                return self::FAILURE;
+            }
+
+            $user->forceFill([
+                'name' => $name,
+                'username' => $username ?: $user->username,
+                'password' => Hash::make($password),
+                'role' => $role,
+                'is_active' => true,
+                'deleted_at' => null,
+            ])->save();
+
+            $this->info("Akun {$email} diperbarui.");
+
+            return self::SUCCESS;
+        }
+
+        $user = User::query()->create([
+            'name' => $name,
+            'email' => $email,
+            'username' => $username ?: null,
+            'password' => Hash::make($password),
+            'role' => $role,
+            'is_active' => true,
+            'email_verified_at' => now(),
+        ]);
+
+        $this->info("Akun berhasil dibuat: {$user->email} dengan role {$user->role->label()}.");
+        $this->line('Login di: '.config('app.url').'/login');
+
+        return self::SUCCESS;
+    }
+}

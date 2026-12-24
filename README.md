@@ -1,0 +1,572 @@
+# Website Profil BUMDes BANYU BENING
+
+Website profil resmi **BUMDes BANYU BENING** — informatif, transparan, mudah dikelola, responsif, dan aman. **Bukan toko online**: tidak ada keranjang, checkout, atau transaksi. Website ini memperkenalkan identitas, potensi desa, kelompok & unit usaha, katalog produk (dengan harga publik), kegiatan/pengumuman, galeri, dokumen publik, serta infografis perkembangan BUMDes yang wajib disetujui Direktur/Admin sebelum tampil di publik.
+
+> **PENTING — Data placeholder.** Seluruh data yang bertanda **`TODO: KONFIRMASI BUMDes`** (alamat, kontak, tagline, visi/misi, sambutan, legalitas, nama pengurus, contoh unit/produk/angka demo) adalah placeholder pengembangan dan **wajib diganti dengan data resmi BUMDes** melalui panel admin sebelum go-live. Jangan pernah mempublikasikan placeholder seolah-olah data resmi.
+
+---
+
+## Daftar Isi
+
+1. [Pendahuluan](#1-pendahuluan)
+2. [Fitur Utama](#2-fitur-utama)
+3. [Tumpukan Teknologi](#3-tumpukan-teknologi)
+4. [Persyaratan Server](#4-persyaratan-server)
+5. [Instalasi](#5-instalasi)
+6. [Cara Membuat Password & Akun Login Admin](#6-cara-membuat-password--akun-login-admin)
+7. [Cara Penggunaan (Panel Admin & Website)](#7-cara-penggunaan-panel-admin--website)
+8. [Alur Kerja Statistik (Workflow Persetujuan)](#8-alur-kerja-statistik-workflow-persetujuan)
+9. [Cara Hosting (Shared Hosting & VPS)](#9-cara-hosting-shared-hosting--vps)
+10. [Penggunaan Domain & HTTPS](#10-penggunaan-domain--https)
+11. [Pemeliharaan, Keamanan & Troubleshooting](#11-pemeliharaan-keamanan--troubleshooting)
+12. [Pengujian & Kualitas Kode](#12-pengujian--kualitas-kode)
+13. [Struktur Proyek](#13-struktur-proyek)
+14. [Checklist Sebelum Go-Live](#14-checklist-sebelum-go-live)
+
+---
+
+## 1. Pendahuluan
+
+Proyek ini adalah aplikasi web full-stack yang dibangun dari nol sesuai PRD & AGENTS.md BUMDes BANYU BENING:
+
+- **Tujuan**: hadirkan profil resmi BUMDes bagi masyarakat, calon mitra, konsumen, pemerintah desa, dan pihak lain yang ingin mengetahui profil serta aktivitas BUMDes.
+- **Bahasa antarmuka**: Indonesia.
+- **Sifat sistem**: informatif, bukan transaksional.
+- **Prinsip**: transparan (statistik hanya tampil setelah disetujui), mudah dikelola (panel admin lengkap dengan RBAC), aman (rate limit login, sanitasi rich text, audit log), responsif & aksesibel (target WCAG 2.2 AA).
+- **Tema visual**: "Modern Rural" — palet Forest (`#15803d`) + Ocean (`#0ea5e9`), font Inter, ikon Lucide, kartu bulat dan warna netral hangat.
+
+### Peran pengguna (RBAC)
+
+| Kemampuan | Pengunjung | Editor | Admin | Direktur/Penyetuju |
+|---|:---:|:---:|:---:|:---:|
+| Melihat website publik | ✅ | ✅ | ✅ | ✅ |
+| Mengelola berita/kegiatan/pengumuman | ❌ | ✅ | ✅ | sesuai kebutuhan |
+| Mengelola galeri, kelompok, unit, katalog | ❌ | ✅ | ✅ | sesuai kebutuhan |
+| Menginput statistik | ❌ | ✅ | ✅ | ✅ |
+| Menyetujui/menolak statistik | ❌ | ❌ | ✅ | ✅ |
+| Mengelola identitas & pengaturan situs | ❌ | ❌ | ✅ | sesuai kebijakan |
+| Mengelola pengguna | ❌ | ❌ | ✅ | ❌ (default) |
+| Melihat audit log | ❌ | ❌ | ✅ | ✅ |
+
+> Editor **tidak dapat** menyetujui statistik (termasuk miliknya sendiri) dan tidak dapat mem-publish berita langsung — sesuai kebijakan RBAC di AGENTS.md.
+
+---
+
+## 2. Fitur Utama
+
+**Website publik**
+- **Beranda** — hero + tagline, kelompok unit usaha, produk ungulan, pengumuman & kegiatan terbaru, teaser galeri, ringkasan statistik tahun berjalan.
+- **Tentang** — profil, visi & misi, sambutan Direktur, pengurus (Staff), legalitas & dokumen publik (tab).
+- **Unit Usaha** — daftar kelompok unit → detail unit → produk milik unit.
+- **Katalog Produk** — pencarian + filter unit, harga ditampilkan publik, tanpa tombol beli/WhatsApp.
+- **Informasi** — berita, kegiatan, pengumuman (filter kategori + pencarian).
+- **Galeri** — album foto dengan lightbox.
+- **Infografis** — grafik Chart.js (tren bulanan omzet/pendapatan/laba + kontribusi per unit) dengan filter unit & tahun; **hanya data berstatus "Disetujui"**.
+- **Dokumen** — daftar PDF publik (legalitas/laporan) yang bisa diunduh.
+- **Kontak** — formulir pesan (rate limit + honeypot anti-spam), informasi kontak, peta embed (opsional).
+- **Sitemap.xml** otomatis untuk SEO, halaman 404/403 kustom.
+
+**Panel admin** (`/login` → `/admin`)
+- Dashboard ringkasan (unit, produk, berita, pesan, statistik menunggu persetujuan, aktivitas terbaru).
+- CRUD Berita/Informasi (draft → review admin → publish), upload gambar utama.
+- CRUD Kelompok Unit, Unit Usaha, Produk Katalog (harga + satuan).
+- CRUD Galeri (album + unggah banyak foto sekaligus, urutan, keterangan).
+- CRUD Dokumen (PDF, tandai publik/privat), CRUD Pengurus (Staff).
+- Statistik dengan workflow persetujuan + versioning + riwayat (lihat bagian 8).
+- Manajemen Pengguna (role), Pengaturan Situs (identitas/kontak/legalitas/SEO/logo/hero), Kotak Pesan, Log Audit.
+- Profil pribadi (ganti nama/password).
+
+---
+
+## 3. Tumpukan Teknologi
+
+| Komponen | Teknologi |
+|---|---|
+| Backend | Laravel 12.x, PHP 8.3+ |
+| Frontend | Blade + Tailwind CSS v4 + Vite 6 |
+| Interaktivitas | Alpine.js 3.14 |
+| Grafik | Chart.js 4.5 |
+| Ikon | Lucide 0.469 |
+| Font | Inter (fontsource) |
+| Database | MySQL 8+/MariaDB (produksi), SQLite (dev & testing) |
+| Testing | Pest 4 |
+| Kualitas kode | Laravel Pint, PHPStan |
+
+---
+
+## 4. Persyaratan Server
+
+**Lokal/produksi:**
+- PHP **8.3+** dengan ekstensi: `pdo_mysql` (atau `pdo_sqlite` untuk dev), `mbstring`, `openssl`, `ctype`, `json`, `fileinfo`, `gd` (opsional untuk manipulasi gambar), `curl`, `zip`.
+- Composer 2.x
+- Node.js 20+ & npm (hanya untuk membangun aset frontend; bisa juga dibangun di mesin lain)
+- MySQL 8+ / MariaDB 10.6+ (produksi) atau SQLite (dev)
+
+**Shared hosting (cPanel) umumnya memenuhi syarat di atas** — pastikan versi PHP bisa dipilih 8.3 dari menu "Select PHP Version".
+
+---
+
+## 5. Instalasi
+
+### 5.1 Unduh kode & pasang dependensi
+
+```bash
+# clone / unggah kode proyek
+git clone <URL_REPOSITORY_ANDA> bumdes-banyubening
+cd bumdes-banyubening
+
+# pasang dependensi PHP (wajib — dijalankan di server Anda)
+composer install --no-dev --optimize-autoloader   # untuk produksi
+# composer install                                 # untuk development
+
+# pasang dependensi frontend
+npm install
+npm run build       # hasilkan aset ke public/build (wajib sebelum go-live)
+```
+
+> **Catatan:** `composer install` **harus** dijalankan di server/mesin Anda. Tanpa `vendor/`, aplikasi tidak dapat berjalan. Pada shared hosting tanpa SSH/Composer, jalankan `composer install` di komputer lokal lalu unggah folder `vendor/` beserta seluruh proyek (lihat bagian 9).
+
+### 5.2 Siapkan file lingkungan (.env)
+
+```bash
+cp .env.example .env
+php artisan key:generate
+```
+
+Edit `.env` sesuai lingkungan Anda (penjelasan lengkap di komentar file):
+
+```ini
+APP_NAME="BUMDes BANYU BENING"
+APP_ENV=production            # local untuk development
+APP_DEBUG=false               # WAJIB false di produksi
+APP_URL=https://bumdes.yourdomain.id
+
+# Produksi (MySQL/MariaDB):
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=bumdes_banyubening
+DB_USERNAME=bumdes_user
+DB_PASSWORD= password yang kuat
+
+# Development (SQLite) — buat dulu file-nya:
+# DB_CONNECTION=sqlite
+# DB_DATABASE=/absolute/path/ke/database/database.sqlite
+# touch database/database.sqlite
+
+MAIL_MAILER=smtp              # log hanya untuk dev
+MAIL_HOST=smtp.provider.com
+MAIL_PORT=587
+MAIL_USERNAME=...
+MAIL_PASSWORD=...
+MAIL_ENCRYPTION=tls
+MAIL_FROM_ADDRESS="noreply@yourdomain.id"
+MAIL_FROM_NAME="BUMDes BANYU BENING"
+```
+
+### 5.3 Migrasi & seeder
+
+```bash
+# buat struktur database
+php artisan migrate
+
+# isi pengaturan awal situs + akun admin pertama
+# (password admin diambil dari SEED_ADMIN_PASSWORD di .env — lihat bagian 6)
+php artisan db:seed
+
+# aktifkan penyimpanan berkas publik (logo, foto, dokumen)
+php artisan storage:link
+```
+
+Seeder **hanya** mengisi pengaturan situs (banyak di antaranya placeholder `TODO: KONFIRMASI BUMDes`) dan akun admin. Data unit usaha/produk/angka keuangan riil **tidak dikarang oleh seeder** — masukkan lewat panel admin. Untuk kebutuhan pengembangan tampilan, seeder otomatis menambahkan konten demo bertanda `[CONTOH DEV]` **hanya pada lingkungan `local`/`testing`** (lihat `DemoContentSeeder`).
+
+### 5.4 Optimasi produksi
+
+```bash
+php artisan config:cache
+php artisan route:cache
+php artisan view:cache
+php artisan event:cache
+```
+
+### 5.5 Development lokal (opsional)
+
+```bash
+php artisan serve            # http://localhost:8000
+npm run dev                  # vite dev server (hot reload)
+php artisan test             # jalankan test Pest (SQLite in-memory)
+```
+
+---
+
+## 6. Cara Membuat Password & Akun Login Admin
+
+Tidak ada pendaftaran mandiri (route `register` memang tidak ada dan menghasilkan 404). Akun hanya dibuat lewat CLI oleh pemilik server, atau oleh Admin lewat panel. Ada **3 cara**:
+
+### Cara 1 — Perintah CLI interaktif (disarankan)
+
+```bash
+php artisan bumdes:admin
+```
+
+Anda akan diminta memasukkan nama, email, username (opsional), dan password secara interaktif (input password tersembunyi, boleh **paste** dari password manager).
+
+### Cara 2 — Perintah CLI dengan parameter
+
+```bash
+php artisan bumdes:admin \
+  --name="Nama Admin" \
+  --email="admin@bumdesbanyubening.local" \
+  --username=admin \
+  --password="PasswordKuatMinimal10Karakter" \
+  --role=admin
+```
+
+Opsi `--role`: `admin` (akses penuh), `editor` (konten saja), `director` (persetujuan statistik).
+
+### Cara 3 — Lewat seeder dengan .env
+
+Isi di `.env` sebelum `php artisan db:seed`:
+
+```ini
+SEED_ADMIN_EMAIL=admin@bumdesbanyubening.local
+SEED_ADMIN_PASSWORD=PasswordKuatMinimal10Karakter
+```
+
+### Reset / ganti password admin
+
+```bash
+# Reset akun yang sudah ada (konfirmasi interaktif):
+php artisan bumdes:admin --email=admin@bumdesbanyubening.local --force
+
+# Reset tanpa pertanyaan:
+php artisan bumdes:admin --email=admin@bumdesbanyubening.local \
+  --name="Nama Admin" --password="PasswordBaruKuat123" --force
+```
+
+**Aturan password (penting):**
+- Minimal **10 karakter** — gunakan password manager (1Password, Bitwarden, dsb.) dan simpan dengan aman.
+- Password disimpan dengan **hashing bcrypt** bawaan Laravel — tidak pernah tersimpan sebagai teks biasa, dan tidak bisa "dilihat kembali" oleh siapa pun (termasuk developer). Lupa password = reset lewat perintah di atas.
+- Login bisa memakai **email atau username** + password di `https://domain-anda.id/login`.
+- Setelah go-live, **segera ganti** password awal melalui **Panel Admin → Profil & Password**.
+- Percobaan login gagal dibatasi 5×/menit per IP dan per identitas (diatur `LOGIN_MAX_ATTEMPTS`).
+
+---
+
+## 7. Cara Penggunaan (Panel Admin & Website)
+
+### 7.1 Masuk ke panel
+
+1. Buka `https://domain-anda.id/login`.
+2. Masukkan **email atau username** dan password → **Masuk**.
+3. Setelah login Anda diarahkan ke **Dashboard admin** (`/admin`).
+
+### 7.2 Mengelola konten
+
+| Menu | Cara pakai |
+|---|---|
+| **Berita & Informasi** | *Tulis Baru* → isi judul, kategori (Berita/Kegiatan/Pengumuman), isi (HTML sederhana; otomatis disanitasi), gambar utama (JPG/PNG/WebP ≤ 2 MB). Editor menyimpan sebagai **Draft**; **Admin** dapat menekan *Publikasikan*. |
+| **Unit Usaha** | Buat **Kelompok Unit** dulu (mis. Perdagangan), lalu buat **Unit** di dalamnya (nama, deskripsi, gambar, urutan, aktif). |
+| **Katalog Produk** | *Produk Baru* → pilih unit, nama, **harga (wajib, tampil publik)**, satuan (per kg/per pcs), status (Tersedia/Habis/Tidak Aktif — "Tidak Aktif" disembunyikan dari publik). |
+| **Galeri** | Buat *Album Baru* → buka *Foto* → unggah banyak foto sekaligus (maks 20 file/foto 2 MB), isi keterangan & urutan. |
+| **Dokumen** | *Unggah Dokumen* (PDF ≤ 2 MB) → isi judul/jenis → centang **"Tandai sebagai dokumen publik"** bila boleh diunduh masyarakat. |
+| **Pengurus** | Tambah nama, jabatan, foto, biodata — **ambil dari dokumen resmi BUMDes**, jangan mengarang. |
+| **Pesan** | Pesan dari formulir kontak; klik untuk membaca (otomatis "dibaca"), balas via email klien Anda, hapus bila spam. |
+| **Pengaturan** *(Admin)* | Identitas (nama situs, tagline, hero), Kontak (alamat/telepon/email/jam/sosmed/peta), Legalitas, SEO, logo & gambar hero. **Ganti semua nilai `TODO: KONFIRMASI BUMDes` dengan data resmi.** |
+| **Pengguna** *(Admin)* | Buat akun Editor/Direktur/Admin baru, aktifkan/nonaktifkan, hapus. |
+| **Log Audit** *(Admin & Direktur)* | Jejak login, persetujuan statistik, perubahan, dan penghapusan. |
+
+### 7.3 Mengelola statistik & infografis
+
+Lihat [bagian 8](#8-alur-kerja-statistik-workflow-persetujuan).
+
+### 7.4 Website publik
+
+Pengunjung tidak perlu akun. Struktur URL:
+
+| Halaman | URL |
+|---|---|
+| Beranda | `/` |
+| Tentang | `/tentang` |
+| Unit Usaha | `/unit-usaha` dan `/unit-usaha/{slug-unit}` |
+| Katalog Produk | `/produk` dan `/produk/{slug-produk}` |
+| Informasi | `/informasi` dan `/informasi/{slug-artikel}` |
+| Galeri | `/galeri` dan `/galeri/{slug-album}` |
+| Infografis | `/infografis` |
+| Dokumen | `/dokumen` |
+| Kontak | `/kontak` |
+| Sitemap | `/sitemap.xml` |
+
+---
+
+## 8. Alur Kerja Statistik (Workflow Persetujuan)
+
+Statistik kinerja unit usaha (omzet, pendapatan, laba) **wajib disetujui sebelum tampil di website publik**:
+
+```
+  [Draft] --ajukan--> [Diajukan (submitted)] --setujui--> [Disetujui (approved)] --> TAMPIL DI PUBLIK
+                            |                                ↑
+                            +--tolak (wajib isi alasan)--> [Ditolak (rejected)] --perbaiki & ajukan ulang
+```
+
+1. **Editor/Admin/Direktur** menginput statistik (unit, periode bulanan `YYYY-MM` atau tahunan `YYYY`, omzet, pendapatan, laba, catatan) → tersimpan sebagai **Draft**.
+2. Tekan **Ajukan** → status **Diajukan**.
+3. **Admin atau Direktur** menekan *Setujui/Tolak* (modal atau halaman detail). Penolakan **wajib** mencantumkan alasan (tampil pada pengaju).
+4. Hanya statistik **Disetujui** yang muncul di `/infografis` dan ringkasan beranda. Data kosong → halaman infografis menampilkan keterangan elegan, bukan angka.
+5. **Versioning**: mengubah statistik yang sudah *Disetujui* tidak mengubah angka yang sedang tampil — sistem otomatis membuat **versi baru (draft)**. Setelah versi baru disetujui, versi lama dinonaktifkan (soft-delete) sehingga selalu ada **satu** versi resmi per unit+periode. Riwayat lengkap tersimpan di `statistic_approvals` dan tercatat di **Log Audit**.
+
+---
+
+## 9. Cara Hosting (Shared Hosting & VPS)
+
+### 9.1 Shared hosting (cPanel) — tanpa SSH
+
+1. **Build aset** di komputer lokal: `npm install && npm run build`.
+2. **Jalankan `composer install`** di komputer lokal (perlu PHP+Composer terpasang) untuk menghasilkan folder `vendor/`.
+3. Buka cPanel → **File Manager** → unggah **seluruh proyek** (termasuk `vendor/` dan `public/build/`) ke luar folder `public_html`, mis. `/home/USER/bumdes-app`.
+4. Buat isi `public_html` mengarah ke folder `public/` aplikasi. Dua pilihan:
+   - **Subdomain/domain utama**: di cPanel → *Domains* → arahkan **Document Root** domain ke `/home/USER/bumdes-app/public`; **atau**
+   - **Salin isi folder `public/`** (index.php, .htaccess, build/, storage link) ke `public_html`, lalu edit dua baris di `index.php`:
+     ```php
+     require __DIR__.'/../bumdes-app/vendor/autoload.php';
+     require __DIR__.'/../bumdes-app/bootstrap/app.php';
+     ```
+5. cPanel → **MySQL Databases**: buat database + user, beri hak **ALL PRIVILEGES**. Isi kredensial di `.env`.
+6. Jalankan migrasi **tanpa SSH** (bila tersedia, gunakan Terminal cPanel; bila tidak, gunakan *Laravel Kit*/upload `migrate.phar`, atau sementara buat route migrasi terlindungi lalu hapus). Paling praktis: aktifkan **SSH/Terminal cPanel** dan jalankan perintah bagian 5.3–5.4.
+7. Buat symlink storage lewat Terminal cPanel: `php artisan storage:link` (atau symlink manual `public_html/storage → ../bumdes-app/storage/app/public`).
+8. Pastikan folder berikut **writable** (755/775): `storage/` (seluruh subfolder), `bootstrap/cache/`.
+
+### 9.2 Shared hosting (cPanel) — dengan SSH
+
+```bash
+cd ~/bumdes-app
+composer install --no-dev --optimize-autoloader
+cp .env.example .env && nano .env          # isi konfigurasi
+php artisan key:generate
+php artisan migrate --force
+php artisan db:seed --force
+php artisan storage:link
+php artisan config:cache && php artisan route:cache && php artisan view:cache
+```
+
+### 9.3 VPS (Ubuntu + Nginx + PHP-FPM)
+
+```bash
+# dependensi dasar
+sudo apt update && sudo apt install -y php8.3-fpm php8.3-mbstring php8.3-xml \
+  php8.3-mysql php8.3-curl php8.3-zip php8.3-gd nginx mysql-server unzip git
+# Composer & Node (untuk build)
+curl -sS https://getcomposer.org/installer | php && sudo mv composer.phar /usr/local/bin/composer
+
+# aplikasi
+cd /var/www && sudo git clone <URL_REPOSITORY_ANDA> bumdes-app
+cd bumdes-app && sudo chown -R $USER:www-data .
+composer install --no-dev --optimize-autoloader
+cp .env.example .env && php artisan key:generate && nano .env
+php artisan migrate --force && php artisan db:seed --force && php artisan storage:link
+npm ci && npm run build
+php artisan config:cache && php artisan route:cache && php artisan view:cache
+sudo chown -R www-data:www-data storage bootstrap/cache
+```
+
+Konfigurasi Nginx (`/etc/nginx/sites-available/bumdes`):
+
+```nginx
+server {
+    listen 80;
+    server_name bumdes.yourdomain.id;
+    root /var/www/bumdes-app/public;   # PENTING: arahkan ke folder public/
+
+    index index.php;
+    charset utf-8;
+
+    client_max_body_size 10M;          # unggahan gambar/PDF
+
+    location / {
+        try_files $uri $uri/ /index.php?$query_string;
+    }
+
+    location ~ \.php$ {
+        fastcgi_pass unix:/var/run/php/php8.3-fpm.sock;
+        fastcgi_param SCRIPT_FILENAME $realpath_root$fastcgi_script_name;
+        include fastcgi_params;
+    }
+
+    location ~ /\.(?!well-known) { deny all; }
+}
+```
+
+```bash
+sudo ln -s /etc/nginx/sites-available/bumdes /etc/nginx/sites-enabled/
+sudo nginx -t && sudo systemctl reload nginx
+```
+
+### 9.4 Penjadwal & antrean (opsional)
+
+- **Cron** untuk scheduler (pembersihan otomatis) — tambahkan di cPanel Cron Jobs / crontab VPS:
+  ```
+  * * * * * cd /path/ke/bumdes-app && php artisan schedule:run >> /dev/null 2>&1
+  ```
+- Aplikasi ini memakai `QUEUE_CONNECTION=sync` (antrean langsung) — cukup untuk kebutuhan website profil; tidak perlu worker terpisah.
+
+---
+
+## 10. Penggunaan Domain & HTTPS
+
+### 10.1 Mengarahkan domain
+
+1. **Beli/daftarkan domain** (mis. `bumdesbanyubening.or.id` atau subdomain dari desa).
+2. Di penyedia domain, buat **record A** atau **CNAME** menuju server:
+   - VPS: record `A @ → IP_SERVER` dan `A www → IP_SERVER`.
+   - Shared hosting: tambahkan **Addon Domain** di cPanel, catat nameserver/record yang diminta penyedia hosting.
+3. Tunggu propagasi DNS (5 menit–24 jam). Cek: `ping domain-anda.id`.
+4. Set **Document Root** ke folder `public/` aplikasi (lihat 9.1) — jangan pernah mengekspos root proyek.
+5. Perbarui `.env`: `APP_URL=https://domain-anda.id` lalu `php artisan config:cache`.
+
+### 10.2 HTTPS (wajib)
+
+**cPanel:** cPanel → *SSL/TLS Status* → **Run AutoSSL** (Let's Encrypt gratis).
+
+**VPS (Let's Encrypt + Certbot):**
+```bash
+sudo apt install certbot python3-certbot-nginx
+sudo certbot --nginx -d bumdes.yourdomain.id -d www.yourdomain.id
+# certbot memasang pengalihan otomatis ke HTTPS + renew otomatis
+```
+
+Setelah HTTPS aktif, tambahkan di `.env` (opsional, memaksa cookie aman):
+```ini
+SESSION_SECURE_COOKIE=true
+```
+
+### 10.3 Kustomisasi domain di aplikasi
+
+- Sitemap & metadata membaca `APP_URL` (dan `APP_URL_PUBLIC`) — pastikan sama dengan domain final.
+- Logo & identitas diganti di **Panel Admin → Pengaturan** (upload logo, ubah nama/tagline).
+
+---
+
+## 11. Pemeliharaan, Keamanan & Troubleshooting
+
+### Keamanan yang sudah diterapkan
+
+- Password di-hash (bcrypt), min 10 karakter, mendukung paste dari password manager.
+- Rate limit login 5×/menit (per IP & per identitas) + pesan gagal generik.
+- Session regenerasi saat login/logout; cookie `httponly`+`samesite` default Laravel.
+- CSRF protection pada semua form; validasi ketat di semua FormRequest.
+- **Sanitasi rich text**: tag di luar daftar aman dibuang, `script`, atribut `on*`, `style`, URL `javascript:`/`data:` disanitasi (`App\Support\HtmlSanitizer`).
+- Validasi unggahan: hanya JPG/PNG/WebP (gambar) & PDF (dokumen), maks 2 MB (`UPLOAD_MAX_KB`), nama file diacak.
+- RBAC berbasis Policy di backend (bukan sekadar menyembunyikan menu), semua aksi penting tercatat di **audit_logs**.
+- Dokumen default **privat**; hanya tampil publik bila ditandai.
+
+### Pemeliharaan rutin
+
+```bash
+php artisan down            # mode pemeliharaan saat update
+git pull && composer install --no-dev && npm ci && npm run build
+php artisan migrate --force && php artisan config:cache && php artisan route:cache && php artisan view:cache
+php artisan up
+```
+
+- **Backup**: rutin dump database (`mysqldump`) + folder `storage/app/public` (semua unggahan).
+- **Rotasi log**: `storage/logs` otomatis harian.
+- **Update dependensi**: cek `composer outdated` sesekali; uji di staging sebelum produksi.
+
+### Troubleshooting umum
+
+| Masalah | Penyebab & solusi |
+|---|---|
+| Halaman 500 | `.env` belum ada/`APP_KEY` kosong → `php artisan key:generate`. Cek `storage/logs/laravel.log`. |
+| "storage link not found" (gambar 404) | jalankan `php artisan storage:link`. Di shared hosting, buat symlink manual `public/storage → ../storage/app/public`. |
+| Gagal unggah file | Permission `storage/` → `chmod -R 775 storage bootstrap/cache`; cek `UPLOAD_MAX_KB` & batas `upload_max_filesize` PHP hosting. |
+| CSS/JS tidak muncul | `npm run build` belum dijalankan, atau folder `public/build` tidak terunggah. |
+| Kena "Terlalu banyak percobaan login" | Menunggu sesuai hitungan detik; atau naikkan `LOGIN_MAX_ATTEMPTS`. |
+| Migrasi gagal foreign key (MySQL) | Pastikan engine InnoDB & `DB_FOREIGN_KEYS=true`. |
+| Waktu tidak sesuai | `APP_TIMEZONE` di `.env` (mis. `Asia/Jakarta`). |
+| Email kontak tidak terkirim | Set `MAIL_MAILER=smtp` + kredensial SMTP; bila `log`, email hanya ditulis ke log. |
+
+---
+
+## 12. Pengujian & Kualitas Kode
+
+```bash
+composer install          # butuh dependensi dev
+
+vendor/bin/pest           # seluruh test (SQLite in-memory, tanpa menyentuh data)
+vendor/bin/pint --test    # cek gaya kode
+vendor/bin/pint           # perbaiki gaya kode otomatis
+vendor/bin/phpstan analyse
+```
+
+Cakupan test yang tersedia (`tests/Feature/`):
+
+- **AuthTest** — halaman login, login via email/username, password salah (pesan generik), akun nonaktif, rate limit, register 404, guard admin.
+- **PublicPagesTest** — semua halaman publik, katalog (harga tampil, produk nonaktif disembunyikan, habis tetap informatif), berita draft tersembunyi, kontak + honeypot, statistik hanya setelah approved, sitemap.
+- **StatisticWorkflowTest** — RBAC (editor tidak bisa approve, direktur/admin bisa), penolakan wajib alasan, versioning versi approved, audit log login.
+
+---
+
+## 13. Struktur Proyek
+
+```
+├── app/
+│   ├── Console/Commands/CreateAdminCommand.php   # php artisan bumdes:admin
+│   ├── Enums/            # Role, PostCategory, PostStatus, ProductStatus, StatisticPeriod, StatisticStatus
+│   ├── Http/
+│   │   ├── Controllers/  # Admin/, Auth/, Public*/ , SitemapController
+│   │   ├── Middleware/   # RoleMiddleware, EnsureUserIsActive, TrackDailyVisit
+│   │   └── Requests/     # Validasi form (Post, Product, Statistic, User, ...)
+│   ├── Models/           # User, Setting, UnitCategory, Unit, Product, Post, Staff,
+│   │   │                 # GalleryAlbum, GalleryPhoto, Document, BusinessStatistic,
+│   │   │                 # StatisticApproval, AuditLog, Message, DailyVisit
+│   │   └── Traits/GeneratesSlug.php   # slug otomatis (tanpa paket eksternal)
+│   ├── Policies/         # RBAC berbasis role
+│   ├── Providers/        # AppServiceProvider (rate limiter, composer view)
+│   └── Support/          # HtmlSanitizer, FileUpload, helpers.php
+├── config/               # app, auth, database, security, ...
+├── database/
+│   ├── factories/        # User, Unit, Product, Post, ...
+│   ├── migrations/       # semua tabel
+│   └── seeders/          # DatabaseSeeder, SettingsSeeder, DemoContentSeeder (dev saja)
+├── resources/
+│   ├── css/app.css       # tema "Modern Rural" (Tailwind v4 @theme)
+│   ├── js/app.js         # Alpine.js + Chart.js + Lucide
+│   └── views/            # layouts, partials, halaman publik, admin/*
+├── routes/               # web.php (publik), admin.php (panel), console.php
+├── tests/Feature/        # Pest
+├── composer.json
+├── package.json
+└── vite.config.js
+```
+
+---
+
+## 14. Checklist Sebelum Go-Live
+
+- [ ] `composer install --no-dev` dijalankan di server.
+- [ ] `npm run build` dijalankan; `public/build` ada di server.
+- [ ] `.env`: `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL` = domain final, DB & SMTP terisi, `php artisan key:generate`.
+- [ ] `php artisan migrate --force && php artisan db:seed --force` sukses.
+- [ ] Password admin awal dibuat kuat (≥10 karakter) & **diganti dari default**; akun demo dev tidak ada di produksi (seeder demo hanya jalan di `local/testing`).
+- [ ] `php artisan storage:link` sukses; unggahan gambar berfungsi.
+- [ ] **Semua nilai `TODO: KONFIRMASI BUMDes` di Pengaturan diganti dengan data resmi**: alamat, telepon, email, jam layanan, tagline (usulan → disetujui), profil, visi/misi, sambutan, legalitas, peta.
+- [ ] Pengurus, unit usaha, produk & harga riil diinput (konten `[CONTOH DEV]` dihapus).
+- [ ] Statistik riil diinput dan **disetujui** Direktur/Admin.
+- [ ] Dokumen legalitas diunggah & ditandai publik bila memang boleh publik.
+- [ ] HTTPS aktif (AutoSSL/Certbot) + `SESSION_SECURE_COOKIE=true`.
+- [ ] `php artisan config:cache && route:cache && view:cache`.
+- [ ] Cron `schedule:run` terpasang.
+- [ ] Uji menyeluruh: login, input konten, unggah foto, formulir kontak terkirim, infografis tampil, unduh dokumen, tampilan mobile.
+
+---
+
+## Dokumen Acuan
+
+- **PRD.md** v3.0 — kebutuhan produk (URL map, model data, workflow statistik, acceptance criteria).
+- **AGENTS.md** v3.0 — aturan teknis & keamanan (RBAC, autentikasi, sanitasi, testing).
+
+Semua keputusan desain mengikuti kedua dokumen tersebut. Data yang belum dikonfirmasi tidak pernah ditampilkan sebagai fakta.
+
+## Lisensi
+
+MIT — bebas digunakan dan dikembangkan untuk kebutuhan BUMDes BANYU BENING.

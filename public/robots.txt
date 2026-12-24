@@ -1,0 +1,10 @@
+User-agent: *
+Allow: /
+
+# Larangan akses area admin & asset internal
+Disallow: /admin
+Disallow: /admin/
+Disallow: /storage
+
+# Ganti dengan domain produksi Anda:
+Sitemap: https://www.contoh-bumdes.id/sitemap.xml

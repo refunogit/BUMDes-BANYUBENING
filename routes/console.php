@@ -1,0 +1,19 @@
+<?php
+
+use Illuminate\Support\Facades\Schedule;
+
+/*
+|--------------------------------------------------------------------------
+| Console Routes
+|--------------------------------------------------------------------------
+| Tugas terjadwal & pembersihan. Semua command custom auto-register
+| dari app/Console/Commands (Laravel 12 auto-discovery).
+*/
+
+// Bersihkan log audit & kunjungan yang lebih tua dari 2 tahun (opsional).
+Schedule::command('model:prune --model=App\\Models\\AuditLog --days=730')->weekly();
+
+// Hapus pesan kontak masuk spam (terbaca & lebih tua dari 6 bulan).
+Schedule::call(function () {
+    \App\Models\Message::where('read_at', '<=', now()->subMonths(6))->delete();
+})->weeklyOn(1, '02:00');
