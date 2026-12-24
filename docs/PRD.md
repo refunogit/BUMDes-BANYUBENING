@@ -1333,6 +1333,17 @@ Jangan mengarang data berikut. Tandai statusnya dan minta dari pemilik proyek.
 
 ---
 
+## 21.10 Katalog Layanan Loket — Redesign Mengikuti Desain Pemilik (Addendum v3.3.2)
+
+- **Referensi desain**: mockup pemilik (24 Des 2026) — katalog putih dengan badge "KATALOG LENGKAP LOKET", pencarian, chip filter, kartu ikon, dan panduan transaksi 3 langkah.
+- **Kategori baru**: pdam_air (PDAM & Air Bersih) dan pajak_pbb (Pajak PBB & Sampah); `filterGroup()` memetakan kategori ke chip: listrik_air | ewallet_pulsa | internet_tv | bpjs_pajak | lainnya — chip hanya tampil bila ada anggotanya.
+- **Kolom baru** (migration 000120): `is_popular` (badge "Populer") dan `is_available` ("Tersedia di Loket"; false = disembunyikan dari publik, tampil "Belum Tersedia" di panel — admin menyiapkan layanan masa depan lalu menampilkannya begitu berjalan).
+- **Publik**: judul "Daftar Layanan Pembayaran di Loket BUMDes" + pencarian realtime + chip filter (Alpine; kartu tetap dirender server-side untuk SEO & fallback tanpa JS), tombol "Tanya via WhatsApp" per layanan (pesan menyebut nama layanan), seksi "Cara Mudah Bertransaksi di Loket BUMDes" (3 langkah), penegasan bukan pembayaran daring.
+- **Seeder v3.3.2**: 9 layanan yang sudah ada (tanpa transfer/tarik tunai karena belum berjalan); pembersihan nama lama idempotent; hanya Listrik PLN & Token + E-Wallet bertanda Populer (sesuai mockup); biaya tetap placeholder "TODO: KONFIRMASI BUMDes".
+- **QC**: `DigitalServiceTest` (8 kasus) — markup katalog + langkah, hidden untuk is_active=false dan is_available=false, CRUD dengan is_popular/is_available, validasi kategori, RBAC nonaktif, mapping filterGroup, isi seeder.
+
+---
+
 # 18. Riwayat Versi
 
 | Versi | Perubahan |
@@ -1346,6 +1357,7 @@ Jangan mengarang data berikut. Tandai statusnya dan minta dari pemilik proyek.
 | 3.2 | Addendum keamanan standar BSSN: indikator EOL PHP, IP whitelist, wajib ganti sandi pertama, hardening .htaccess + HSTS, sanitasi pengaduan, audit login gagal, pemantauan anomali, isolasi sesi, backup mingguan — DAN keputusan peran tunggal superadmin (menggantikan RBAC §3.2). |
 | 3.3 | Addendum v3.3: panel /panel-admin-bumdes, modul Pembayaran Listrik Desa (privasi + reset bulanan), Laporan Keuangan animasi + unduh superadmin, kalender otomatis 3 tema hari besar (Hijriah), dark mode, navbar dropdown, carousel pengurus pop-out, bot aduan Google Form, lonceng notifikasi, jam digital, logo dan favicon resmi. |
 | 3.3.1 | Addendum Layanan Digital: promosi publik pulsa/paket data, token listrik, top up e-wallet, BPJS, internet/TV kabel, top up game — informatif (bukan transaksi), CRUD superadmin + audit, seeder 8 item, seksi beranda & /layanan. |
+| 3.3.2 | Katalog Layanan Loket (desain pemilik): pencarian + chip filter (Listrik & Air, E-Wallet & Pulsa, Internet & TV, BPJS & Pajak), tanda Populer, status Tersedia/Belum Tersedia, tombol WA per layanan, panduan transaksi 3 langkah, kategori baru PDAM & pajak PBB; transfer/tarik tunai dihilangkan (belum ada). |
 
 ---
 

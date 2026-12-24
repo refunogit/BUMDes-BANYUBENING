@@ -29,7 +29,7 @@ class HomeController extends Controller
                 'galleryAlbums' => GalleryAlbum::query()->where('is_active', true)->orderBy('sort_order')->limit(3)->with('photos')->get(),
                 'villageStats' => \App\Models\VillageStatistic::query()->orderBy('urutan')->orderBy('id')->get(),
                 // Layanan digital harian (promosi): pulsa, token listrik, e-wallet, BPJS, dll.
-                'digitalServices' => DigitalService::query()->active()->ordered()->get(),
+                'digitalServices' => DigitalService::query()->active()->available()->ordered()->get(),
             ];
         };
 

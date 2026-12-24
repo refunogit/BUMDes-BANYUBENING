@@ -5,9 +5,9 @@
 @section('content')
     <h1 class="text-2xl font-extrabold">Layanan Digital</h1>
     <p class="mt-1 text-sm text-ink-500">
-        Daftar layanan digital harian yang dipromosikan di beranda &amp; halaman Layanan:
-        pulsa/paket data, token listrik, top up e-wallet, BPJS, internet/TV kabel, top up game, dll.
-        Sifatnya <strong>informasi</strong> — bukan transaksi online; warga dilayani di kios BUMDes.
+        Daftar layanan pembayaran di loket BUMDes yang tampil sebagai katalog di beranda &amp; halaman Layanan:
+        listrik PLN &amp; token, PDAM, pulsa/paket data, e-wallet, BPJS, internet/TV kabel, top up game, pajak PBB, dll.
+        Sifatnya <strong>informasi</strong> — bukan transaksi online; warga dilayani di loket BUMDes.
     </p>
 
     <div class="mt-6 grid gap-6 lg:grid-cols-3">
@@ -21,7 +21,12 @@
                                     <i data-lucide="{{ $service->categoryEnum()->icon() }}" class="h-5 w-5"></i>
                                 </span>
                                 <div class="min-w-0">
-                                    <p class="font-semibold">{{ $service->name }} <span class="badge {{ $service->is_active ? 'badge-success' : 'badge-neutral' }} ml-1">{{ $service->is_active ? 'Tampil' : 'Sembunyi' }}</span></p>
+                                    <p class="font-semibold">
+                                        {{ $service->name }}
+                                        <span class="badge {{ $service->is_active ? 'badge-success' : 'badge-neutral' }} ml-1">{{ $service->is_active ? 'Tampil' : 'Sembunyi' }}</span>
+                                        @if ($service->is_popular) <span class="badge badge-warning ml-1">Populer</span> @endif
+                                        <span class="badge {{ $service->is_available ? 'badge-info' : 'badge-warning' }} ml-1">{{ $service->is_available ? 'Tersedia' : 'Belum Tersedia' }}</span>
+                                    </p>
                                     <p class="mt-0.5 text-xs text-ink-500">{{ $service->categoryEnum()->label() }} @if ($service->operators) · {{ $service->operators }} @endif @if ($service->price_note) · {{ $service->price_note }} @endif</p>
                                 </div>
                             </div>

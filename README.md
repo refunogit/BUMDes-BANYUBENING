@@ -850,12 +850,14 @@ Addendum ini diimplementasikan penuh dan juga tercatat di `docs/PRD.md` §19 & `
 | **Upload gambar/hero** | Pengaturan → Logo & Foto hero beranda (drag & drop, terkompresi otomatis) |
 | **Alamat Maps** | Pengaturan → "URL peta (Google Maps embed)" — tampil di halaman Kontak |
 
-### 18.8 Layanan Digital Harian (Promosi)
+### 18.8 Katalog Layanan Pembayaran di Loket BUMDes (Promosi)
 
-- Seksi promosi **Layanan Digital** kini tampil di **Beranda** (setelah Produk Unggulan) dan di halaman **Layanan & FAQ**: pulsa & paket data all operator, token listrik PLN, top up e-wallet (DANA, GoPay, OVO, GrabPay, ShopeePay), pembayaran BPJS, internet/TV kabel, top up game, dll.
-- **Sifatnya informasi** — bukan transaksi online. Warga dilayani langsung di kios BUMDes; tombol "Tanyakan via WhatsApp" muncul setelah nomor WhatsApp diisi di Pengaturan.
-- **Kelola isinya**: panel admin → **Layanan Digital** (tambah/ubah/hapus/sembunyikan, atur urutan, pilih kategori — ikon & warna kartu otomatis).
-- Data awal terisi otomatis (8 layanan umum) saat instalasi; **catatan biaya masih placeholder "TODO: KONFIRMASI BUMDes"** — nominal resmi diisi pengurus lewat panel.
+- Seksi **"Daftar Layanan Pembayaran di Loket BUMDes"** tampil di **Beranda** (setelah Produk Unggulan) dan di halaman **Layanan & FAQ**, bergaya katalog (mengikuti desain pemilik): badge **"KATALOG LENGKAP LOKET"**, kotak **pencarian realtime** ("Cari layanan, misal PLN, DANA, BPJS"), dan **chip filter kategori** — Semua Layanan · Listrik & Air · E-Wallet & Pulsa · Internet & TV · BPJS & Pajak.
+- Setiap kartu memuat: ikon kategori, nama layanan, deskripsi singkat, **contoh nomor/penyedia**, tanda **Populer** (kuning, bila ditandai admin), status **"Tersedia di Loket"**, dan tombol **"Tanya via WhatsApp"** per layanan — pesan WhatsApp otomatis menyebut nama layanan yang ditanyakan.
+- Di bawah katalog ada panduan **"Cara Mudah Bertransaksi di Loket BUMDes"** 3 langkah: (1) sampaikan nomor & pilihan, (2) datang ke loket / konfirmasi WA, (3) terima struk bukti resmi.
+- Layanan yang **belum ada di loket** (mis. transfer & tarik tunai) **tidak tampil di publik** — admin dapat menyiapkannya lebih dulu dengan status **"Belum Tersedia"** di panel, lalu mengubahnya ke **"Tersedia di Loket"** begitu usahanya berjalan.
+- **Kelola isinya**: panel admin → **Layanan Digital** — kategori menentukan ikon, warna kartu, dan kelompok filter otomatis; plus urutan tampil dan sembunyikan/tampilkan.
+- Data awal terisi otomatis saat instalasi (9 layanan yang sudah ada: listrik PLN & token, pulsa & paket data, e-wallet, top up game, internet & WiFi, TV kabel, PDAM & air bersih, BPJS Kesehatan, pajak PBB & sampah). **Catatan biaya masih placeholder "TODO: KONFIRMASI BUMDes"** — nominal resmi diisi pengurus lewat panel.
 
 ### 18.7 Catatan Teknis v3.3
 
@@ -881,6 +883,7 @@ Addendum ini diimplementasikan penuh dan juga tercatat di `docs/PRD.md` §19 & `
 5. **Layar terasa silau di malam hari?** Tekan ikon **bulan 🌙** di pojok kanan atas — seluruh halaman berubah gelap. Tekan lagi untuk kembali terang.
 6. **Melihat gambar pengurus?** Buka **Profil ▾ → Tentang Kami → tab Pengurus**. Ketuk fotonya, foto akan membesar seperti timbul.
 7. **Melihat laporan uang BUMDes?** Buka **Informasi ▾ → Infografis**. Grafiknya bergerak sendiri saat halaman digulir.
+8. **Ingin isi pulsa, token listrik, atau top up e-wallet?** Buka **Layanan ▾ → Layanan & FAQ** — di sana ada **katalog loket**. Ketik di kotak pencarian (misal "PLN" atau "DANA"), lalu tekan **Tanya via WhatsApp** atau langsung datang ke loket BUMDes.
 
 ### B. Kalau Anda **Super Admin** (pengelola dashboard)
 
@@ -889,7 +892,7 @@ Addendum ini diimplementasikan penuh dan juga tercatat di `docs/PRD.md` §19 & `
 3. **Isi tagihan listrik tiap bulan**: menu **Pembayaran Listrik → Kelola Tagihan**. Pilih pelanggan (namanya sudah ada), isi angkanya, simpan. *Tanggal 1 otomatis dibersihkan.*
 4. **Isi laporan keuangan**: menu **Laporan Keuangan**, pilih periode, isi baris angkanya (laba rugi, arus kas, neraca, perubahan modal, catatan). Tekan **Unduh / Cetak PDF** kalau perlu arsip.
 5. **Kelola konten website** (berita, produk, galeri, pengurus, dokumen, FAQ, angka transparansi): semua ada di menu samping, tinggal klik **Tambah**, isi form, **Simpan**. Semua foto yang diunggah otomatis dipadatkan supaya website tetap cepat.
-6. **Kelola daftar layanan digital** (pulsa, token listrik, e-wallet, BPJS, game, dll): menu **Layanan Digital** — pilih kategori, ikon & warna kartu otomatis menyesuaikan; matikan lewat opsi *Sembunyikan* bila layanan sedang tidak tersedia.
+6. **Kelola katalog layanan loket** (listrik PLN & token, pulsa, e-wallet, BPJS, PDAM, pajak PBB, game, dll): menu **Layanan Digital** — pilih kategori (ikon, warna & kelompok filter otomatis), tandai **Populer** bila perlu, dan pilih **Tersedia di Loket** / **Belum Tersedia**: layanan yang belum berjalan otomatis disembunyikan dari publik, tinggal diubah begitu aktif.
 7. **Atur pengumuman berjalan, link Google Form aduan, nomor WhatsApp, peta, logo, foto besar beranda**: menu **Pengaturan**.
 8. **Tema hari besar** (Tahun Baru, Idul Fitri, 17-an): otomatis! Kalau ingin mematikan: **Pengaturan → Mode Tema Otomatis Hari Besar → OFF**.
 

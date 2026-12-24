@@ -15,6 +15,9 @@
 /* Mode gelap berbasis class .dark di <html> (dipilih pengunjung, bukan sistem). */
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* Elemen Alpine yang disembunyikan sebelum JS siap (anti-kedip). */
+[x-cloak] { display: none !important; }
+
 @theme {
     --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
     --font-heading: 'Plus Jakarta Sans Variable', 'Inter Variable', ui-sans-serif, system-ui, sans-serif;

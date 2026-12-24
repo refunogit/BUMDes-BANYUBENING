@@ -1459,6 +1459,19 @@ Jangan mengarang data berikut. Tandai statusnya dan minta dari pemilik proyek.
 
 ---
 
+## 21.10 Peta Implementasi v3.3.2 — Katalog Layanan Loket
+
+- Migration `000120_add_loket_fields_to_digital_services` (+is_popular, +is_available, default false/true).
+- Enum `DigitalServiceCategory`: +kasus PdamAir (droplets/cyan) & PajakPbb (file-text/orange); +`filterGroup()` dan +`filterChips()` (listrik_air, ewallet_pulsa, internet_tv, bpjs_pajak, lainnya).
+- Model `DigitalService`: fillable/casts +2 boolean, default, `scopeAvailable()`; HomeController & ServiceController memakai `active()->available()->ordered()` (layanan belum tersedia otomatis tersembunyi dari publik).
+- `DigitalServiceRequest`: +rules/attributes is_popular & is_available (required boolean).
+- `partials/digital-services.blade.php` REWRITE: wrapper `x-data` Alpine dengan `q`/`f`/`items` (@js: group + haystack lowercase) dan metode `visible(i)`; kartu server-rendered dengan `x-show="visible(i)"` (tanpa x-cloak agar tetap tampil tanpa JS); chip dari `filterChips()` difilter grup hadir; empty-state x-cloak; steps statis 3 langkah; `[x-cloak]` kini global di app.css.
+- Admin: `_fields` +2 select (Ketersediaan di loket, Tanda Populer) + label operators jadi "Contoh nomor / penyedia"; `index` badge Populer & Tersedia/Belum Tersedia.
+- Seeder rewrite: 9 item mockup-aligned (Listrik PLN & Token dan E-Wallet populer), hapus nama lama + transfer/tarik tunai; updateOrCreate idempotent.
+- Tests `DigitalServiceTest` diperluas (8 kasus) + docs README 18.8/19, PRD & AGENTS 21.10.
+
+---
+
 # 18. Riwayat Versi
 
 | Versi | Perubahan |
@@ -1472,6 +1485,7 @@ Jangan mengarang data berikut. Tandai statusnya dan minta dari pemilik proyek.
 | 3.2 | Addendum BSSN + peta implementasi: middleware admin.ip & password.changed, PhpLifecycle, AuditLog login.failed, isolasi sesi, bumdes:backup, hardening .htaccess; peran tunggal superadmin. |
 | 3.3 | Addendum v3.3 + peta implementasi: migration 000117-000118, SeasonalThemeService, ElectricityCheckController, FinancialReportController, Alpine clock/themeToggle/staffCarousel/financeAnim, dark variant Tailwind, redirect panel legacy. |
 | 3.3.1 | Layanan Digital: migration 000119, enum DigitalServiceCategory, model+policy+request+controller, route resource, partial publik (beranda+/layanan), seeder 8 item, DigitalServiceTest. |
+| 3.3.2 | Katalog loket: migration 000120 (is_popular/is_available), enum +filterGroup/filterChips +pdam_air/pajak_pbb, partial Alpine search+filter (kartu server-rendered), admin fields/badges, seeder 9 item tanpa transfer/tarik tunai, tests 8 kasus. |
 
 ---
 

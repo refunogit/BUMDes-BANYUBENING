@@ -22,6 +22,8 @@ class DigitalServiceRequest extends FormRequest
             'description' => ['nullable', 'string', 'max:500'],
             'price_note' => ['nullable', 'string', 'max:100'],
             'is_active' => ['required', 'boolean'],
+            'is_available' => ['required', 'boolean'],
+            'is_popular' => ['required', 'boolean'],
             'urutan' => ['required', 'integer', 'min:0', 'max:999'],
         ];
     }
@@ -35,6 +37,8 @@ class DigitalServiceRequest extends FormRequest
             'description' => 'deskripsi',
             'price_note' => 'catatan biaya',
             'is_active' => 'status tampil',
+            'is_available' => 'status ketersediaan',
+            'is_popular' => 'tanda populer',
             'urutan' => 'urutan',
         ];
     }
