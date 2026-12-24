@@ -14,6 +14,13 @@
     'minHeight' => 'min-h-44',
 ])
 @php($initial = \App\Support\HtmlSanitizer::clean(old($name, $value)))
+@php($fontOptions = [
+    'Arial, Helvetica, sans-serif' => 'Arial',
+    'Georgia, serif' => 'Georgia',
+    "'Times New Roman', serif" => 'Times New Roman',
+    "'Courier New', monospace" => 'Courier New',
+    'Verdana, sans-serif' => 'Verdana',
+])
 
 <div x-data="wysiwyg({ value: @js($initial), placeholder: @js($placeholder) })" class="wysiwyg">
     {{-- Toolbar gaya tab menu Word --}}
@@ -21,13 +28,6 @@
         <select @change="exec('fontName', $event.target.value); $event.target.value = ''" @mousedown.stop
                 class="select h-8 max-w-36 py-0 text-xs" aria-label="Jenis huruf">
             <option value="" selected>Font</option>
-            @php($fontOptions = [
-            'Arial, Helvetica, sans-serif' => 'Arial',
-            'Georgia, serif' => 'Georgia',
-            "'Times New Roman', serif" => 'Times New Roman',
-            "'Courier New', monospace" => 'Courier New',
-            'Verdana, sans-serif' => 'Verdana',
-        ])
         @foreach ($fontOptions as $fontValue => $fontLabel)
                 <option value="{{ $fontValue }}">{{ $fontLabel }}</option>
             @endforeach

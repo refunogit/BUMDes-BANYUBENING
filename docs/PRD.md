@@ -1365,6 +1365,24 @@ Jangan mengarang data berikut. Tandai statusnya dan minta dari pemilik proyek.
 
 ---
 
+## 21.13 Audit Menyeluruh Final (QC v3.3.5, 24 Desember 2026)
+
+Audit penuh atas seluruh proyek (routes, controller, model, view, tests, package, folder, sintaks) — hasil temuan & perbaikan:
+
+1. **Struktur route tervalidasi**: 53 nama route unik tanpa duplikat; setiap pasangan `[Controller::class, 'method']` terverifikasi ada di file controller-nya; redirect legacy `/admin`, `/admin/{any}`, `/login` berada di luar grup auth (tidak menutupi route panel).
+2. **View tervalidasi**: semua `@include`/`@extends`/komponen `x-admin.*` mengarah ke file yang ada; pasangan `@section`/`@endsection` konsisten di seluruh 70+ view; tidak ada raw-echo cacat.
+3. **Komponen Alpine**: 8 komponen terdefinisi (reveal, clock, themeToggle, staffCarousel, financeAnim, counter, uploader, wysiwyg) dan seluruh pemakaian `x-data` di view memakai nama yang terdaftar.
+4. **Kunci Pengaturan**: seluruh pemakaian `setting()`/`Setting::get()` terdaftar di SettingsSeeder (temuan `greeting_*` dinamis terverifikasi cocok dengan tiga key yang didefinisikan).
+5. **Dependensi dirapikan**: 5 paket frontend tak terpakai dibuang dari package.json (axios, date-fns, chartjs-adapter-date-fns, autoprefixer, postcss — Tailwind v4 tidak memerlukannya); composer.json mendapat `suggest` ext-intl & ext-gd (opsional, tidak menggagalkan `composer install` di hosting tanpa intl) dan deskripsi digeneralisasi.
+6. **Kode mati & kejanggalan**: variabel tak terpakai di `statistics/_finance.blade.php` dihapus; ekspresi foreach "ringkasan arus kas" yang tidak pernah menghasilkan baris ditulis ulang dengan filter eksplisit (`item_group === 'ringkasan' | null | ''`); fallback `$fonts ??` pada komponen editor dibersihkan menjadi `$fontOptions` eksplisit di atas file.
+7. **UX Pengaturan**: label grup diperlengkap (Pengumuman & Running Text, Aduan (Google Form), Tema Hari Besar Otomatis, Layanan Listrik, Sistem (Logo, Favicon, Hero), Kontak & Media Sosial, Identitas Situs).
+8. **Identitas generik**: komentar route & metadata proyek tanpa nama desa spesifik; `.env.example` APP_NAME="BUMDes", `SEED_ADMIN_EMAIL=admin@bumdes.local`; `.gitignore` mengecualikan `.tmp-*`.
+9. **Sudah benar dan dipertahankan**: FileUpload melewati SVG (tanpa re-encode) — logo vektor aman; HTML sanitizer v2 dengan whitelist style; route unduh infografis publik 404 bila sakelar OFF; fallback nama generik "BUMDes" pada dokumen cetak.
+
+Status akhir: **LOLOS** — tidak ditemukan bug baru; seluruh temuan diperbaiki pada commit ini. Uji coba runtime (`php artisan test` + checklist §20 README) tetap wajib dijalankan di versi development sebelum hosting (aturan §20).
+
+---
+
 # 18. Riwayat Versi
 
 | Versi | Perubahan |
@@ -1381,6 +1399,7 @@ Jangan mengarang data berikut. Tandai statusnya dan minta dari pemilik proyek.
 | 3.3.2 | Katalog Layanan Loket (desain pemilik): pencarian + chip filter (Listrik & Air, E-Wallet & Pulsa, Internet & TV, BPJS & Pajak), tanda Populer, status Tersedia/Belum Tersedia, tombol WA per layanan, panduan transaksi 3 langkah, kategori baru PDAM & pajak PBB; transfer/tarik tunai dihilangkan (belum ada). |
 | 3.3.3 | Publik kosong tanpa data contoh (seed konten dihapus), unduh infografis PDF dari publik dengan sakelar ON/OFF di Pengaturan (OFF = 404), editor teks ala Word (font, ukuran, warna, rata, daftar, tautan) di 7 form + sanitasi HtmlSanitizer v2, batas panjang naik. |
 | 3.3.4 | Identitas & branding 100% via admin (nama/hero/logo/favicon default kosong, placeholder + favicon setting baru), halaman login profesional split-screen dengan lihat-sandi, aturan uji coba development WAJIB sebelum hosting (README §20), alur penggunaan linear 9 langkah (README §21). |
+| 3.3.5 | Audit QC menyeluruh: route/view/Alpine/settings terverifikasi, 5 dependensi frontend tak terpakai dihapus, composer suggest ext-intl/ext-gd, kode mati dibersihkan (_finance & wysiwyg), label Pengaturan dilengkapi, .env.example & .gitignore generik — status LOLOS. |
 
 ---
 

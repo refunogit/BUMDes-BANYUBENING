@@ -13,7 +13,6 @@
         'perubahan_modal' => $financeRows->get('perubahan_modal', collect()),
     ]))
     @php($totalOf = fn ($rows, $group = null) => $rows->when($group !== null, fn ($c) => $c->where('item_group', $group))->where('is_total', true)->sum('amount'))
-    @php($rowOf = fn ($rows, $contains) => $rows->first(fn ($r) => str_contains(strtolower($r->label), $contains)))
 
     <section class="mt-10" x-data="financeAnim" x-intersect.once.margin.-100px="shown = true" aria-labelledby="judul-finance">
         <div class="flex flex-wrap items-end justify-between gap-3">
@@ -97,9 +96,9 @@
                         </div>
                     </div>
                 </div>
-                {{-- Ringkasan bawah --}}
+                {{-- Ringkasan bawah: baris tanpa grup atau grup 'ringkasan' --}}
                 <div class="mt-6 flex flex-wrap gap-3">
-                    @foreach ($ak->where('item_group') === false ? [] : $ak->whereIn('item_group', ['ringkasan', '']) as $row)
+                    @foreach ($ak->filter(fn ($r) => $r->item_group === 'ringkasan' || $r->item_group === null || $r->item_group === '') as $row)
                         <div class="rounded-xl border border-clay-200 bg-clay-50 px-4 py-2 text-sm dark:border-slate-700 dark:bg-slate-800">
                             <span class="font-semibold {{ $row->is_total ? 'text-forest-800 dark:text-emerald-300' : '' }}">{{ $row->label }}:</span>
                             <span class="font-mono font-bold">Rp {{ number_format($row->amount ?? 0, 0, ',', '.') }}</span>

@@ -148,7 +148,7 @@ php artisan key:generate
 Edit `.env` sesuai lingkungan Anda (penjelasan lengkap di komentar file):
 
 ```ini
-APP_NAME="BUMDes BANYU BENING"
+APP_NAME="BUMDes"
 APP_ENV=production            # local untuk development
 APP_DEBUG=false               # WAJIB false di produksi
 APP_URL=https://bumdes.yourdomain.id
@@ -173,7 +173,7 @@ MAIL_USERNAME=...
 MAIL_PASSWORD=...
 MAIL_ENCRYPTION=tls
 MAIL_FROM_ADDRESS="noreply@yourdomain.id"
-MAIL_FROM_NAME="BUMDes BANYU BENING"
+MAIL_FROM_NAME="BUMDes"
 ```
 
 ### 5.3 Migrasi & seeder
@@ -835,7 +835,7 @@ Addendum ini diimplementasikan penuh dan juga tercatat di `docs/PRD.md` §19 & `
 
 | Fitur | Keterangan |
 |---|---|
-| **Logo & favicon resmi** | Logo bawaan `public/brand/logo.png` di navbar publik & admin (tanpa bingkai); favicon `public/favicon.png`. Bisa diganti unggahan sendiri di Pengaturan → Logo |
+| **Logo & favicon resmi** | **Diunggah Super Admin** di Pengaturan → Sistem: *Logo* (navbar publik & panel, tanpa bingkai) dan *Favicon* (ikon tab browser). Sebelum diunggah, aplikasi tampil polos (ikon placeholder, tanpa nama) — tidak memakai file bawaan |
 | **Navbar dropdown** | Menu dikelompokkan: Profil ▾ (Tentang, Dokumen), Layanan ▾ (Unit Usaha, Katalog, **Pembayaran Listrik**, Layanan & FAQ), Informasi ▾ (Berita, Galeri, Infografis) — dropdown hover halus di desktop, akordeon di HP |
 | **Dark/light mode** | Ikon bulan/matahari di navbar; tersimpan di perangkat pengunjung; seluruh halaman publik ikut menyesuaikan |
 | **Carousel pengurus** | Halaman Tentang → tab Pengurus: kartu foto geser (scroll-snap) + tombol panah; **klik foto → pop-out** (kartu membesar seperti timbul) menampilkan foto besar + jabatan + bio |
@@ -864,6 +864,19 @@ Addendum ini diimplementasikan penuh dan juga tercatat di `docs/PRD.md` §19 & `
 - Layanan yang **belum ada di loket** (mis. transfer & tarik tunai) **tidak tampil di publik** — admin dapat menyiapkannya lebih dulu dengan status **"Belum Tersedia"** di panel, lalu mengubahnya ke **"Tersedia di Loket"** begitu usahanya berjalan.
 - **Kelola isinya**: panel admin → **Layanan Digital** — kategori menentukan ikon, warna kartu, dan kelompok filter otomatis; plus urutan tampil dan sembunyikan/tampilkan.
 - **Katalog mulai KOSONG** (v3.3.3): sebelum Super Admin mengisi data, katalog menampilkan pesan kosong — tidak ada data contoh. Seluruh isi (kategori, nama, contoh nomor, biaya) diinput lewat panel → Layanan Digital.
+
+### 18.6.a Hasil Audit Menyeluruh (QC Final v3.3.5)
+
+Audit penuh (routes, controller, model, view, test, package, folder, sintaks) menemukan & memperbaiki:
+
+- **Data contoh tidak sesuai prinsip**: seeder katalog loket dihapus — publik benar-benar kosong sebelum Super Admin mengisi (lihat 18.8).
+- **Dependensi frontend tak terpakai** dibuang dari `package.json` (axios, date-fns, chartjs-adapter-date-fns, autoprefixer, postcss) — build lebih ringan.
+- **`composer.json`**: deskripsi digeneralisasi + `suggest ext-intl` & `ext-gd` agar admin hosting tahu ekstensi opsional (tanpa menggagalkan install).
+- **`.env.example`**: APP_NAME generik; email admin contoh diganti `admin@bumdes.local`.
+- **Kode mati/rapikan**: variabel tak terpakai di partial infografis keuangan dihapus; ekspresi "ringkasan arus kas" yang salah ditulis ulang; komponen editor dibersihkan (definisi font di pindah ke atas).
+- **Label Pengaturan dilengkapi**: semua grup kini berjudul Indonesia jelas (Pengumuman & Running Text, Aduan, Tema Hari Besar, Layanan Listrik, dst).
+- **`.gitignore`** kini mengecualikan script QC sementara (`.tmp-*`).
+- **Verifikasi lolos**: 53 nama route unik tanpa duplikat; semua `[Controller::class, 'method']` di routes ada di file controller; semua `@include`/`@extends`/komponen `x-admin.*` ada; 8 komponen Alpine terdefinisi & dipakai konsisten; semua kunci `setting()` terdaftar di SettingsSeeder; balance Blade/PHP bersih di seluruh proyek.
 
 ### 18.7 Catatan Teknis v3.3
 

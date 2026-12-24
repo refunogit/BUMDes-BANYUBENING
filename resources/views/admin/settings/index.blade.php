@@ -11,7 +11,7 @@
 
         @foreach ($groups as $groupName => $settings)
             <div class="card p-6">
-                <h2 class="font-bold capitalize">{{ ['identity' => 'Identitas', 'contact' => 'Kontak', 'legal' => 'Legalitas', 'seo' => 'SEO', 'system' => 'Sistem'][$groupName] ?? ucfirst($groupName) }}</h2>
+                <h2 class="font-bold capitalize">{{ ['identity' => 'Identitas Situs', 'contact' => 'Kontak & Media Sosial', 'legal' => 'Legalitas', 'seo' => 'SEO', 'system' => 'Sistem (Logo, Favicon, Hero)', 'announcement' => 'Pengumuman & Running Text', 'complaint' => 'Aduan (Google Form)', 'seasonal' => 'Tema Hari Besar Otomatis', 'electricity' => 'Layanan Listrik'][$groupName] ?? ucfirst($groupName) }}</h2>
                 <div class="mt-5 grid gap-5 sm:grid-cols-2">
                     @foreach ($settings as $setting)
                         <div @class(['sm:col-span-2' => $setting->type === 'textarea'])>

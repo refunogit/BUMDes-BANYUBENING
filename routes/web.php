@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Route;
 
 /*
 |--------------------------------------------------------------------------
-| Route Publik (website profil BUMDes BANYU BENING)
+| Route Publik (website profil BUMDes)
 |--------------------------------------------------------------------------
 | Semua halaman informasi publik. Tidak ada transaksi/toko online.
 */

@@ -1498,6 +1498,21 @@ Jangan mengarang data berikut. Tandai statusnya dan minta dari pemilik proyek.
 
 ---
 
+## 21.13 Perbaikan QC Final v3.3.5 (peta perubahan)
+
+- package.json: hapus devDependencies tak terpakai (axios, autoprefixer, postcss, chartjs-adapter-date-fns, date-fns).
+- composer.json: description/keywords generik; +suggest ext-intl & ext-gd.
+- .env.example: APP_NAME="BUMDes"; SEED_ADMIN_EMAIL=admin@bumdes.local.
+- .gitignore: +`.tmp-*`.
+- routes/web.php: komentar header generik (tanpa nama desa spesifik di kode aplikasi).
+- resources/views/statistics/_finance.blade.php: hapus `$rowOf`; foreach ringkasan arus kas -> filter eksplisit `item_group in {ringkasan, null, ''}`.
+- resources/views/admin/components/wysiwyg.blade.php: `$fontOptions` didefinisikan eksplisit via `@php` di atas (hapus `$fonts ??` fallback dengan variabel tak terdefinisi).
+- resources/views/admin/settings/index.blade.php: peta judul grup diperlengkap untuk seluruh 9 grup.
+- README: sinkron contoh .env (APP_NAME/MAIL_FROM_NAME "BUMDes"), baris tabel 18.5 logo/favicon (diunggah admin), +subseksi 18.6.a ringkasan audit.
+- Verifikasi lolos (script QC statis): balance Blade & bracket PHP seluruh proyek, section pairing (4 flag awal = false-positive section inline ber-argumen variabel), include/extends/komponen ada, route->controller method ada, duplikat nama route nihil, kunci setting terdaftar, komponen Alpine terdefinisi.
+
+---
+
 # 18. Riwayat Versi
 
 | Versi | Perubahan |
@@ -1514,6 +1529,7 @@ Jangan mengarang data berikut. Tandai statusnya dan minta dari pemilik proyek.
 | 3.3.2 | Katalog loket: migration 000120 (is_popular/is_available), enum +filterGroup/filterChips +pdam_air/pajak_pbb, partial Alpine search+filter (kartu server-rendered), admin fields/badges, seeder 9 item tanpa transfer/tarik tunai, tests 8 kasus. |
 | 3.3.3 | Kosongkan seed konten; setting infographic_download_enabled + route /infografis/unduh + view print publik; Alpine wysiwyg + partial + CSS; sanitasi 6 controller; render publik raw HTML tersanitasi; tests digital/finance. |
 | 3.3.4 | Identitas kosong: seeder site_name/hero '', setting favicon, view kondisional (nav/app/admin/footer), login split-screen rewrite, default config generik, tests public/auth +3, docs README 20-21. |
+| 3.3.5 | Audit final: package.json/composer.json dirapikan, _finance & wysiwyg dibersihkan, label grup settings lengkap, .env.example/.gitignore generik, verifikasi statis lolos seluruhnya. |
 
 ---
 

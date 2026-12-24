@@ -19,6 +19,9 @@ yarn-error.log
 /.vscode
 *.phar
 
+# Script QC/dokumen sementara (tidak ikut commit)
+.tmp-*
+
 # OS & editor
 .DS_Store
 Thumbs.db

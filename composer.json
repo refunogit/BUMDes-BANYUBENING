@@ -1,8 +1,13 @@
 {
     "name": "bumdes/banyubening",
     "type": "project",
-    "description": "Website profil resmi BUMDes BANYU BENING - Laravel 12 + Blade + Tailwind CSS v4 + Alpine.js + Chart.js + Lucide.",
-    "keywords": ["bumdes", "banyubening", "laravel", "tailwind", "desa"],
+    "description": "Website profil resmi BUMDes - Laravel 12 + Blade + Tailwind CSS v4 + Alpine.js + Chart.js + Lucide.",
+    "keywords": [
+        "bumdes",
+        "laravel",
+        "tailwind",
+        "desa"
+    ],
     "license": "MIT",
     "require": {
         "php": "^8.3",
@@ -68,5 +73,9 @@
         }
     },
     "minimum-stability": "stable",
-    "prefer-stable": true
+    "prefer-stable": true,
+    "suggest": {
+        "ext-intl": "Deteksi otomatis tanggal 1 Syawal (Idul Fitri) - tanpa ini dua tema kalender tetap tetap berjalan",
+        "ext-gd": "Kompresi gambar otomatis (foto HP dipadatkan ke WebP)"
+    }
 }
