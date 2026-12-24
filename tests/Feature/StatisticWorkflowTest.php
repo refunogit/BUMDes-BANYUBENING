@@ -8,7 +8,7 @@ use Database\Factories\BusinessStatisticFactory;
 use Database\Factories\UnitFactory;
 use Illuminate\Support\Facades\Hash;
 
-function loginAs(string $role): User
+function loginAs(string $role = 'superadmin'): User
 {
     $user = User::factory()->create(['role' => $role, 'password' => Hash::make('password-rahasia')]);
     test()->actingAs($user);
@@ -16,11 +16,11 @@ function loginAs(string $role): User
     return $user;
 }
 
-it('editor dapat membuat statistik tapi tidak dapat menyetujui', function () {
-    $editor = loginAs('editor');
+it('superadmin dapat membuat statistik dan menyetujui', function () {
+    $superadmin = loginAs();
     $unit = UnitFactory::new()->create();
 
-    $this->actingAs($editor)
+    $this->actingAs($superadmin)
         ->post(route('admin.statistics.store'), [
             'unit_id' => $unit->id,
             'period_type' => 'monthly',
@@ -34,29 +34,26 @@ it('editor dapat membuat statistik tapi tidak dapat menyetujui', function () {
     $statistic = BusinessStatistic::query()->firstOrFail();
     expect($statistic->status)->toBe(StatisticStatus::Draft)
         ->and($statistic->version)->toBe(1)
-        ->and($editor->can('approve', $statistic))->toBeFalse();
+        ->and($superadmin->can('approve', $statistic))->toBeFalse(); // masih draft
+
+    $statistic->update(['status' => StatisticStatus::Submitted->value]);
+    expect($superadmin->can('approve', $statistic))->toBeTrue();
 });
 
-it('editor tidak dapat mengajukan persetujuan lalu menyetujui sendiri', function () {
-    $editor = loginAs('editor');
+it('akun nonaktif tidak dapat mengakses modul statistik (RBAC)', function () {
+    $blocked = User::factory()->inactive()->create();
     $unit = UnitFactory::new()->create();
     $statistic = BusinessStatisticFactory::new()->for($unit)->create(['status' => StatisticStatus::Draft->value]);
 
-    // Submit diizinkan untuk editor.
-    expect($editor->can('submit', $statistic))->toBeTrue();
+    expect($blocked->can('submit', $statistic))->toBeFalse();
 
-    $statistic->update(['status' => StatisticStatus::Submitted->value]);
-
-    // Approve ditolak untuk editor.
-    expect($editor->can('approve', $statistic))->toBeFalse();
-
-    $this->actingAs($editor)
-        ->post(route('admin.statistics.approve', $statistic), ['reason' => 'OK'])
+    $this->actingAs($blocked)
+        ->get(route('admin.statistics.index'))
         ->assertForbidden();
 });
 
 it('admin dapat menyetujui statistik yang diajukan', function () {
-    $admin = loginAs('admin');
+    $admin = loginAs();
     $unit = UnitFactory::new()->create();
     $statistic = BusinessStatisticFactory::new()->for($unit)->submitted()->create();
 
@@ -73,7 +70,7 @@ it('admin dapat menyetujui statistik yang diajukan', function () {
 });
 
 it('penolakan wajib mencantumkan alasan', function () {
-    $admin = loginAs('admin');
+    $admin = loginAs();
     $unit = UnitFactory::new()->create();
     $statistic = BusinessStatisticFactory::new()->for($unit)->submitted()->create();
 
@@ -91,7 +88,7 @@ it('penolakan wajib mencantumkan alasan', function () {
 });
 
 it('mengubah statistik approved membuat versi baru sebagai draft', function () {
-    $admin = loginAs('admin');
+    $admin = loginAs();
     $unit = UnitFactory::new()->create();
     $statistic = BusinessStatisticFactory::new()->for($unit)->approved()->create([
         'period' => '2026-02',
@@ -124,7 +121,7 @@ it('mengubah statistik approved membuat versi baru sebagai draft', function () {
 });
 
 it('menyetujui versi baru menonaktifkan versi approved lama', function () {
-    $admin = loginAs('admin');
+    $admin = loginAs();
     $unit = UnitFactory::new()->create();
     $old = BusinessStatisticFactory::new()->for($unit)->approved()->create(['period' => '2026-02', 'version' => 1]);
     $new = BusinessStatisticFactory::new()->for($unit)->create(['period' => '2026-02', 'version' => 2, 'status' => StatisticStatus::Submitted->value]);
@@ -140,25 +137,25 @@ it('menyetujui versi baru menonaktifkan versi approved lama', function () {
     expect($oldFresh->trashed())->toBeTrue();
 });
 
-it('direktur dapat menyetujui tetapi tidak mengelola pengguna', function () {
-    $director = loginAs('director');
+it('superadmin menyetujui statistik dan mengelola pengguna (peran tunggal)', function () {
+    $superadmin = loginAs();
     $unit = UnitFactory::new()->create();
     $statistic = BusinessStatisticFactory::new()->for($unit)->submitted()->create();
 
-    expect($director->can('approve', $statistic))->toBeTrue()
-        ->and($director->can('create', \App\Models\User::class))->toBeFalse();
+    expect($superadmin->can('approve', $statistic))->toBeTrue()
+        ->and($superadmin->can('create', \App\Models\User::class))->toBeTrue();
 
-    $this->actingAs($director)->get(route('admin.users.index'))->assertForbidden();
+    $this->actingAs($superadmin)->get(route('admin.users.index'))->assertOk();
 });
 
-it('editor tidak dapat mengakses pengaturan situs', function () {
-    loginAs('editor');
+it('akun nonaktif tidak dapat mengakses pengaturan situs', function () {
+    $this->actingAs(User::factory()->inactive()->create());
 
     $this->get(route('admin.settings.index'))->assertForbidden();
 });
 
 it('admin dapat mengakses log audit', function () {
-    loginAs('admin');
+    loginAs();
 
     $this->get(route('admin.audit-logs.index'))->assertOk();
 });

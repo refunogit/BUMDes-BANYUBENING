@@ -9,6 +9,7 @@ use App\Models\AuditLog;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\View\View;
 
@@ -24,14 +25,14 @@ class UserController extends Controller
             ->paginate(15)
             ->withQueryString();
 
-        return view('admin.users.index', ['users' => $users, 'roles' => Role::cases()]);
+        return view('admin.users.index', ['users' => $users]);
     }
 
     public function create(): View
     {
         $this->authorize('create', User::class);
 
-        return view('admin.users.form', ['user' => new User(['role' => Role::Editor->value, 'is_active' => true]), 'roles' => Role::cases()]);
+        return view('admin.users.form', ['user' => new User(['role' => Role::SuperAdmin->value, 'is_active' => true])]);
     }
 
     public function store(UserRequest $request): RedirectResponse
@@ -41,6 +42,10 @@ class UserController extends Controller
         $user = User::query()->create([
             ...collect($validated)->except('password')->all(),
             'password' => Hash::make($validated['password']),
+            'role' => Role::SuperAdmin->value,
+            // Akun yang dibuat admin memakai sandi yang "diketahui orang lain"
+            // -> wajib diganti saat login pertama (BSSN: penggantian sandi bawaan).
+            'password_changed_at' => null,
         ]);
 
         AuditLog::record([
@@ -58,7 +63,7 @@ class UserController extends Controller
     {
         $this->authorize('update', $user);
 
-        return view('admin.users.form', ['user' => $user, 'roles' => Role::cases()]);
+        return view('admin.users.form', ['user' => $user]);
     }
 
     public function update(UserRequest $request, User $user): RedirectResponse
@@ -68,9 +73,24 @@ class UserController extends Controller
 
         if (! empty($validated['password'] ?? null)) {
             $data['password'] = Hash::make($validated['password']);
+            $data['password_changed_at'] = null;
         }
 
+        $wasActive = $user->is_active;
         $user->update($data);
+
+        // BSSN Tanggap Insiden — Isolasi Cepat: menonaktifkan akun (atau
+        // mengganti sandinya) langsung memutus SEMUA sesi aktif milik akun itu.
+        if (! $user->refresh()->is_active && $wasActive) {
+            $this->killSessions($user);
+            AuditLog::record([
+                'user_id' => $request->user()->id,
+                'action' => 'user.deactivated',
+                'subject_type' => 'user',
+                'subject_id' => $user->id,
+                'description' => 'Menonaktifkan akun & memutus seluruh sesi: '.$user->email,
+            ]);
+        }
 
         AuditLog::record([
             'user_id' => $request->user()->id,
@@ -83,6 +103,12 @@ class UserController extends Controller
         return redirect()->route('admin.users.index')->with('status', 'Pengguna berhasil diperbarui.');
     }
 
+    /** Putus seluruh sesi database milik akun (database session driver). */
+    protected function killSessions(User $user): void
+    {
+        DB::table('sessions')->where('user_id', $user->id)->delete();
+    }
+
     public function destroy(Request $request, User $user): RedirectResponse
     {
         if ($user->id === $request->user()->id) {
@@ -90,6 +116,7 @@ class UserController extends Controller
         }
 
         $email = $user->email;
+        $this->killSessions($user);
         $user->delete();
 
         AuditLog::record([

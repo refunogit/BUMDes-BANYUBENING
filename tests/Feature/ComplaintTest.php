@@ -107,8 +107,8 @@ it('admin mengubah status dan balasan tampil di pelacakan publik', function () {
         ->assertSee('alat sudah tersedia');
 });
 
-it('editor dapat membaca/membalas pengaduan tetapi tidak menghapus (RBAC)', function () {
-    $user = User::factory()->create(['role' => 'editor', 'password' => Hash::make('password-rahasia')]);
+it('superadmin dapat membaca/membalas/menghapus pengaduan (peran tunggal)', function () {
+    $superadmin = User::factory()->admin()->create(['password' => Hash::make('password-rahasia')]);
     $complaint = Complaint::query()->create([
         'kode_tiket' => 'BMD-2026-003',
         'nama_pelapor' => 'Warga C',
@@ -117,18 +117,37 @@ it('editor dapat membaca/membalas pengaduan tetapi tidak menghapus (RBAC)', func
         'isi_aduan' => 'Aduan lain-lain untuk pengujian RBAC panel admin.',
     ]);
 
-    $this->actingAs($user)->get(route('admin.complaints.index'))->assertOk();
+    $this->actingAs($superadmin)->get(route('admin.complaints.index'))->assertOk();
 
-    $this->actingAs($user)
+    $this->actingAs($superadmin)
         ->put(route('admin.complaints.update', $complaint), ['status' => 'diproses'])
         ->assertRedirect(route('admin.complaints.show', $complaint));
 
-    $this->actingAs($user)
+    $this->actingAs($superadmin)
         ->delete(route('admin.complaints.destroy', $complaint))
-        ->assertForbidden();
+        ->assertRedirect(route('admin.complaints.index'));
 
-    expect($complaint->refresh()->status->value)->toBe('diproses')
-        ->and(Complaint::query()->whereKey($complaint)->exists())->toBeTrue();
+    expect(Complaint::query()->whereKey($complaint)->exists())->toBeFalse();
+});
+
+it('akun nonaktif tidak dapat mengakses modul pengaduan (RBAC)', function () {
+    $blocked = User::factory()->inactive()->create();
+    $this->actingAs($blocked)->get(route('admin.complaints.index'))->assertForbidden();
+});
+
+it('input pengaduan dibersihkan dari tag HTML (anti-XSS, BSSN)', function () {
+    $this->post(route('complaints.store'), [
+        'nama_pelapor' => '<script>alert("x")</script>Budi',
+        'kontak_pelapor' => '0812<b>34</b>567890',
+        'kategori_aduan' => 'lainnya',
+        'isi_aduan' => '<img src=x onerror=alert(1)>Aduan tentang lampu jalan padam sejak minggu lalu di RT 02.',
+    ])->assertRedirect();
+
+    $complaint = Complaint::query()->latest('id')->first();
+    expect($complaint->nama_pelapor)->toBe('Budi')
+        ->and($complaint->kontak_pelapor)->toBe('081234567890')
+        ->and($complaint->isi_aduan)->toStartWith('Aduan tentang lampu jalan')
+        ->and($complaint->isi_aduan)->not->toContain('<img');
 });
 
 it('non-admin publik tidak dapat mengakses modul pengaduan admin', function () {

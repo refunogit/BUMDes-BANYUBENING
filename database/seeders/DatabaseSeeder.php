@@ -28,9 +28,9 @@ class DatabaseSeeder extends Seeder
         $admin = User::query()->updateOrCreate(
             ['email' => $adminEmail],
             [
-                'name' => 'Administrator BUMDes',
-                'username' => 'admin',
-                'role' => Role::Admin->value,
+                'name' => 'Super Admin BUMDes',
+                'username' => 'superadmin',
+                'role' => Role::SuperAdmin->value,
                 'is_active' => true,
                 'email_verified_at' => now(),
             ],
@@ -43,17 +43,8 @@ class DatabaseSeeder extends Seeder
             $this->command?->line('Gunakan: php artisan bumdes:admin --email='.$adminEmail.' --force');
         }
 
-        // Akun contoh untuk pengujian role (hanya cocok untuk dev, password lemah).
+        // Hanya ada satu peran (superadmin). Konten contoh untuk dev.
         if (app()->environment(['local', 'testing', 'development'])) {
-            User::query()->updateOrCreate(
-                ['email' => 'editor@bumdesbanyubening.local'],
-                ['name' => 'Editor Contoh (DEV)', 'username' => 'editor', 'role' => Role::Editor->value, 'is_active' => true, 'email_verified_at' => now(), 'password' => Hash::make('password-123')],
-            );
-            User::query()->updateOrCreate(
-                ['email' => 'direktur@bumdesbanyubening.local'],
-                ['name' => 'Direktur Contoh (DEV)', 'username' => 'direktur', 'role' => Role::Director->value, 'is_active' => true, 'email_verified_at' => now(), 'password' => Hash::make('password-123')],
-            );
-
             $this->call(DemoContentSeeder::class);
         }
 

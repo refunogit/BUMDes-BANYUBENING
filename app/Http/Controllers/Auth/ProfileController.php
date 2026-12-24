@@ -11,7 +11,8 @@ use Illuminate\Validation\Rules\Password;
 use Illuminate\View\View;
 
 /**
- * Profil pribadi: ubah nama, password (min 10 karakter, dukung paste).
+ * Profil pribadi: ubah nama, password (min 8: huruf besar+kecil+angka).
+ * Mengganti sandi di sini menuntaskan paksaan "ganti sandi bawaan" (BSSN).
  */
 class ProfileController extends Controller
 {
@@ -38,6 +39,8 @@ class ProfileController extends Controller
         $user->forceFill([
             'name' => $data['name'],
             'password' => Hash::make($data['password']),
+            // BSSN: tandai sandi bawaan sudah diganti -> lepas paksaan ganti sandi.
+            'password_changed_at' => now(),
         ])->save();
 
         AuditLog::record([

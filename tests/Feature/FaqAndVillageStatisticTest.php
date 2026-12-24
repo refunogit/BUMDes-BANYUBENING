@@ -79,25 +79,25 @@ it('admin kelola angka transparansi dan tampil sebagai counter beranda', functio
     expect(VillageStatistic::query()->whereKey($statistic)->exists())->toBeFalse();
 });
 
-it('editor dapat mengelola FAQ tetapi tidak mengelola angka transparansi (RBAC)', function () {
-    $user = User::factory()->create(['role' => 'editor', 'password' => Hash::make('password-rahasia')]);
+it('superadmin mengelola FAQ dan angka transparansi (peran tunggal)', function () {
+    $superadmin = User::factory()->admin()->create(['password' => Hash::make('password-rahasia')]);
 
-    $this->actingAs($user)->get(route('admin.faqs.index'))->assertOk();
+    $this->actingAs($superadmin)->get(route('admin.faqs.index'))->assertOk();
+    $this->actingAs($superadmin)->get(route('admin.village-statistics.index'))->assertOk();
 
-    $this->actingAs($user)
+    $this->actingAs($superadmin)
         ->post(route('admin.faqs.store'), [
-            'pertanyaan' => 'FAQ dari editor?',
-            'jawaban' => 'Editor boleh mengelola FAQ konten.',
+            'pertanyaan' => 'FAQ dari superadmin?',
+            'jawaban' => 'Superadmin mengelola seluruh modul dashboard.',
         ])
         ->assertRedirect(route('admin.faqs.index'));
 
-    $this->actingAs($user)->get(route('admin.village-statistics.index'))->assertForbidden();
+    expect(Faq::query()->where('pertanyaan', 'FAQ dari superadmin?')->exists())->toBeTrue();
+});
 
-    $this->actingAs($user)
-        ->post(route('admin.village-statistics.store'), [
-            'label' => 'Tidak Boleh',
-            'nilai' => 1,
-        ])
+it('akun nonaktif tidak dapat mengelola FAQ (RBAC)', function () {
+    $this->actingAs(User::factory()->inactive()->create())
+        ->get(route('admin.faqs.index'))
         ->assertForbidden();
 });
 

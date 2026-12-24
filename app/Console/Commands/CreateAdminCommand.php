@@ -12,7 +12,10 @@ use function Laravel\Prompts\password;
 use function Laravel\Prompts\text;
 
 /**
- * Membuat / mereset akun admin pertama dari CLI (aman, tanpa registrasi mandiri).
+ * Membuat / mereset akun superadmin dari CLI (aman, tanpa registrasi mandiri).
+ * Hanya ada satu peran: superadmin (keputusan pemilik produk 24 Des 2026).
+ * Akun dibuat dengan password_changed_at = NULL sehingga wajib mengganti
+ * sandi bawaan saat login pertama (middleware password.changed).
  *
  * Pemakaian:
  *   php artisan bumdes:admin                        # interaktif
@@ -24,8 +27,7 @@ class CreateAdminCommand extends Command
         {--name= : Nama lengkap admin}
         {--email= : Email admin}
         {--username= : Username (opsional, untuk login selain email)}
-        {--password= : Password minimal 10 karakter}
-        {--role=admin : Role: admin | editor | director}
+        {--password= : Password minimal 8 karakter (huruf besar + kecil + angka)}
         {--force : Perbarui akun bila email sudah ada}';
 
     protected $description = 'Membuat atau mereset akun admin/pengguna BUMDes (akun pertama via CLI)';
@@ -35,7 +37,7 @@ class CreateAdminCommand extends Command
         $name = $this->option('name') ?? text('Nama lengkap', required: true, maxlength: 120);
         $email = $this->option('email') ?? text('Email', required: true, maxlength: 150);
         $username = $this->option('username') ?? text('Username (boleh dikosongkan)', maxlength: 40);
-        $role = $this->option('role') ?? 'admin';
+        $role = Role::SuperAdmin->value;
 
         $password = $this->option('password');
         if (! $password) {
@@ -77,6 +79,7 @@ class CreateAdminCommand extends Command
                 'role' => $role,
                 'is_active' => true,
                 'deleted_at' => null,
+                'password_changed_at' => null,
             ])->save();
 
             $this->info("Akun {$email} diperbarui.");
@@ -92,10 +95,12 @@ class CreateAdminCommand extends Command
             'role' => $role,
             'is_active' => true,
             'email_verified_at' => now(),
+            'password_changed_at' => null,
         ]);
 
         $this->info("Akun berhasil dibuat: {$user->email} dengan role {$user->role->label()}.");
-        $this->line('Login di: '.config('app.url').'/login');
+        $this->line('Login di: '.config('app.url').'/admin/masuk');
+        $this->line('Saat login pertama, Anda akan diminta mengganti sandi bawaan.');
 
         return self::SUCCESS;
     }

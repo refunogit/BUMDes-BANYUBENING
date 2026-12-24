@@ -12,6 +12,6 @@ class AuditLogPolicy
 
     public function viewAny(User $user): bool
     {
-        return $this->hasRole($user, Role::Admin, Role::Director);
+        return $this->isAdmin($user);
     }
 }

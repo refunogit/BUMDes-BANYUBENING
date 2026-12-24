@@ -56,6 +56,15 @@ class LoginController extends Controller
             RateLimiter::hit('login-user:'.$identity.'|'.$request->ip(), 60);
             RateLimiter::hit('login-ip:'.$request->ip(), 60);
 
+            // BSSN Audit Trail: catat percobaan login gagal (tanpa menyimpan password).
+            AuditLog::record([
+                'user_id' => $user?->id,
+                'action' => 'login.failed',
+                'subject_type' => 'user',
+                'subject_id' => $user?->id,
+                'description' => 'Percobaan login gagal untuk identitas: '.$identity,
+            ]);
+
             // Pesan generik: tidak membocorkan apakah akun ada.
             throw ValidationException::withMessages([
                 'identity' => 'Kombinasi email/username dan password tidak cocok.',
@@ -66,6 +75,14 @@ class LoginController extends Controller
             Auth::logout();
             $request->session()->invalidate();
             $request->session()->regenerateToken();
+
+            AuditLog::record([
+                'user_id' => $user->id,
+                'action' => 'login.failed',
+                'subject_type' => 'user',
+                'subject_id' => $user->id,
+                'description' => 'Login ditolak: akun dinonaktifkan ('.$identity.').',
+            ]);
 
             throw ValidationException::withMessages([
                 'identity' => 'Akun Anda dinonaktifkan. Hubungi administrator.',

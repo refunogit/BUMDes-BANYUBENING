@@ -29,12 +29,8 @@
             </div>
             <div class="grid gap-4 sm:grid-cols-2">
                 <div>
-                    <label for="role" class="label">Role <span class="text-red-600">*</span></label>
-                    <select id="role" name="role" required class="select" aria-required="true">
-                        @foreach ($roles as $role)
-                            <option value="{{ $role->value }}" @selected(old('role', $user->role) === $role->value)>{{ $role->label() }}</option>
-                        @endforeach
-                    </select>
+                    <label class="label">Role</label>
+                    <p class="rounded-lg bg-emerald-50 px-3 py-2.5 text-sm font-semibold text-emerald-800">Super Admin — akses penuh (satu-satunya peran)</p>
                     <p class="mt-2 text-xs text-ink-500">Editor tidak dapat menyetujui statistik &amp; tidak mengelola pengguna/pengaturan.</p>
                 </div>
                 <div>

@@ -13,6 +13,10 @@ use Illuminate\Support\Facades\Schedule;
 // Bersihkan log audit & kunjungan yang lebih tua dari 2 tahun (opsional).
 Schedule::command('model:prune --model=App\\Models\\AuditLog --days=730')->weekly();
 
+// BSSN — Cadangan Rutin: backup database + folder unggahan setiap minggu.
+// Pastikan cron server aktif: * * * * * php artisan schedule:run (README §Pemeliharaan).
+Schedule::command('bumdes:backup')->weeklyOn(0, '01:00');
+
 // Hapus pesan kontak masuk spam (terbaca & lebih tua dari 6 bulan).
 Schedule::call(function () {
     \App\Models\Message::where('read_at', '<=', now()->subMonths(6))->delete();

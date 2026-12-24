@@ -17,6 +17,20 @@ class ComplaintRequest extends FormRequest
         return true;
     }
 
+    /** BSSN — Perlindungan formulir publik: bersihkan tag HTML (anti-XSS) sebelum validasi. */
+    protected function prepareForValidation(): void
+    {
+        $clean = fn ($value) => is_string($value)
+            ? trim(strip_tags(html_entity_decode($value, ENT_QUOTES, 'UTF-8')))
+            : $value;
+
+        $this->merge([
+            'nama_pelapor' => $clean($this->input('nama_pelapor')),
+            'kontak_pelapor' => $clean($this->input('kontak_pelapor')),
+            'isi_aduan' => $clean($this->input('isi_aduan')),
+        ]);
+    }
+
     public function rules(): array
     {
         return [

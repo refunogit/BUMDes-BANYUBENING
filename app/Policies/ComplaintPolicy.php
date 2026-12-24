@@ -13,7 +13,7 @@ class ComplaintPolicy
 
     public function viewAny(User $user): bool
     {
-        return $this->hasRole($user, Role::Admin, Role::Editor);
+        return $this->isAdmin($user);
     }
 
     public function view(User $user, Complaint $complaint): bool

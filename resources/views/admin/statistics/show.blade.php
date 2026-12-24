@@ -95,7 +95,7 @@
                         </form>
                     </div>
                 @else
-                    <p class="mt-4 text-sm text-ink-500">Menunggu persetujuan Admin/Direktur.</p>
+                    <p class="mt-4 text-sm text-ink-500">Menunggu persetujuan Super Admin.</p>
                 @endcan
             @endif
         </div>

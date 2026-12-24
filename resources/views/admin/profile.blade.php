@@ -3,6 +3,12 @@
 @section('title', 'Profil & Password')
 
 @section('content')
+    @if ($user->mustChangePassword())
+        <div class="mb-6 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900" role="alert">
+            <p class="font-bold"><i data-lucide="alert-triangle" class="mr-1.5 inline h-4 w-4" aria-hidden="true"></i> Anda masih memakai sandi bawaan.</p>
+            <p class="mt-1">Ganti sandi di bawah sebelum mengelola dashboard. Sandi baru minimal 8 karakter dengan huruf besar, huruf kecil, dan angka.</p>
+        </div>
+    @endif
     <h1 class="text-2xl font-extrabold">Profil Saya</h1>
     <p class="mt-1 text-sm text-ink-500">Perbarui nama dan password. Disarankan minimal 10 karakter; gunakan password manager.</p>
 

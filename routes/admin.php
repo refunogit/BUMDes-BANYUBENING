@@ -31,20 +31,23 @@ use Illuminate\Support\Facades\Route;
 */
 Route::get('/login', fn () => redirect()->route('login'))->name('login.legacy');
 
-Route::middleware('guest')->group(function () {
-    Route::get('/admin/masuk', [LoginController::class, 'create'])->name('login');
-    // Rate limit login ditangani manual di LoginController (per IP + per identitas).
-    Route::post('/admin/masuk', [LoginController::class, 'store'])->name('login.attempt');
+// Pembatasan IP opsional (BSSN): aktif hanya bila ADMIN_IP_WHITELIST di-set.
+Route::middleware('admin.ip')->group(function () {
+    Route::middleware('guest')->group(function () {
+        Route::get('/admin/masuk', [LoginController::class, 'create'])->name('login');
+        // Rate limit login ditangani manual di LoginController (per IP + per identitas).
+        Route::post('/admin/masuk', [LoginController::class, 'store'])->name('login.attempt');
+    });
+
+    // Logout & profil tetap memerlukan auth.
+    Route::middleware(['auth', 'active'])->group(function () {
+        Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
+        Route::get('/admin/profil', [ProfileController::class, 'edit'])->name('admin.profile');
+        Route::put('/admin/profil', [ProfileController::class, 'update'])->name('admin.profile.update');
+    });
 });
 
-// Logout & profil tetap memerlukan auth.
-Route::middleware(['auth', 'active'])->group(function () {
-    Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
-    Route::get('/admin/profil', [ProfileController::class, 'edit'])->name('admin.profile');
-    Route::put('/admin/profil', [ProfileController::class, 'update'])->name('admin.profile.update');
-});
-
-Route::prefix('admin')->name('admin.')->middleware(['auth', 'active'])->group(function () {
+Route::prefix('admin')->name('admin.')->middleware(['auth', 'active', 'admin.ip', 'password.changed'])->group(function () {
     Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
 
     // Konten

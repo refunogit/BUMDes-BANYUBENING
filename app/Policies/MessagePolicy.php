@@ -12,7 +12,7 @@ class MessagePolicy
 
     public function viewAny(User $user): bool
     {
-        return $this->hasRole($user, Role::Admin, Role::Editor);
+        return $this->isAdmin($user);
     }
 
     public function delete(User $user): bool

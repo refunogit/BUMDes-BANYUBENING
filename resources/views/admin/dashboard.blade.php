@@ -6,6 +6,26 @@
     <h1 class="text-2xl font-extrabold">Dashboard</h1>
     <p class="mt-1 text-sm text-ink-500">Ringkasan pengelolaan konten & statistik {{ setting('site_name', 'BUMDes') }}.</p>
 
+    {{-- BSSN: indikator siklus hidup PHP server --}}
+    @php($php = $phpLifecycle)
+    @if ($php['status'] === 'eol')
+        @php($phpBg = 'border-red-300 bg-red-50'); @php($phpText = 'text-red-800'); @php($phpIcon = 'shield-alert')
+        @php($phpMsg = 'PHP '.$php['version'].' sudah End-of-Life sejak '.indonesian_date(\Carbon\Carbon::parse($php['support_end'])).' — tidak lagi menerima patch keamanan. SEGERA naikkan versi PHP ke 8.3+ di panel hosting (cPanel/hPanel).')
+    @elseif ($php['status'] === 'expiring')
+        @php($phpBg = 'border-amber-300 bg-amber-50'); @php($phpText = 'text-amber-800'); @php($phpIcon = 'clock')
+        @php($phpMsg = 'PHP '.$php['version'].' akan berakhir dukungannya '.indonesian_date(\Carbon\Carbon::parse($php['support_end'])).' (± '.$php['days_left'].' hari). Rencanakan pembaruan ke PHP 8.3+ di panel hosting.')
+    @elseif ($php['status'] === 'supported')
+        @php($phpBg = 'border-forest-200 bg-forest-50'); @php($phpText = 'text-forest-800'); @php($phpIcon = 'shield-check')
+        @php($phpMsg = 'PHP '.$php['version'].' masih aktif didukung sampai '.indonesian_date(\Carbon\Carbon::parse($php['support_end'])).'.')
+    @else
+        @php($phpBg = 'border-clay-200 bg-clay-50'); @php($phpText = 'text-ink-700'); @php($phpIcon = 'help-circle')
+        @php($phpMsg = 'Versi PHP '.$php['version'].' tidak dikenal pada tabel dukungan aplikasi. Pastikan server memakai cabang PHP yang masih aktif (8.3+).')
+    @endif
+    <div class="mt-4 flex items-start gap-3 rounded-xl border px-4 py-3 text-sm {{ $phpBg.' '.$phpText }}" role="status">
+        <i data-lucide="{{ $phpIcon }}" class="mt-0.5 h-4.5 w-4.5 shrink-0" aria-hidden="true"></i>
+        <p><strong>Siklus hidup PHP:</strong> {{ $phpMsg }}</p>
+    </div>
+
     {{-- Kartu ringkasan --}}
     <div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
         <div class="card p-5">

@@ -33,7 +33,7 @@
                             <p>{{ $user->email }}</p>
                             @if ($user->username) <p class="text-xs text-ink-500">@{{ $user->username }}</p> @endif
                         </td>
-                        <td class="px-4 py-3"><span class="{{ ['admin' => 'badge-success', 'editor' => 'badge-info', 'director' => 'badge-warning'][$user->role->value] }}">{{ $user->role->label() }}</span></td>
+                        <td class="px-4 py-3"><span class="{{ $user->role->value === 'superadmin' ? 'badge-success' : 'badge-danger' }}">{{ $user->role->label() }}</span></td>
                         <td class="px-4 py-3"><span class="{{ $user->is_active ? 'badge-success' : 'badge-danger' }}">{{ $user->is_active ? 'Aktif' : 'Nonaktif' }}</span></td>
                         <td class="px-4 py-3">
                             <div class="flex justify-end gap-2">

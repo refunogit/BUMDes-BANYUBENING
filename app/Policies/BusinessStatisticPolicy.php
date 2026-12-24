@@ -14,7 +14,7 @@ class BusinessStatisticPolicy
 
     public function viewAny(User $user): bool
     {
-        return $this->hasRole($user, Role::Admin, Role::Editor, Role::Director);
+        return $this->isAdmin($user);
     }
 
     public function view(User $user, BusinessStatistic $statistic): bool
@@ -25,7 +25,7 @@ class BusinessStatisticPolicy
     /** Editor, Admin, dan Direktur dapat menginput statistik. */
     public function create(User $user): bool
     {
-        return $this->hasRole($user, Role::Admin, Role::Editor, Role::Director);
+        return $this->isAdmin($user);
     }
 
     public function update(User $user, BusinessStatistic $statistic): bool

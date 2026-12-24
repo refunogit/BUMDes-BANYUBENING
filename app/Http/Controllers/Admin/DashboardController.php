@@ -11,6 +11,7 @@ use App\Models\Message;
 use App\Models\Post;
 use App\Models\Product;
 use App\Models\Unit;
+use App\Support\PhpLifecycle;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -30,6 +31,8 @@ class DashboardController extends Controller
             'recentStatistics' => BusinessStatistic::query()->latest()->limit(5)->with('unit')->get(),
             'recentActivity' => AuditLog::query()->latest('created_at')->limit(6)->with('user:id,name')->get(),
             'recentMessages' => Message::query()->latest()->limit(5)->get(['id', 'name', 'subject', 'read_at', 'created_at']),
+            // BSSN: indikator siklus hidup versi PHP server.
+            'phpLifecycle' => PhpLifecycle::forCurrentVersion(),
         ]);
     }
 }

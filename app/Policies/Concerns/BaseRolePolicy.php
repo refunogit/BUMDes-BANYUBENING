@@ -6,14 +6,12 @@ use App\Enums\Role;
 use App\Models\User;
 
 /**
- * Helper otorisasi berbasis role (RBAC), bukan hanya menyembunyikan menu di UI.
+ * Helper otorisasi berbasis role (RBAC).
  *
- * Kemampuan (AGENTS.md §3.2):
- * - Editor: kelola konten (berita, galeri, kelompok/unit/katalog) tapi TIDAK boleh
- *   menyetujui statistik & tidak mengelola pengguna/pengaturan/audit log.
- * - Admin: penuh (konten, statistik, persetujuan, pengaturan, pengguna, audit log).
- * - Direktur/Penyetuju: input statistik, menyetujui/menolak statistik, lihat statistik;
- *   konten lain "sesuai kebutuhan" (read-only secara default).
+ * Keputusan pemilik produk (24 Desember 2026): HANYA ADA SATU PERAN,
+ * yaitu "superadmin" dengan akses penuh ke seluruh pengaturan dashboard.
+ * Semua kemampuan diarahkan ke peran tunggal ini; struktur helper tetap
+ * dipertahankan agar mudah diperluas bila kelak peran lain ditambahkan.
  */
 trait BaseRolePolicy
 {
@@ -24,16 +22,21 @@ trait BaseRolePolicy
 
     protected function canManageContent(User $user): bool
     {
-        return $this->hasRole($user, Role::Admin, Role::Editor);
+        return $this->isSuperAdmin($user);
     }
 
     protected function isAdmin(User $user): bool
     {
-        return $this->hasRole($user, Role::Admin);
+        return $this->isSuperAdmin($user);
     }
 
     protected function isApprover(User $user): bool
     {
-        return $this->hasRole($user, Role::Admin, Role::Director);
+        return $this->isSuperAdmin($user);
+    }
+
+    protected function isSuperAdmin(User $user): bool
+    {
+        return $user->role === Role::SuperAdmin;
     }
 }

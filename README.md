@@ -24,6 +24,7 @@ Website profil resmi **BUMDes BANYU BENING** — informatif, transparan, mudah d
 14. [Struktur Proyek](#14-struktur-proyek)
 15. [Checklist Sebelum Go-Live](#15-checklist-sebelum-go-live)
 16. [Addendum Desember 2026 — Identitas Visual, Pengaduan, FAQ, & Hardening](#16-addendum-desember-2026--identitas-visual-pengaduan-faq--hardening)
+17. [Rencana Keamanan Standar BSSN — Status Implementasi](#17-rencana-keamanan-standar-bssn--status-implementasi)
 
 ---
 
@@ -37,20 +38,19 @@ Proyek ini adalah aplikasi web full-stack yang dibangun dari nol sesuai PRD & AG
 - **Prinsip**: transparan (statistik hanya tampil setelah disetujui), mudah dikelola (panel admin lengkap dengan RBAC), aman (rate limit login, sanitasi rich text, audit log), responsif & aksesibel (target WCAG 2.2 AA).
 - **Tema visual**: "Modern Rural" — palet Emerald (`#047857`) + Slate (`#0f172a`) dengan aksen Amber hemat (`#d97706`), heading Plus Jakarta Sans, teks Inter 16px, ikon Lucide, kartu bulat dan warna netral (Addendum Desember 2026, lihat §16).
 
-### Peran pengguna (RBAC)
+### Peran pengguna (RBAC — peran tunggal)
 
-| Kemampuan | Pengunjung | Editor | Admin | Direktur/Penyetuju |
-|---|:---:|:---:|:---:|:---:|
-| Melihat website publik | ✅ | ✅ | ✅ | ✅ |
-| Mengelola berita/kegiatan/pengumuman | ❌ | ✅ | ✅ | sesuai kebutuhan |
-| Mengelola galeri, kelompok, unit, katalog | ❌ | ✅ | ✅ | sesuai kebutuhan |
-| Menginput statistik | ❌ | ✅ | ✅ | ✅ |
-| Menyetujui/menolak statistik | ❌ | ❌ | ✅ | ✅ |
-| Mengelola identitas & pengaturan situs | ❌ | ❌ | ✅ | sesuai kebijakan |
-| Mengelola pengguna | ❌ | ❌ | ✅ | ❌ (default) |
-| Melihat audit log | ❌ | ❌ | ✅ | ✅ |
+> **Keputusan pemilik produk (24 Desember 2026): hanya ada SATU peran, `superadmin`** — seluruh pengaturan dashboard dikelola oleh Super Admin. Tidak ada admin/operator/editor/direktur. Kolom `users.role` dipertahankan untuk ekspansi bila kelak peran lain ditambahkan.
 
-> Editor **tidak dapat** menyetujui statistik (termasuk miliknya sendiri) dan tidak dapat mem-publish berita langsung — sesuai kebijakan RBAC di AGENTS.md.
+| Kemampuan | Pengunjung | Super Admin |
+|---|:---:|:---:|
+| Melihat website publik | ✅ | ✅ |
+| Mengelola berita/kegiatan/pengumuman, galeri, kelompok/unit/katalog | ❌ | ✅ |
+| Menginput & menyetujui/menolak statistik | ❌ | ✅ |
+| Mengelola pengaduan, FAQ, Angka Transparansi | ❌ | ✅ |
+| Mengelola identitas & pengaturan situs | ❌ | ✅ |
+| Mengelola pengguna (aktifkan/nonaktifkan + putus sesi) | ❌ | ✅ |
+| Melihat audit log & pemantauan anomali keamanan | ❌ | ✅ |
 
 ---
 
@@ -223,14 +223,13 @@ Anda akan diminta memasukkan nama, email, username (opsional), dan password seca
 
 ```bash
 php artisan bumdes:admin \
-  --name="Nama Admin" \
+  --name="Nama Super Admin" \
   --email="admin@bumdesbanyubening.local" \
-  --username=admin \
-  --password="PasswordKuatMinimal10Karakter" \
-  --role=admin
+  --username=superadmin \
+  --password="SandiKuat123"
 ```
 
-Opsi `--role`: `admin` (akses penuh), `editor` (konten saja), `director` (persetujuan statistik).
+Peran otomatis **superadmin** (satu-satunya peran). Akun yang dibuat CLI memiliki `password_changed_at = NULL` → saat login pertama Anda akan **diminta mengganti sandi** sebelum bisa memakai dashboard.
 
 ### Cara 3 — Lewat seeder dengan .env
 
@@ -252,12 +251,12 @@ php artisan bumdes:admin --email=admin@bumdesbanyubening.local \
   --name="Nama Admin" --password="PasswordBaruKuat123" --force
 ```
 
-**Aturan password (penting):**
-- Minimal **10 karakter** — gunakan password manager (1Password, Bitwarden, dsb.) dan simpan dengan aman.
-- Password disimpan dengan **hashing bcrypt** bawaan Laravel — tidak pernah tersimpan sebagai teks biasa, dan tidak bisa "dilihat kembali" oleh siapa pun (termasuk developer). Lupa password = reset lewat perintah di atas.
-- Login bisa memakai **email atau username** + password di `https://domain-anda.id/login`.
-- Setelah go-live, **segera ganti** password awal melalui **Panel Admin → Profil & Password**.
-- Percobaan login gagal dibatasi 5×/menit per IP dan per identitas (diatur `LOGIN_MAX_ATTEMPTS`).
+**Aturan password (penting, standar BSSN):**
+- Minimal **8 karakter dengan kombinasi huruf besar + huruf kecil + angka** — gunakan password manager dan simpan dengan aman.
+- Password disimpan dengan **hashing bcrypt** bawaan Laravel — tidak pernah tersimpan sebagai teks biasa, dan tidak bisa "dilihat kembali" oleh siapa pun. Lupa password = reset lewat perintah di atas.
+- Login bisa memakai **email atau username** + password di `https://domain-anda.id/admin/masuk`.
+- **Wajib ganti sandi bawaan saat login pertama** — akun baru diblok ke halaman Profil sampai sandinya diganti (BSSN: penguatan kredensial).
+- Percobaan login gagal dibatasi 5×/menit per IP dan per identitas; terlampaui → terkunci sementara 60 detik (diatur `LOGIN_MAX_ATTEMPTS`). Percobaan gagal **tercatat di Log Audit**.
 
 ---
 
@@ -273,7 +272,7 @@ php artisan bumdes:admin --email=admin@bumdesbanyubening.local \
 
 | Menu | Cara pakai |
 |---|---|
-| **Berita & Informasi** | *Tulis Baru* → isi judul, kategori (Berita/Kegiatan/Pengumuman), isi (HTML sederhana; otomatis disanitasi), gambar utama (JPG/PNG/WebP ≤ 2 MB). Editor menyimpan sebagai **Draft**; **Admin** dapat menekan *Publikasikan*. |
+| **Berita & Informasi** | *Tulis Baru* → isi judul, kategori (Berita/Kegiatan/Pengumuman), isi (HTML sederhana; otomatis disanitasi), gambar utama (JPG/PNG/WebP ≤ 2 MB). Simpan sebagai **Draft**; Super Admin dapat menekan *Publikasikan*. |
 | **Unit Usaha** | Buat **Kelompok Unit** dulu (mis. Perdagangan), lalu buat **Unit** di dalamnya (nama, deskripsi, gambar, urutan, aktif). |
 | **Katalog Produk** | *Produk Baru* → pilih unit, nama, **harga (wajib, tampil publik)**, satuan (per kg/per pcs), status (Tersedia/Habis/Tidak Aktif — "Tidak Aktif" disembunyikan dari publik). |
 | **Galeri** | Buat *Album Baru* → buka *Foto* → unggah banyak foto sekaligus (maks 20 file/foto 2 MB), isi keterangan & urutan. |
@@ -281,8 +280,8 @@ php artisan bumdes:admin --email=admin@bumdesbanyubening.local \
 | **Pengurus** | Tambah nama, jabatan, foto, biodata — **ambil dari dokumen resmi BUMDes**, jangan mengarang. |
 | **Pesan** | Pesan dari formulir kontak; klik untuk membaca (otomatis "dibaca"), balas via email klien Anda, hapus bila spam. |
 | **Pengaturan** *(Admin)* | Identitas (nama situs, tagline, hero), Kontak (alamat/telepon/email/jam/sosmed/peta), Legalitas, SEO, logo & gambar hero. **Ganti semua nilai `TODO: KONFIRMASI BUMDes` dengan data resmi.** |
-| **Pengguna** *(Admin)* | Buat akun Editor/Direktur/Admin baru, aktifkan/nonaktifkan, hapus. |
-| **Log Audit** *(Admin & Direktur)* | Jejak login, persetujuan statistik, perubahan, dan penghapusan. |
+| **Pengguna** *(Super Admin)* | Buat akun superadmin baru, aktifkan/nonaktifkan (otomatis memutus sesi akun), reset sandi, hapus. |
+| **Log Audit** *(Super Admin)* | Jejak login berhasil/gagal dengan IP & browser, persetujuan statistik, perubahan, penghapusan + **ringkasan anomali keamanan** (lonjakan login gagal per IP). |
 
 ### 7.3 Mengelola statistik & infografis
 
@@ -317,9 +316,9 @@ Statistik kinerja unit usaha (omzet, pendapatan, laba) **wajib disetujui sebelum
                             +--tolak (wajib isi alasan)--> [Ditolak (rejected)] --perbaiki & ajukan ulang
 ```
 
-1. **Editor/Admin/Direktur** menginput statistik (unit, periode bulanan `YYYY-MM` atau tahunan `YYYY`, omzet, pendapatan, laba, catatan) → tersimpan sebagai **Draft**.
+1. **Super Admin** menginput statistik (unit, periode bulanan `YYYY-MM` atau tahunan `YYYY`, omzet, pendapatan, laba, catatan) → tersimpan sebagai **Draft**.
 2. Tekan **Ajukan** → status **Diajukan**.
-3. **Admin atau Direktur** menekan *Setujui/Tolak* (modal atau halaman detail). Penolakan **wajib** mencantumkan alasan (tampil pada pengaju).
+3. **Super Admin** menekan *Setujui/Tolak* (modal atau halaman detail). Penolakan **wajib** mencantumkan alasan. Status draft → diajukan (`submitted`) → baru dapat disetujui.
 4. Hanya statistik **Disetujui** yang muncul di `/infografis` dan ringkasan beranda. Data kosong → halaman infografis menampilkan keterangan elegan, bukan angka.
 5. **Versioning**: mengubah statistik yang sudah *Disetujui* tidak mengubah angka yang sedang tampil — sistem otomatis membuat **versi baru (draft)**. Setelah versi baru disetujui, versi lama dinonaktifkan (soft-delete) sehingga selalu ada **satu** versi resmi per unit+periode. Riwayat lengkap tersimpan di `statistic_approvals` dan tercatat di **Log Audit**.
 
@@ -615,10 +614,11 @@ Cakupan test yang tersedia (`tests/Feature/`):
 
 - **AuthTest** — halaman login `/admin/masuk`, login via email/username, password salah (pesan generik), akun nonaktif, rate limit, register 404, guard admin.
 - **PublicPagesTest** — semua halaman publik, katalog (harga tampil, produk nonaktif disembunyikan, habis tetap informatif), berita draft tersembunyi, kontak + honeypot, statistik hanya setelah approved, sitemap.
-- **StatisticWorkflowTest** — RBAC (editor tidak bisa approve, direktur/admin bisa), penolakan wajib alasan, versioning versi approved, audit log login.
+- **StatisticWorkflowTest** — workflow statistik (draft → submitted → approved), penolakan wajib alasan, versioning versi approved, audit log login, RBAC akun nonaktif ditolak.
 - **ComplaintTest** — kirim pengaduan → kode tiket `BMD-YYYY-NNN` → lacak publik (tanpa identitas pelapor bocor); honeypot ditolak; throttle 3/10 menit/IP; admin ubah status + balasan muncul di pelacakan; RBAC modul pengaduan.
-- **FaqAndVillageStatisticTest** — admin kelola FAQ & Angka Transparansi (RBAC editor/admin), FAQ tampil di `/layanan`, statistik desa tampil di beranda.
+- **FaqAndVillageStatisticTest** — Super Admin kelola FAQ & Angka Transparansi, FAQ tampil di `/layanan`, statistik desa tampil di beranda, RBAC akun nonaktif ditolak.
 - **ProfilingTest** — middleware profiling (header debug aktif/nonaktif), command `bumdes:profile`, utilitas `Profiler` (pengukuran & validasi).
+- **BssnSecurityTest** — indikator siklus hidup PHP, IP whitelist (boleh/blokir), wajib ganti sandi bawaan saat login pertama, audit login gagal, isolasi sesi saat akun dinonaktifkan, ringkasan anomali Log Audit, command `bumdes:backup`.
 
 ### QC 4 Kategori (checklist manual, hasil dicatat di bagian 16)
 
@@ -635,11 +635,11 @@ Cakupan test yang tersedia (`tests/Feature/`):
 
 ```
 ├── app/
-│   ├── Console/Commands/ # CreateAdminCommand (bumdes:admin), ProfileCommand (bumdes:profile)
+│   ├── Console/Commands/ # CreateAdminCommand (bumdes:admin), ProfileCommand (bumdes:profile), BackupCommand (bumdes:backup)
 │   ├── Enums/            # Role, PostCategory, PostStatus, ProductStatus, StatisticPeriod, StatisticStatus, ComplaintStatus, ComplaintCategory
 │   ├── Http/
 │   │   ├── Controllers/  # Admin/, Auth/, Public*/ , SitemapController (streaming)
-│   │   ├── Middleware/   # RoleMiddleware, EnsureUserIsActive, TrackDailyVisit, ProfileRequest
+│   │   ├── Middleware/   # RoleMiddleware, EnsureUserIsActive, EnsurePasswordChanged, EnsureAdminIpAllowed, TrackDailyVisit, ProfileRequest
 │   │   └── Requests/     # Validasi form (Post, Product, Statistic, User, Complaint, Faq, VillageStatistic, ...)
 │   ├── Models/           # User, Setting, UnitCategory, Unit, Product, Post, Staff,
 │   │   │                 # GalleryAlbum, GalleryPhoto, Document, BusinessStatistic,
@@ -678,7 +678,7 @@ Cakupan test yang tersedia (`tests/Feature/`):
 - [ ] `php artisan storage:link` sukses; unggahan gambar berfungsi (kompresi WebP otomatis).
 - [ ] **Semua nilai `TODO: KONFIRMASI BUMDes` di Pengaturan diganti dengan data resmi**: alamat, telepon, email, WhatsApp, jam layanan, tagline (usulan → disetujui), profil, visi/misi, sambutan, legalitas, peta.
 - [ ] Pengurus, unit usaha, produk & harga riil diinput (konten `[CONTOH DEV]` dihapus).
-- [ ] Statistik riil diinput dan **disetujui** Direktur/Admin; **Angka Transparansi & FAQ diisi data resmi** (modul admin "Angka Transparansi" dan "Layanan & FAQ").
+- [ ] Statistik riil diinput dan **disetujui** Super Admin; **Angka Transparansi & FAQ diisi data resmi** (modul admin "Angka Transparansi" dan "Layanan & FAQ").
 - [ ] Dokumen legalitas diunggah & ditandai publik bila memang boleh publik.
 - [ ] HTTPS aktif (AutoSSL/Certbot) + `SESSION_SECURE_COOKIE=true` + `SESSION_ENCRYPT=true` + `SESSION_LIFETIME=60`.
 - [ ] Redirect HTTPS di `public/.htaccess` **diaktifkan** (hapus komentar blok rewrite HTTPS) dan `public/storage/.htaccess` ter-deploy (blokir eksekusi PHP di folder unggahan).
@@ -688,6 +688,63 @@ Cakupan test yang tersedia (`tests/Feature/`):
 - [ ] Uji menyeluruh: login, input konten, unggah foto, formulir kontak terkirim, infografis tampil, unduh dokumen, tampilan mobile.
 - [ ] `php artisan bumdes:profile --iterations=3` → semua operasi berstatus "OK stabil" (tanpa indikasi leak).
 - [ ] QC 4 kategori lolos (bagian 13): fungsional E2E, keamanan, performa Slow 3G < 3 dtk & CSS < 35 KB, responsivitas 360/768/1366.
+- [ ] **BSSN**: versi PHP hosting 8.3+ (indikator dashboard hijau), `public_html` hanya berisi folder `public/`, IP whitelist diaktifkan bila jaringan kantor statis (`ADMIN_IP_WHITELIST`), cron backup mingguan aktif (bagian 17.5), cadangan pertama diuji restore.
+
+---
+
+## 17. Rencana Keamanan Standar BSSN — Status Implementasi
+
+Peta perencanaan keamanan mengacu standar BSSN, diterapkan sesuai keputusan pemilik produk. **Semua item sudah terimplementasi di kode/dokumen**; kolom "Status" menandai bentuk implementasinya.
+
+### 17.1 Keamanan Lingkungan Server & Versi PHP
+
+| Item BSSN | Status |
+|---|---|
+| Pembaruan versi PHP aktif (8.3+ di cPanel/hPanel) | ✅ `composer.json` mewajibkan PHP `^8.3`; README §4 instruksi panel hosting |
+| Indikator siklus hidup PHP di dashboard | ✅ Widget **"Siklus hidup PHP"** di Dashboard — hijau (didukung), kuning (EOL < 90 hari), merah (EOL) dengan anjuran update; data tanggal EOL di `App\Support\PhpLifecycle` |
+| Isolasi struktur direktori inti di luar `public_html` | ✅ Terdokumentasi wajib di README §9 (shared hosting & VPS) + checklist go-live; hanya folder `public/` diekspos |
+| Penguncian mode produksi (`APP_DEBUG=false`) | ✅ Ditandai wajib di `.env.example` + checklist go-live + README §6 |
+
+### 17.2 Kontrol Akses Portal Admin & Jaringan
+
+| Item BSSN | Status |
+|---|---|
+| Penyembunyian rute masuk standar | ✅ `/login` diarahkan (redirect) ke **`/admin/masuk`**; `register` tidak ada (404) |
+| Penghapusan pendaftaran mandiri | ✅ Tanpa route registrasi; akun dibuat CLI `bumdes:admin` |
+| Enkripsi jalur komunikasi (HTTPS/TLS) | ✅ Blok redirect HTTPS siap aktif di `public/.htaccess` + README §10; cookie `SESSION_SECURE_COOKIE=true` |
+| Pembatasan IP opsional (whitelist) | ✅ `ADMIN_IP_WHITELIST` (IP lengkap / CIDR / prefix) → middleware `admin.ip` melindungi halaman login **dan** seluruh panel; kosong = mati |
+
+### 17.3 Manajemen Hak Akses & Penguatan Kredensial
+
+| Item BSSN | Status |
+|---|---|
+| Pemisahan peran (least privilege) | ⚠️ **Disesuaikan keputusan pemilik produk (24 Des 2026): SATU peran `superadmin`** untuk seluruh dashboard; tidak ada admin/operator. Kolom role & RBAC helper dipertahankan untuk ekspansi |
+| Kebijakan kata sandi ketat | ✅ `Password::min(8)->mixedCase()->numbers()` (validasi user/profil + CLI); **wajib ganti sandi bawaan saat login pertama** — middleware `password.changed` mengunci akun ke halaman Profil sampai sandi diganti (`users.password_changed_at`) |
+| Anti brute-force | ✅ Maks 5 percobaan gagal/menit per IP dan per identitas; terkunci sementara 60 detik |
+| Session hardening | ✅ `SESSION_ENCRYPT=true`, `SESSION_SECURE_COOKIE=true`, regenerasi ID sesi saat login, idle timeout 60 menit (`SESSION_LIFETIME=60`) |
+
+### 17.4 Pengurangan Permukaan Serangan & Keamanan Unggah File
+
+| Item BSSN | Status |
+|---|---|
+| Pembersihan berkas sisa instalasi & blokir berkas konfigurasi | ✅ `public/.htaccess` menolak `.env*`, `.git`, `artisan`, `composer.*`, backup (`*.bak/*.old/*.swp`), dump (`*.sql/*.sqlite`), dan memblokir penelusuran `/.git`, `/node_modules`, `/storage/{app,framework,logs}`; repo tidak menyimpan berkas dokumentasi bawaan |
+| Validasi MIME unggahan (jpg/jpeg/png/webp ≤ 2 MB) | ✅ Semua FormRequest unggahan + pengaduan |
+| Re-encoding piksel (hancurkan malware metadata) | ✅ `FileUpload::image` — Intervention Image v3 scaleDown ≤ 1200 px + WebP 80%; SVG/GIF/AVIF dilewati (disimpan apa adanya, tidak dieksekusi) |
+| Nama file acak + blokir eksekusi PHP di folder unggahan | ✅ Nama `YmdHis-<random hex>`; `public/storage/.htaccess` mematikan engine PHP & `ForceType text/plain` |
+| Penyaringan formulir pengaduan (anti-XSS) | ✅ `strip_tags` + decode entitas saat validasi; render selalu `{{ }}` (escape) |
+| Honeypot + throttle pengaduan | ✅ Field `website` prohibited; 3 pengiriman/10 menit per IP |
+| Security headers | ✅ `X-Frame-Options SAMEORIGIN`, `X-Content-Type-Options nosniff`, **`Strict-Transport-Security`**, `Referrer-Policy`, `X-XSS-Protection` di `public/.htaccess` |
+
+### 17.5 Audit Log, Pemantauan & Penanganan Insiden
+
+| Item BSSN | Status |
+|---|---|
+| Audit trail otomatis | ✅ `audit_logs` mencatat login berhasil **dan gagal** (identitas + IP + browser), CRUD konten, perubahan status pengaduan, perubahan pengguna — pelaku, waktu, IP, user-agent |
+| Pemantauan anomali berkala | ✅ Panel **Log Audit** (Super Admin): kartu "Login gagal 24 jam" (merah bila > 10), daftar IP paling sering gagal 7 hari, filter kelompok (login / login-gagal / pengguna / statistik / konten) |
+| Isolasi cepat akun ter-retas | ✅ Menonaktifkan akun (atau mengganti sandinya) di panel **langsung menghapus seluruh sesi aktif** akun itu (`user.deactivated` ter-audit); middleware `active` menolak akun nonaktif |
+| Cadangan rutin mingguan | ✅ Command **`bumdes:backup`** (dump MySQL via mysqldump / copy SQLite + arsip ZIP folder unggahan, menyimpan 4 terakhir) dijadwalkan mingguan `routes/console.php`; aktifkan cron hosting: `* * * * * cd /path && php artisan schedule:run >> /dev/null 2>&1` |
+
+**Panduan cadangan di shared hosting:** aktifkan fitur *Backup* cPanel/hPanel (database + home directory) mingguan **dan** cron `bumdes:backup` di atas; simpan salinan cadangan di luar hosting (Google Drive/lokal) minimal bulanan; uji restore setiap perubahan besar.
 
 ---
 

@@ -18,6 +18,8 @@ return Application::configure(basePath: dirname(__DIR__))
             'role' => \App\Http\Middleware\RoleMiddleware::class,
             'active' => \App\Http\Middleware\EnsureUserIsActive::class,
             'track-visit' => \App\Http\Middleware\TrackDailyVisit::class,
+            'admin.ip' => \App\Http\Middleware\EnsureAdminIpAllowed::class,
+            'password.changed' => \App\Http\Middleware\EnsurePasswordChanged::class,
         ]);
 
         // Profiling per-request (hanya aktif bila PROFILE_REQUESTS=true).

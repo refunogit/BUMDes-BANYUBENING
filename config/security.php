@@ -36,4 +36,14 @@ return [
     */
     'image_max_width' => (int) env('IMAGE_MAX_WIDTH', 1200),
     'image_quality' => (int) env('IMAGE_QUALITY', 80),
+
+    /*
+    | BSSN — Pembatasan IP Opsional: daftar IP yang boleh mengakses portal
+    | admin (login + panel). Dipisah koma; mendukung IP lengkap, CIDR (x.x.x.x/24),
+    | dan prefix (x.x.x.). KOSONG (default) = fitur mati, semua IP boleh.
+    */
+    'admin_ip_whitelist' => array_values(array_filter(array_map(
+        'trim',
+        explode(',', (string) env('ADMIN_IP_WHITELIST', '')),
+    ))),
 ];

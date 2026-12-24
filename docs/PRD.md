@@ -1212,6 +1212,57 @@ Jangan mengarang data berikut. Tandai statusnya dan minta dari pemilik proyek.
 
 ---
 
+---
+
+# 20. Addendum v3.2 — Peta Perencanaan Keamanan Standar BSSN & Peran Tunggal (24 Desember 2026)
+
+> Addendum ini melengkapi §19. **Keputusan peran dari pemilik produk (24 Des 2026) mengesampingkan usulan dua tingkat (Super Admin/Operator)** pada dokumen BSSN: hanya ada satu peran `superadmin` yang mengakses seluruh pengaturan dashboard. Kolom `users.role` dan helper RBAC dipertahankan untuk ekspansi di masa depan.
+
+## 20.1 Keputusan Peran Tunggal (menggantikan matriks RBAC §3.2)
+
+- Peran `Role::SuperAdmin = 'superadmin'` — satu-satunya nilai; label "Super Admin".
+- Seluruh policy (BaseRolePolicy) mengarahkan semua kemampuan ke superadmin.
+- `bumdes:admin`, DatabaseSeeder, UserFactory default → superadmin.
+- Form pengguna tidak lagi memilih role; akun yang dibuat admin memakai sandi yang diketahui orang lain → wajib ganti sandi saat login pertama.
+- Workflow statistik tetap: draft → submitted → approved (Super Admin menginput dan menyetujui); riwayat approval tetap ter-audit.
+
+## 20.2 Peta Keamanan BSSN — Status Implementasi
+
+**1) Keamanan Lingkungan Server & Versi PHP**
+- PHP 8.3+ wajib (composer.json `php: ^8.3`); README §4 instruksi set versi di cPanel/hPanel.
+- Indikator siklus hidup PHP di dashboard (`App\Support\PhpLifecycle`): hijau didukung / kuning mendekati EOL (<90 hari) / merah EOL, dengan anjuran update.
+- Isolasi direktori inti di luar `public_html` — wajib di README §9 + checklist go-live.
+- Produksi: `APP_DEBUG=false` (checklist + `.env.example`).
+
+**2) Kontrol Akses Portal Admin & Jaringan**
+- Login hanya di `/admin/masuk` (`/login` redirect); tanpa registrasi mandiri (404).
+- HTTPS/TLS: blok redirect siap aktif di `public/.htaccess` + `SESSION_SECURE_COOKIE=true` + HSTS.
+- **Pembatasan IP opsional**: env `ADMIN_IP_WHITELIST` (IP lengkap, CIDR `x.x.x.x/24`, prefix `x.x.x.`) → middleware `admin.ip` pada halaman login + seluruh panel admin; kosong = mati.
+
+**3) Manajemen Hak Akses & Penguatan Kredensial**
+- Peran tunggal superadmin (lihat 20.1).
+- Password `Password::min(8)->mixedCase()->numbers()`; **wajib ganti sandi bawaan saat login pertama** — kolom `users.password_changed_at` (null = belum diganti) + middleware `password.changed` mengunci ke halaman Profil (profil & logout tetap terbuka).
+- Anti brute-force: maks 5 gagal/menit per IP & identitas, kunci 60 detik.
+- Session hardening: `SESSION_ENCRYPT`, `SESSION_SECURE_COOKIE`, regenerasi ID saat login, idle 60 menit.
+
+**4) Pengurangan Permukaan Serangan & Keamanan Unggah**
+- `public/.htaccess`: tolak `.env*`, `.git`, `artisan`, `composer.*`, `*.bak|old|swp|sql|sqlite|sh|log`; RedirectMatch 404 untuk `/.git`, `/node_modules`, `/storage/{app,framework,logs}`.
+- Unggahan: validasi MIME (jpg/jpeg/png/webp ≤ 2 MB), re-encode piksel (Intervention v3, ≤ 1200 px, WebP 80% — menghancurkan malware metadata), nama file acak, eksekusi PHP di `public/storage` dimatikan (`ForceType text/plain` + `php_flag engine off`).
+- Formulir pengaduan: `strip_tags` + decode entitas saat validasi (anti-XSS), honeypot `website`, throttle 3/10 menit/IP; render selalu di-escape.
+- Security headers: `X-Frame-Options SAMEORIGIN`, `X-Content-Type-Options nosniff`, **`Strict-Transport-Security` (HSTS)**, `Referrer-Policy`, `X-XSS-Protection`.
+
+**5) Audit Log, Pemantauan & Penanganan Insiden**
+- Audit trail `audit_logs`: login berhasil **dan gagal** (identitas, IP, user-agent), CRUD konten, perubahan status pengaduan, perubahan pengguna — pelaku/waktu/IP/browser.
+- **Pemantauan anomali** di Log Audit (Super Admin): kartu "Login gagal 24 jam" (merah > 10), IP paling sering gagal (7 hari), filter kelompok (login, login-gagal, pengguna, statistik, konten).
+- **Isolasi cepat**: menonaktifkan akun (atau mengganti sandinya) memutus seluruh sesi aktif akun tersebut (`sessions` table) + audit `user.deactivated`; middleware `active` menolak akun nonaktif.
+- **Cadangan rutin**: command `bumdes:backup` (mysqldump/copy SQLite + ZIP folder unggahan; simpan 4 terakhir; `BACKUP_MYSQLDUMP_PATH` opsional), dijadwalkan mingguan (`Schedule::command('bumdes:backup')->weeklyOn(0, '01:00')`), panduan cron & panel hosting di README §17.5.
+
+## 20.3 Pengujian BSSN (Pest)
+
+`tests/Feature/BssnSecurityTest.php`: indikator PHP lifecycle, IP whitelist boleh/blokir, paksaan ganti sandi pertama (terbuka setelah PUT profil), audit login gagal, isolasi sesi saat nonaktif, ringkasan anomali Log Audit, `bumdes:backup` menghasilkan dump + pruning.
+
+---
+
 # 18. Riwayat Versi
 
 | Versi | Perubahan |
@@ -1222,6 +1273,7 @@ Jangan mengarang data berikut. Tandai statusnya dan minta dari pemilik proyek.
 | 2.4 | Konfirmasi: omzet, pendapatan, laba dipisah; statistik agregat; approval Direktur/Admin; filter unit dan periode; katalog tanpa tombol WhatsApp; status produk tersedia/habis/tidak aktif. |
 | 3.0 | PRD lengkap final baseline dipisahkan ke `PRD.md`; instruksi developer, AI coding agent, dan daftar skills disediakan terpisah dalam `AGENTS.md`. |
 | 3.1 | Addendum: identitas visual final (Emerald/Slate/Amber, Plus Jakarta Sans + Inter), UI/UX publik (info bar, header glassmorphism, reveal, counter, kartu berita, FAQ, floating WA), sistem pengaduan bertiket BMD-YYYY-NNN, tabel pengaduan/layanan_faq/statistik_desa, kompresi gambar otomatis, hardening keamanan (SESSION, honeypot, .htaccess, password min-8 mixedCase), dan QC 4 kategori. |
+| 3.2 | Addendum keamanan standar BSSN: indikator EOL PHP, IP whitelist, wajib ganti sandi pertama, hardening .htaccess + HSTS, sanitasi pengaduan, audit login gagal, pemantauan anomali, isolasi sesi, backup mingguan — DAN keputusan peran tunggal superadmin (menggantikan RBAC §3.2). |
 
 ---
 

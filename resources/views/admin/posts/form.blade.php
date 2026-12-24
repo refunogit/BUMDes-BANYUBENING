@@ -44,7 +44,7 @@
                             @endforeach
                         </select>
                         @unless (auth()->user()?->isAdmin())
-                            <p class="mt-2 text-xs text-ink-500">Catatan: hanya Admin yang dapat mem-publish. Editor menyimpan sebagai draft.</p>
+                            <p class="mt-2 text-xs text-ink-500">Catatan: Super Admin dapat mem-publish; berita lain tersimpan sebagai draft.</p>
                         @endunless
                     </div>
                     <div>

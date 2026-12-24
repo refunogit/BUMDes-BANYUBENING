@@ -100,12 +100,12 @@ it('tamu tidak dapat mengakses dashboard admin', function () {
     $this->get(route('admin.dashboard'))->assertRedirect(route('login'));
 });
 
-it('role admin terpasang dengan benar pada model', function () {
-    $admin = User::factory()->admin()->create();
-    $editor = User::factory()->create();
+it('satu peran superadmin terpasang dengan benar pada model', function () {
+    $superadmin = User::factory()->admin()->create();
 
-    expect($admin->isAdmin())->toBeTrue()
-        ->and($admin->role)->toBe(Role::Admin)
-        ->and($editor->isAdmin())->toBeFalse()
-        ->and($editor->isEditor())->toBeTrue();
+    expect($superadmin->isAdmin())->toBeTrue()
+        ->and($superadmin->isSuperAdmin())->toBeTrue()
+        ->and($superadmin->role)->toBe(Role::SuperAdmin)
+        ->and($superadmin->role->label())->toBe('Super Admin')
+        ->and($superadmin->canApproveStatistics())->toBeTrue();
 });

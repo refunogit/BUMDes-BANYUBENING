@@ -2,7 +2,6 @@
 
 namespace App\Http\Requests;
 
-use App\Enums\Role;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -35,7 +34,7 @@ class UserRequest extends FormRequest
                 'required', 'email:rfc', 'max:150',
                 Rule::unique('users', 'email')->ignore($user?->id),
             ],
-            'role' => ['required', Rule::enum(Role::class)],
+            // Peran tunggal superadmin diset langsung di controller (bukan dari form).
             'is_active' => ['nullable', 'boolean'],
             'password' => $passwordRule,
         ];

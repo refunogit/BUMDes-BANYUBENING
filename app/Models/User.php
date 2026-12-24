@@ -10,7 +10,9 @@ use Illuminate\Notifications\Notifiable;
 
 /**
  * Pengguna yang berhak login ke dashboard admin.
- * Peran (role): editor | admin | director (Direktur-Penyetuju).
+ * Peran (role): hanya "superadmin" (keputusan pemilik produk 24 Des 2026).
+ * password_changed_at null = masih memakai sandi bawaan -> wajib diganti
+ * saat login pertama (middleware password.changed).
  */
 class User extends Authenticatable
 {
@@ -26,6 +28,7 @@ class User extends Authenticatable
         'is_active',
         'last_login_at',
         'last_login_ip',
+        'password_changed_at',
     ];
 
     protected $hidden = [
@@ -41,6 +44,7 @@ class User extends Authenticatable
             'is_active' => 'boolean',
             'role' => Role::class,
             'last_login_at' => 'datetime',
+            'password_changed_at' => 'datetime',
         ];
     }
 
@@ -56,22 +60,24 @@ class User extends Authenticatable
 
     public function isAdmin(): bool
     {
-        return $this->role === Role::Admin;
+        return $this->role === Role::SuperAdmin;
     }
 
-    public function isEditor(): bool
+    /** Alias semantik peran tunggal. */
+    public function isSuperAdmin(): bool
     {
-        return $this->role === Role::Editor;
-    }
-
-    public function isDirector(): bool
-    {
-        return $this->role === Role::Director;
+        return $this->isAdmin();
     }
 
     public function canApproveStatistics(): bool
     {
-        return $this->role instanceof Role && $this->role->canApproveStatistics();
+        return $this->isAdmin();
+    }
+
+    /** Belum pernah mengganti sandi bawaan -> wajib ganti sebelum lanjut. */
+    public function mustChangePassword(): bool
+    {
+        return $this->password_changed_at === null;
     }
 
     /** Statistik yang diinput/diajukan oleh user ini. */
