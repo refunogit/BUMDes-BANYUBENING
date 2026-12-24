@@ -1,0 +1,58 @@
+<IfModule mod_rewrite.c>
+    <IfModule mod_negotiation.c>
+        Options -MultiViews -Indexes
+    </IfModule>
+
+    RewriteEngine On
+
+    # Handle Authorization Header
+    RewriteCond %{HTTP:Authorization} .
+    RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+
+    # Redirect Trailing Slashes If Not A Folder...
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteCond %{REQUEST_URI} (.+)/$
+    RewriteRule ^ %1 [L,R=301]
+
+    # Send Requests To Front Controller...
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteRule ^ index.php [L]
+</IfModule>
+
+<IfModule mod_headers.c>
+    # Cegah clickjacking
+    Header always set X-Frame-Options "SAMEORIGIN"
+    # Proteksi MIME sniffing
+    Header set X-Content-Type-Options "nosniff"
+    # XSS protection (legacy)
+    Header set X-XSS-Protection "1; mode=block"
+    # Referrer policy
+    Header set Referrer-Policy "strict-origin-when-cross-origin"
+    # BSSN — Security Headers: HSTS (diabaikan browser di HTTP, aktif penuh saat HTTPS).
+    Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains"
+</IfModule>
+
+# Paksa HTTPS hanya saat produksi (aktifkan baris berikut di server produksi
+# setelah sertifikat SSL terpasang, sesuai dokumentasi deployment):
+# <IfModule mod_rewrite.c>
+#     RewriteCond %{HTTPS} off
+#     RewriteCond %{HTTP:X-Forwarded-Proto} !https
+#     RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+# </IfModule>
+
+# BSSN — Pengurangan permukaan serangan:
+# blokir berkas konfigurasi, dokumentasi, backup sementara, dan dotfiles.
+<FilesMatch "^(artisan|composer\.(json|lock)|package(-lock)?\.json|phpunit\.xml|vite\.config\..*|\.env.*|\.git.*|\.editorconfig|\.gitattributes|\.gitignore)$">
+    Order allow,deny
+    Deny from all
+</FilesMatch>
+<FilesMatch "\.(bak|old|swp|swo|orig|save|dist|conf|ini|ya?ml|toml|lock|sql|sqlite|sh|pl|cgi|log)$">
+    Order allow,deny
+    Deny from all
+</FilesMatch>
+
+# Blokir penelusuran folder versi/konfigurasi (.git, node_modules, dsb).
+RedirectMatch 404 (?i)/\.git
+RedirectMatch 404 (?i)/node_modules
+RedirectMatch 404 (?i)/(storage/app|storage/framework|storage/logs)
